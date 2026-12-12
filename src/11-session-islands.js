@@ -16,6 +16,10 @@ const SESS={
   tinyGap:140,    // sea between an islet and its session's island
   plateau:14,     // height of the land above the sea
   cliff:60,       // width of the slope from shore to plateau
+  coast:.22,      // how ragged the coastline is (headlands and bays)
+  ridgeH:46,      // height of the rocky ridges inland
+  crag:1,         // how fine the ridges and crags are
+  stacks:5,       // sea stacks: rock pillars standing off the shore
   riverW:48,      // passage width
   meander:.16,    // how much the passage bends, as a share of the radius
   pool:70,        // radius of the pool the box stands in or beside
@@ -44,7 +48,10 @@ const SESS={
   // where the passage ends and the box stands, per encounter
   function plan(I){
     const e=I.enc,pu=e==='gorge'?-.3*I.R:-.05*I.R,px=riv(I,pu),P=Math.min(SESS.pool,I.R*.4);
-    I.pu=pu;I.px=px;I.P=P;I.rocks=[];I.islet=0;
+    I.pu=pu;I.px=px;I.P=P;I.rocks=[];I.islet=0;I.stk=[];
+    const rn=n=>{const t=Math.sin(I.seed*57.3+n*78.233)*43758.5453;return t-Math.floor(t)};
+    for(let k=0;k<(I.tiny?1:SESS.stacks);k++){const a=-Math.PI*.5+(rn(k)*2-1)*Math.PI*.75;   // anywhere but the south, where the passage opens
+      const rr=I.R*(1.08+.12*rn(k+9));I.stk.push({x:Math.cos(a)*rr,u:Math.sin(a)*rr,r:10+12*rn(k+3),h:30+40*rn(k+5)})}
     if(e==='pool'){I.bx=px;I.bu=pu;I.islet=16}                        // the box stands on a low islet in the middle of an open pool
     else if(e==='rocks'){I.bx=px;I.bu=pu-P*.78;                       // a ring of glass rocks round the pool, open to the south; the box sits on the far rock
       const r=n=>{const t=Math.sin(I.seed*91.7+n*12.9898)*43758.5453;return t-Math.floor(t)};
@@ -54,10 +61,17 @@ const SESS={
   }
   // land height at a point in island space (x east, u along the passage)
   function hAt(I,x,u){
-    const d=Math.hypot(x,u),a=Math.atan2(u,x),rr=I.R*(1+.07*Math.sin(3*a+I.seed*5)+.04*Math.sin(7*a+I.seed*11));
+    const d=Math.hypot(x,u),a=Math.atan2(u,x),ca=Math.cos(a),sa=Math.sin(a),sd=I.seed*7.3;
+    // a ragged coast: headlands and bays from noise round the shore
+    const rr=I.R*(1+SESS.coast*2*(fbm(ca*1.6+sd,sa*1.6-sd)-.5)+.05*Math.sin(5*a+I.seed*11));
     let h=-14+(SESS.plateau+14)*ss(rr,rr-SESS.cliff,d);
-    h+=d<rr?2*Math.sin(x*.02+I.seed)*Math.sin(u*.017-I.seed):0;
     const off=Math.abs(x-riv(I,u)),w=SESS.riverW*.5;
+    // rocky ridges: ridged noise (sharp crests where the noise folds), rising inland, kept low beside the passage and round the pool so the coves still read
+    if(d<rr){const f=.011*SESS.crag;let rg=0,amp=1,ff=f;for(let o=0;o<3;o++){rg+=amp*(1-Math.abs(2*vn(x*ff+sd*13,u*ff-sd*7)-1))**2;ff*=2.1;amp*=.45}
+      const inland=ss(rr-SESS.cliff*.4,rr-SESS.cliff*2.2,d),clear=ss(w+12,w+70,off)*ss(I.P+10,I.P+70,Math.hypot(x-I.px,u-I.pu));
+      h+=SESS.ridgeH*rg/1.6*inland*clear+6*(fbm(x*.03+sd,u*.03)-.5)}
+    // sea stacks off the shore, none in front of the passage mouth
+    for(const k of I.stk)h=Math.max(h,k.h*ss(k.r,k.r*.35,Math.hypot(x-k.x,u-k.u))-14);
     if(I.enc==='gorge'&&u>I.pu-I.P*1.4)h+=SESS.gorgeH*ss(w,w+50,off)*(1-ss(w+90,w+200,off))*ss(rr-SESS.cliff*.5,rr-SESS.cliff*1.5,d);   // the walls
     let c=u>I.pu?ss(w,w-14,off):0;                                      // the passage, from the south shore to the pool
     c=Math.max(c,ss(I.P,I.P-18,Math.hypot(x-I.px,u-I.pu)));             // the pool
@@ -150,7 +164,7 @@ const SESS={
       if(!s.items.length){const li=document.createElement('li');li.textContent=s.theme==='Ephemera'?'everything offered at this session was spoken aloud; nothing was brought to keep':'the box is empty';ul.appendChild(li)}
       s.items.forEach(it=>{const li=document.createElement('li');li.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();ul.appendChild(li)});tag.appendChild(ul)}}
   // dev panel (key I): the dials, which encounter an island has, a jump to any island, copy values
-  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['riverW',24,160,2],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5]];
+  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5]];
   const sel=(attr,opts)=>'<select '+attr+' style="font:inherit;background:transparent;color:var(--ink)">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
     pan.innerHTML='<h2>session islands · draft</h2>'+
