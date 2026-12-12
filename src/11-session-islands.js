@@ -37,7 +37,7 @@ const SESS={
   cloud:.45,      // how thick the cloud over a hidden island is
   attended:[],    // session numbers this player attended (from the archive later); a dev-panel field for now
   encounters:['pool','rocks','gorge'],   // the three simple defaults, taken in turn
-  specials:['falls','bridge'],           // the first special encounters: behind a waterfall; under a bridge, where the box drops into the boat
+  specials:['falls','bridge'],           // the first special encounters: behind a waterfall; under a natural rock arch. Every box rests on something, never hangs or falls (Ady, 12 Dec)
   drafts:{2:'falls',4:'bridge'},         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
   data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,enc:s.enc||null,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
 };
@@ -83,7 +83,7 @@ const SESS={
       const r=n=>{const t=Math.sin(I.seed*91.7+n*12.9898)*43758.5453;return t-Math.floor(t)};
       for(let k=0;k<11;k++){const a=-Math.PI*.5+(k/10-.5)*Math.PI*1.55,rr=P*(.95+.15*r(k));I.rocks.push({x:px+Math.cos(a)*rr,u:pu+Math.sin(a)*rr,r:9+9*r(k+20),h:8+14*r(k+40)})}
       I.rocks.push({x:I.bx,u:I.bu,r:14,h:6})}
-    else if(e==='bridge'){I.bx=riv(I,I.R*.3);I.bu=I.R*.3}             // the box hangs from a bridge over the passage; passing under, it drops into the boat
+    else if(e==='bridge'){I.bx=px;I.bu=pu;I.islet=16;I.au=I.R*.3}      // the passage runs under a rock arch; beyond it the box stands on a low islet in the pool
     else {I.bx=px;I.bu=pu-P*.62}                                         // gorge, and falls: the same walls, but a curtain of water hangs across the way into the pool                                         // gorge: high walls either side of the passage, the box on a ledge at the end of the pool
   }
   // land height at a point in island space (x east, u along the passage)
@@ -138,8 +138,7 @@ const SESS={
     grp.rotation.y=Math.atan2(I.px-I.bx,I.pu-I.bu);   // the front (+z) faces the pool
     I.box={grp,hinge,items,open:0,H};
   }
-  // the special encounters' own pieces: a waterfall (a rock lintel and a falling sheet of water) or a bridge with the box on a rope
-  const ropeMat=new THREE.LineBasicMaterial({color:0x9a9a9a});
+  // the special encounters' own pieces: a waterfall (a rock lintel and a falling sheet of water) or a rock arch over the passage
   // a natural arch of rock across the water: rough stones piled along a curve, in the islands' own glass-rock, legs set into the banks
   function makeArch(cx,cz,span,top,thick,seed){const g=new THREE.Group();let r=seed*9301+49297;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
     const N=Math.round(span/thick*1.6)+6;
@@ -160,10 +159,8 @@ const SESS={
     if(I.enc==='falls'){const u=I.pu+I.P*.98,x=riv(I,u),W=SESS.riverW+60,top=SESS.plateau+SESS.gorgeH*.75;
       const arch=makeArch(I.cx+x,I.cz+u,W+30,top,11,I.seed+1);g.add(arch);
       g.add(makeCrystals(I.cx+x,I.cz+u,SESS.riverW+6,arch.userData.under,520))}
-    if(I.enc==='bridge'){const u=I.bu,x=I.bx,y=SESS.plateau+16,W=SESS.riverW+90;
-      const arch=makeArch(I.cx+x,I.cz+u,W,y,7,I.seed+2);g.add(arch);const under=arch.userData.under;
-      I.hang=under-7*SESS.box-6;
-      const rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-6,0)]),ropeMat);rope.position.set(I.cx+x,under,I.cz+u);g.add(rope);I.rope=rope}
+    if(I.enc==='bridge'){const u=I.au,x=riv(I,u),y=SESS.plateau+16,W=SESS.riverW+90;
+      g.add(makeArch(I.cx+x,I.cz+u,W,y,7,I.seed+2))}
     return g}
   function build(){
     G.children.slice().forEach(o=>{G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())});isl=[];FALLS.length=0;
@@ -190,8 +187,7 @@ const SESS={
       g.computeVertexNormals();const m=new THREE.Mesh(g,[islM,islW]);m.position.set(I.cx,0,I.cz);G.add(m);
       makeBox(I);G.add(I.box.grp);G.add(makeFog(I));
       const ft=makeFeature(I);if(ft.children.length)G.add(ft);
-      I.drop=0;if(I.enc==='bridge')I.box.grp.position.y=I.hang;
-      I.box.home=I.box.grp.position.clone();I.box.homeR=I.box.grp.rotation.y;
+            I.box.home=I.box.grp.position.clone();I.box.homeR=I.box.grp.rotation.y;
     });
   }
   build();
@@ -213,16 +209,7 @@ const SESS={
     isl.forEach(I=>{const f=I.fog,want=hidden(I)?1:0;if(f.a!==want){f.a+=(want-f.a)*Math.min(1,dt*1.5);if(Math.abs(f.a-want)<.01)f.a=want}
       f.g.visible=f.a>0;I.box.grp.visible=f.a<.6;if(f.g.visible)f.g.children.forEach(sp=>{sp.material.opacity=SESS.cloud*f.a;sp.position.y+=Math.sin(s.t*.2+sp.userData.ph)*.03})});
     crystalsStep(dt,s.t);
-    // the bridge: pass under the box and it drops into the boat; leave the island's waters and it goes back up
-    isl.forEach(I=>{if(I.enc!=='bridge')return;const g=I.box.grp;
-      if(I.drop===0&&near===I&&Math.hypot(s.x-g.position.x,s.z-g.position.z)<20){I.drop=1;I.dt=0}
-      if(I.drop>0&&near!==I){I.drop=0;g.position.copy(I.box.home);g.rotation.y=I.box.homeR;if(focus&&focus.I===I)unfocus()}
-      if(I.drop===1){I.dt+=dt;const k=Math.min(1,I.dt/.7);g.position.x+=(boat.position.x-g.position.x)*Math.min(1,dt*8);g.position.z+=(boat.position.z-g.position.z)*Math.min(1,dt*8);
-        g.position.y=I.hang+(boat.position.y+1.5-I.hang)*k*k;if(k>=1)I.drop=2}
-      if(I.drop===2){g.position.set(boat.position.x,boat.position.y+1.5,boat.position.z);g.rotation.y=boat.rotation.y}
-      if(I.rope){const p=I.rope.geometry.attributes.position;p.setY(1,I.drop?-6:(g.position.y+7*SESS.box)-I.rope.position.y);p.needsUpdate=true}});
-    let bd=1e9;
-    isl.forEach(I=>{const b=I.box,d=Math.hypot(s.x-b.grp.position.x,s.z-b.grp.position.z),want=d<SESS.openAt&&(I.enc!=='bridge'||I.drop===2)?1:0;
+    isl.forEach(I=>{const b=I.box,d=Math.hypot(s.x-b.grp.position.x,s.z-b.grp.position.z),want=d<SESS.openAt?1:0;
       if(I===near)bd=d;
       if(b.open===0&&!want)return;
       b.open+=(want-b.open)*Math.min(1,dt*1.6);if(Math.abs(b.open-want)<.002)b.open=want;
