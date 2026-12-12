@@ -1,12 +1,13 @@
-// Session islands (draft, round 1, front end only). One island for each session of the media club, in time order, in a chain to the north of the start (Yanartas is to the south and is not touched).
+// Session islands (draft, round 1, front end only). One island for each session of the media club, gathered in an archipelago that sits apart from Yanartas.
+// The boat starts at the archipelago, at the mouth of the first session's river; Yanartas is about three minutes' sail to the south (Yanartas itself is not moved).
+// The islands spiral out from the first session in date order.
 // Each island is crossed by a river from its south mouth to its north mouth; every item brought to that session stands on the banks as a black slab, so by the far side the boat has passed them all.
 // The sessions come from data/sessions.js (read from the club's sheet). The look and the layout are a first draft to push against.
 // Dev panel: key I. Names kept inside this file except SESS (the settings and data) and sessHit (called from the main loop).
 const SESS={
   // look and layout: dials for the dev panel, not locked
-  first:3000,     // distance north of the start to the first island
-  gap:900,        // open sea between one island's north shore and the next island's south shore
-  sway:1400,      // how far the chain swings east and west
+  toYan:180,      // seconds at top speed from the archipelago's nearest shore to Yanartas' shore (about 3 minutes, as Ady asked on 12 Dec)
+  gap:500,        // open sea between neighbouring islands
   r0:220,         // radius of an island with no items
   rPer:28,        // extra radius for each item
   plateau:9,      // height of the land above the sea
@@ -36,14 +37,21 @@ const SESS={
   }
   function build(){
     G.children.slice().forEach(o=>{G.remove(o);o.geometry&&o.geometry.dispose()});isl=[];
-    let z=-SESS.first;
+    const R1=SESS.r0+SESS.rPer*SESS.data[0].items.length,ox=ISL.x,oz=0;   // laid out round the first island, then moved into place below
+    let th=0;
     SESS.data.forEach((s,i)=>{
       const R=SESS.r0+SESS.rPer*s.items.length,seed=(i*1.37)%6.28;
-      z-=R;const I={cx:SESS.sway*Math.sin(i*.85),cz:z,R,s,seed,slabs:[]};z-=R+SESS.gap;isl.push(I);
+      // walk out along a spiral: keep each island clear of every one already placed
+      let cx=ox,cz=oz;if(i){for(let k=0;k<4000;k++){th+=.03;const rr=(R1+R+SESS.gap)*.55*th/Math.PI+ (R1+R+SESS.gap)*.6;cx=ox+rr*Math.sin(th);cz=oz-rr*Math.cos(th);if(isl.every(J=>Math.hypot(J.cx-cx,J.cz-cz)>J.R*1.1+R*1.1+SESS.gap))break}}
+      isl.push({cx,cz,R,s,seed,slabs:[]});
+    });
+    // move the whole archipelago north so its nearest shore is toYan seconds at top speed (MAXV) from Yanartas' shore
+    const dz=(ISL.z-ISL.R-SESS.toYan*MAXV)-Math.max(...isl.map(J=>J.cz+J.R*1.1));isl.forEach(J=>J.cz+=dz);
+    isl.forEach(I=>{const s=I.s;
       // terrain
-      const W=R*2.5,seg=Math.min(140,Math.round(W/16)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
+      const W=I.R*2.5,seg=Math.min(140,Math.round(W/16)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
       const p=g.attributes.position,keep=new Uint8Array(p.count);
-      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-3||(Math.hypot(x,u)<I.R*1.1&&Math.abs(x-riv(I,u))<SESS.riverW)?1:0}
+      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-3||(Math.hypot(x,u)<I.R*.95&&Math.abs(x-riv(I,u))<SESS.riverW)?1:0}
       const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop the sea floor round the island: the sea is see-through
       g.computeVertexNormals();const m=new THREE.Mesh(g,landMat);m.position.set(I.cx,0,I.cz);G.add(m);
       // slabs: alternate banks, evenly along the river inside the shore, each turned to face the water
@@ -56,6 +64,8 @@ const SESS={
     });
   }
   build();
+  // start at the archipelago: just outside the mouth of the first session's river, facing in (north)
+  {const I=isl[0];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=state.camH=-Math.PI/2}
   // the main loop calls this after each move: land is solid, the river and the open sea are not
   let near=null;
   window.sessHit=function(s,px,pz,h0){
@@ -72,7 +82,7 @@ const SESS={
     tag.innerHTML='';const l1=document.createElement('div');l1.textContent='island of '+s.date+(s.theme?' · '+s.theme:'')+' · '+s.loc+' · '+s.items.length+(s.items.length===1?' item':' items');tag.appendChild(l1);
     if(it){const l2=document.createElement('div');l2.style.cssText='color:var(--ink);margin-top:6px;text-transform:none;letter-spacing:.03em;font-size:13px';l2.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();tag.appendChild(l2)}}
   // dev panel (key I): the layout dials, a jump to any island, copy values
-  let pan=null;const dials=[['first',500,20000,50],['gap',100,5000,50],['sway',0,5000,50],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['riverW',24,160,2],['meander',0,.4,.01],['slab',.5,10,.1],['setback',0,80,1]];
+  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['riverW',24,160,2],['meander',0,.4,.01],['slab',.5,10,.1],['setback',0,80,1]];
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
     pan.innerHTML='<h2>session islands · draft</h2>'+dials.map(([k,a,b,st])=>'<label class=trow><span>'+k+'</span><output>'+SESS[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+SESS[k]+' data-k='+k+'></label>').join('')+
       '<div class=prow><span>land</span><input type=color data-c=land value='+SESS.land+'><span></span></div><div class=prow><span>slabs</span><input type=color data-c=slabCol value='+SESS.slabCol+'><span></span></div>'+
