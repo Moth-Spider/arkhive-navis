@@ -40,7 +40,7 @@ const SESS={
   encounters:['pool','rocks','gorge'],   // the three simple defaults, taken in turn
   specials:['falls','bridge'],           // the first special encounters: behind a waterfall; under a natural rock arch. Every box rests on something, never hangs or falls (Ady, 12 Dec)
   drafts:{2:'falls',4:'bridge'},
-  forms:{1:'ring',5:'cut',6:'cross',7:'bars',8:'spiral',9:'twin',11:'lagoon',12:'ponds',13:'square',14:'maze',15:'fjord',16:'delta'},   // each island's own landform, from the forms Ady approved on 12 Dec (more are added batch by batch); an island with none keeps the plain shape         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
+  forms:{17:'crater',20:'stacks',21:'rivers',22:'ledges',1:'ring',5:'cut',6:'cross',7:'bars',8:'spiral',9:'twin',11:'lagoon',12:'ponds',13:'square',14:'maze',15:'fjord',16:'delta'},   // each island's own landform, from the forms Ady approved on 12 Dec (more are added batch by batch); an island with none keeps the plain shape         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
   data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,enc:s.enc||null,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
 };
 (function(){
@@ -102,8 +102,16 @@ const SESS={
       const key=(i,j)=>i+','+j,walk=(i,j)=>{seen.add(key(i,j));const ds=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>rnd()-.5);for(const[a,b]of ds){const p=i+a,q=j+b;if(Math.abs(p)<=h&&Math.abs(q)<=h&&Math.hypot(p,q)*c<I.R*.8&&!seen.has(key(p,q))){E.push([i,j,p,q]);walk(p,q)}}};
       walk(0,0);for(let i=-h;i<=h;i++)for(let j=-h;j<=h;j++)if(seen.has(key(i,j))){if(seen.has(key(i+1,j))&&rnd()<.25)E.push([i,j,i+1,j]);if(seen.has(key(i,j+1))&&rnd()<.25)E.push([i,j,i,j+1])}
       let jm=0;for(let j=0;j<=h;j++)if(seen.has(key(0,j)))jm=j;E.push([0,jm,0,jm+6]);   // the way in, from the south shore
-      I.maze=E.map(([a,b,p,q])=>[a*c,b*c,p*c,q*c])}
+      I.segs=E.map(([a,b,p,q])=>[a*c,b*c,p*c,q*c])}
     if(f==='delta'){I.enc='pool';I.noPass=1;I.pu=-I.R*.2;I.px=riv(I,I.pu);I.P=Math.max(60,I.R*.14);I.bx=I.px;I.bu=I.pu;I.islet=16;I.rocks=[];I.delta=I.R*.25}   // the passage splits into braided channels that meet again at the box
+    if(f==='crater'){I.enc='pool';I.pu=0;I.px=riv(I,0);I.P=P;I.bx=I.px;I.bu=0;I.islet=16;I.rocks=[];I.lag=I.R*.5;I.rim=1}   // a crater lake inside a high rim of layered rock, entered through a breach to the south
+    if(f==='stacks'){I.enc='pool';I.noPass=1;I.sub=2;I.pu=0;I.px=0;I.P=0;I.rocks=[];I.islet=0;I.bx=0;I.bu=0;I.barTop=1;I.stk=[];   // no main island: tall pillars stand in the sea; the box on a low rock among them
+      const rn=n=>{const t=Math.sin(I.seed*31.7+n*45.1)*43758.5453;return t-Math.floor(t)};
+      for(let k=0;I.stk.length<16&&k<400;k++){const a=rn(k)*Math.PI*2,rr=I.R*(.2+.75*Math.sqrt(rn(k+50))),sx=Math.cos(a)*rr,su=Math.sin(a)*rr,r=12+12*rn(k+90);
+        if(Math.hypot(sx,su)<90+r)continue;if(I.stk.some(s=>Math.hypot(s.x-sx,s.u-su)<s.r+r+SESS.riverW+10))continue;I.stk.push({x:sx,u:su,r,h:46+40*rn(k+130)})}}
+    if(f==='rivers'){I.enc='pool';I.noPass=1;I.straight=1;I.pu=-I.R*.3;I.px=0;I.P=Math.max(56,I.R*.13);I.bx=0;I.bu=I.pu;I.islet=16;I.rocks=[];const j=I.R*.12;   // two channels from the south-west and south-east join into one; the box just below where they meet
+      I.segs=[[-I.R*.75,I.R*1.05,0,j],[I.R*.75,I.R*1.05,0,j],[0,j,0,I.pu]]}
+    if(f==='ledges'){I.enc='ledge';I.noPass=1;I.pu=0;I.px=0;I.P=0;I.rocks=[];I.islet=0;I.bx=0;I.bu=I.R*.72;I.steps=1}   // low shelves of rock stepping down to the open sea on the south side; the box on the lowest, at the head of a small cove
     if(f==='cut'){I.enc='cut';I.bu=-I.R*.45;I.pu=I.bu;I.px=0;I.P=0;I.rocks=[];I.islet=0;I.bx=SESS.riverW*.5+22}   // a straight cut right through; the box on a low ledge in the east wall, near the north end
   }
   // land height at a point in island space (x east, u along the passage)
@@ -112,15 +120,17 @@ const SESS={
     // a ragged coast: headlands and bays from noise round the shore (the square island keeps straight sides)
     const rr=sqF?I.R*.8:I.R*(1+(I.lobe?.4:1)*SESS.coast*2*(fbm(ca*1.6+sd,sa*1.6-sd)-.5)+.05*Math.sin(5*a+I.seed*11));
     let h=-14+(SESS.plateau+14)*ss(rr,rr-SESS.cliff,d);
-    if(I.sub)h=Math.min(h,-14);                                            // the sunken island: its whole top lies 14 under the water
+    if(I.sub)h=Math.min(h,I.sub===2?-40:-14);                                            // the sunken island: its whole top lies 14 under the water
     if(I.smooth)h+=24*ss(rr*.95,rr*.2,d);                                  // the hill of ponds: a low dome
     if(d>rr)h-=50*ss(rr,rr+SESS.skirt,d);                                 // under the water the slope goes on down to the sea bed: the island stands on the floor, it does not float
     const off=Math.abs(x-riv(I,u)),w=SESS.riverW*.5;
     // rocky ridges: ridged noise (sharp crests where the noise folds), rising inland, kept low beside the passage and round the pool so the coves still read
     if(d<rr){const f=.011*SESS.crag;let rg=0,amp=1,ff=f;for(let o=0;o<3;o++){rg+=amp*(1-Math.abs(2*vn(x*ff+sd*13,u*ff-sd*7)-1))**2;ff*=2.1;amp*=.45}
       const inland=ss(rr-SESS.cliff*.4,rr-SESS.cliff*2.2,d),clear=(I.noPass?1:ss(w+12,w+70,off))*ss(I.P+10,I.P+70,Math.hypot(x-I.px,u-I.pu))*(I.lag2?ss(I.lag2+10,I.lag2+90,Math.hypot(x,u)):1);
-      if(I.sub){const b=1-Math.abs(2*vn(x*.018+sd,u*.006-sd)-1);h+=24*ss(.86,.97,b)*inland}   // the bars: long narrow ridges that just break the surface
+      if(I.sub===2){}else if(I.sub){const b=1-Math.abs(2*vn(x*.018+sd,u*.006-sd)-1);h+=24*ss(.86,.97,b)*inland}   // the bars: long narrow ridges that just break the surface
       else h+=(I.smooth?.15:1)*SESS.ridgeH*rg/1.6*inland*clear+6*(fbm(x*.03+sd,u*.03)-.5)}
+    if(I.rim){const q=ss(I.lag+90,I.lag+10,Math.hypot(x,u));h+=46*q*ss(rr-10,rr-SESS.cliff*1.6,d);h=h>2?2+Math.floor((h-2)/7)*7+3*ss(.6,1,((h-2)/7)%1):h}   // the crater's rim: raised round the lake, in layers of 7
+    if(I.steps&&u>0&&h>-2){const st=5;h=Math.floor(h/st)*st+st*ss(.85,1,(h/st)%1)}   // the ledges: the south slope in shelves of 5
     // sea stacks off the shore, none in front of the passage mouth
     // rises (stacks, rocks, islet, ledge) lift the ground toward their peak only where they stand; away from them the ground keeps its own depth, so nothing leaves a flat floor round the island
     const rise=(peak,q)=>{if(q>0&&peak>h)h+=(peak-h)*q};
@@ -132,8 +142,9 @@ const SESS={
     if(I.spB){const dd=Math.hypot(x,u),a0=Math.PI*.5-I.spEnd/I.spB;let ph=(Math.atan2(u,x)-a0)%(2*Math.PI);if(ph<0)ph+=2*Math.PI;let so=1e9;   // the spiral: its arm is r = spB * angle, ending at the south shore
       for(let r=I.spB*ph;r<=I.spEnd+1;r+=I.spB*2*Math.PI)so=Math.min(so,Math.abs(dd-r));c=Math.max(c,ss(w,w-10,so))}
     if(I.ponds){for(const[px,pu]of I.ponds)c=Math.max(c,ss(I.P,I.P-18,Math.hypot(x-px,u-pu)))}   // the two lower pools (the top one is the box's)
-    if(I.maze){let m=1e9;for(const[a,b,p,q]of I.maze){const lx=Math.min(a,p),hx=Math.max(a,p),lu=Math.min(b,q),hu=Math.max(b,q);m=Math.min(m,Math.hypot(x-Math.min(hx,Math.max(lx,x)),u-Math.min(hu,Math.max(lu,u))))}c=Math.max(c,ss(w,w-10,m))}
+    if(I.segs){let m=1e9;for(const[a,b,p,q]of I.segs){const dx=p-a,du=q-b,L=dx*dx+du*du||1,k=Math.max(0,Math.min(1,((x-a)*dx+(u-b)*du)/L));m=Math.min(m,Math.hypot(x-a-k*dx,u-b-k*du))}c=Math.max(c,ss(w,w-10,m))}   // channels along straight segments (the maze, the two rivers)
     if(I.delta){const tt=(u-I.pu)/(I.R*1.2-I.pu);if(tt>=0&&tt<=1){const s=Math.sin(Math.PI*Math.min(1,tt*1.25));for(const k of[-1,0,1])c=Math.max(c,ss(w,w-10,Math.abs(x-riv(I,u)-k*I.delta*s)))}}
+    if(I.steps)c=Math.max(c,ss(48,36,Math.abs(x))*ss(I.bu+30,I.bu+44,u));   // the ledges' cove, from the open sea up to the lowest shelf
     if(I.lag2){const dd=Math.hypot(x,u),aa=Math.atan2(u,x);c=Math.max(c,ss(w*1.6,w*1.6-12,Math.abs(x))*(u>0?1:0));   // the horseshoe's mouth, open to the south
       const cl=ss(I.lag2,I.lag2-70,dd);h=Math.min(h,h*(1-cl)-13*cl)}       // the lagoon: shallow (13 deep), its edge a long gentle beach
     if(I.sq)c=Math.max(c,ss(I.sq,I.sq-12,Math.max(Math.abs(x),Math.abs(u))));   // the square basin
@@ -145,6 +156,7 @@ const SESS={
     if(I.enc==='gorge'||I.enc==='falls')rise(3,ss(16,8,db));                 // the ledge
     if(I.enc==='cut'){const q=ss(24,12,db);h=h*(1-q)+3*q}
     if(I.enc==='beach')rise(1.2,ss(18,8,db));
+    if(I.enc==='ledge'){const q=ss(30,18,db);h=h*(1-q)+1.5*q}               // the lowest shelf, where the box stands
     if(I.barTop)rise(4,ss(30,14,db));                                       // the highest bar, where the box stands                              // the box's patch of beach                   // the cut's ledge: a low shelf in the east wall, cut down to just above the water
     return h;
   }
