@@ -23,7 +23,7 @@ const SESS={
   riverW:64,      // passage width: wide enough for the oars' full reach with room to steer (the boat spans about 23 with its oars)
   floor:-22,      // depth of the passages and pools: deep enough that the oar blades never come near the rock
   skirt:140,      // the land runs on under the water from the shore down to the sea bed (y -60), as Yanartas does
-  draft:4,        // the boat, with its oars' reach, is stopped before any part of it comes within this depth of rock
+  draft:10,       // the boat is stopped wherever rock under its footprint (hull and oars, HITP) is shallower than this: the oar blades reach down to about -7.3, so 10 keeps them 2.5 clear
   meander:.16,    // how much the passage bends, as a share of the radius
   pool:70,        // radius of the pool the box stands in or beside
   gorgeH:55,      // how high the gorge walls rise above the land
@@ -90,22 +90,24 @@ const SESS={
     // a ragged coast: headlands and bays from noise round the shore
     const rr=I.R*(1+SESS.coast*2*(fbm(ca*1.6+sd,sa*1.6-sd)-.5)+.05*Math.sin(5*a+I.seed*11));
     let h=-14+(SESS.plateau+14)*ss(rr,rr-SESS.cliff,d);
-    if(d>rr)h-=46*ss(rr,rr+SESS.skirt,d);                                 // under the water the slope goes on down to the sea bed: the island stands on the floor, it does not float
+    if(d>rr)h-=50*ss(rr,rr+SESS.skirt,d);                                 // under the water the slope goes on down to the sea bed: the island stands on the floor, it does not float
     const off=Math.abs(x-riv(I,u)),w=SESS.riverW*.5;
     // rocky ridges: ridged noise (sharp crests where the noise folds), rising inland, kept low beside the passage and round the pool so the coves still read
     if(d<rr){const f=.011*SESS.crag;let rg=0,amp=1,ff=f;for(let o=0;o<3;o++){rg+=amp*(1-Math.abs(2*vn(x*ff+sd*13,u*ff-sd*7)-1))**2;ff*=2.1;amp*=.45}
       const inland=ss(rr-SESS.cliff*.4,rr-SESS.cliff*2.2,d),clear=ss(w+12,w+70,off)*ss(I.P+10,I.P+70,Math.hypot(x-I.px,u-I.pu));
       h+=SESS.ridgeH*rg/1.6*inland*clear+6*(fbm(x*.03+sd,u*.03)-.5)}
     // sea stacks off the shore, none in front of the passage mouth
-    for(const k of I.stk)h=Math.max(h,k.h*ss(k.r,k.r*.35,Math.hypot(x-k.x,u-k.u))-14);
+    // rises (stacks, rocks, islet, ledge) lift the ground toward their peak only where they stand; away from them the ground keeps its own depth, so nothing leaves a flat floor round the island
+    const rise=(peak,q)=>{if(q>0&&peak>h)h+=(peak-h)*q};
+    for(const k of I.stk)rise(k.h-14,ss(k.r,k.r*.35,Math.hypot(x-k.x,u-k.u)));
     if((I.enc==='gorge'||I.enc==='falls')&&u>I.pu-I.P*1.4)h+=SESS.gorgeH*ss(w,w+50,off)*(1-ss(w+90,w+200,off))*ss(rr-SESS.cliff*.5,rr-SESS.cliff*1.5,d);   // the walls
     let c=u>I.pu?ss(w,w-10,off):0;                                      // the passage, from the south shore to the pool
     c=Math.max(c,ss(I.P,I.P-18,Math.hypot(x-I.px,u-I.pu)));             // the pool
     h=Math.min(h,h*(1-c)+SESS.floor*c);                                 // cuts only ever deepen: out past the shore the sea bed stays where it is
     const db=Math.hypot(x-I.bx,u-I.bu);
-    if(I.islet)h=Math.max(h,9.5*ss(I.islet+6,I.islet-4,db)-8);
-    for(const k of I.rocks)h=Math.max(h,(k.h+6)*ss(k.r,k.r*.4,Math.hypot(x-k.x,u-k.u))-6);
-    if(I.enc==='gorge'||I.enc==='falls')h=Math.max(h,11*ss(16,8,db)-8);                 // the ledge
+    if(I.islet)rise(1.5,ss(I.islet+6,I.islet-4,db));
+    for(const k of I.rocks)rise(k.h,ss(k.r,k.r*.4,Math.hypot(x-k.x,u-k.u)));
+    if(I.enc==='gorge'||I.enc==='falls')rise(3,ss(16,8,db));                 // the ledge
     return h;
   }
   // the physical forms, in metres (one metre = 4 units, then times itemScale). Media words from the sheet are matched loosely.
@@ -179,7 +181,7 @@ const SESS={
       plan(I);
       const W=2*(I.R*(1+SESS.coast+.05)+SESS.skirt+30),seg=Math.min(200,Math.round(W/12)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
       const p=g.attributes.position,keep=new Uint8Array(p.count);
-      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-59.5?1:0}
+      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-60?1:0}
       const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop what lies flat on the sea bed: the bed has its own grid
       g.computeVertexNormals();const m=new THREE.Mesh(g,islM);m.position.set(I.cx,0,I.cz);G.add(m);
       makeBox(I);G.add(I.box.grp);G.add(makeFog(I));
