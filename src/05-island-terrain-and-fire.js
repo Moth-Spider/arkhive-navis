@@ -19,39 +19,66 @@ function islandH(x,z){
 const islM=new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:.05,transmission:1,thickness:50,ior:1.5,attenuationColor:new THREE.Color(0x4a12a0),attenuationDistance:150,specularIntensity:1,envMapIntensity:.9,clearcoat:.15,clearcoatRoughness:.05,flatShading:true});
 const UND={color:'#000000',roughness:0,metalness:1,reflections:0,specular:1};   // the rock under the water: Ady's values from the panel (v74)
 const islU=new THREE.MeshPhysicalMaterial({color:UND.color,metalness:UND.metalness,roughness:UND.roughness,flatShading:true,envMapIntensity:UND.reflections,clearcoat:0,specularIntensity:UND.specular});   // the rock under the water: opaque, so the green sea bed does not show through it
-const islMeshes=[];const mkMesh=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.frustumCulled=false;islG.add(m);islMeshes.push(m);return m};
-// the land: a grid that is fine along the gorge and coarse elsewhere, with a seam at the cave mouth (two rows, 0.02 apart) where the face with its arch is built by hand
-const islBuild=()=>{islMeshes.forEach(m=>{islG.remove(m);m.geometry.dispose()});islMeshes.length=0;const E=Math.max(1800,Math.ceil(ISL.R*1.3/10)*10);const ax=(lo,hi,fa,fb)=>{const o=[lo];let p=lo;while(p<hi-1e-6){const d=Math.max(0,fa-p,p-fb),s=5+13*sm01(d/150);p=Math.min(p+s,hi);o.push(p)}return o};
- const xs=ax(-E,E,-250,250),zA=ax(-E,zMouth-.02,zCoast-90,zMouth),zB=ax(zMouth,E,zCoast-90,zMouth+20),zs=zA.concat(zB),seam=zA.length-1,nx=xs.length,nz=zs.length;
- const H=new Float32Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)H[j*nx+i]=islandH(xs[i],zs[j]);
- const T=[],U=[];let cur=T;const tri=(a,b,c)=>{cur.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2])};
- for(let j=0;j<nz-1;j++){if(j===seam)continue;for(let i=0;i<nx-1;i++){
-   const a=[xs[i],H[j*nx+i],zs[j]],b=[xs[i+1],H[j*nx+i+1],zs[j]],c=[xs[i],H[(j+1)*nx+i],zs[j+1]],d=[xs[i+1],H[(j+1)*nx+i+1],zs[j+1]];cur=T;tri(a,c,b);tri(b,c,d)}}
- cur=T;
- // the cave mouth: the face of the cliff above the arch
- const zf=zMouth-.01,bot=[],top=[];
- for(let i=0;i<nx;i++){const A=H[seam*nx+i],B=H[(seam+1)*nx+i],lo=Math.min(A,B),hi=Math.max(A,B);const b=Math.min(hi,ceilY(xs[i],zMouth));/* down to the roof even where the land is lower: closes the corners of the mouth, out of sight behind the land */bot.push(b);top.push(Math.max(B,b))}
- const K=6;for(let i=0;i<nx-1;i++){if(top[i]-bot[i]<.01&&top[i+1]-bot[i+1]<.01)continue;
-   const col=(ii,k)=>{const y=bot[ii]+(top[ii]-bot[ii])*k/K;return [xs[ii],y,zf+(fbm(xs[ii]*.05+20,y*.05+4)-.45)*2*16*Math.sin(Math.PI*k/K)]};
-   for(let k=0;k<K;k++){const p0=col(i,k),p1=col(i+1,k),p2=col(i,k+1),p3=col(i+1,k+1);tri(p0,p2,p1);tri(p1,p2,p3)}}
- mkMesh(T,islM);mkMesh(U,islU);
- // the roof of the cave, seen from inside: a surface facing down
- // the roof uses the same columns as the land across the mouth, so it meets the cliff face with no slit
- const gx=[],gz=[];const GX=Math.max(340,Math.ceil(CAVE.chR*1.45));for(let x=-GX;x<-250;x+=6)gx.push(x);xs.forEach(x=>{if(x>=-250&&x<=250)gx.push(x)});for(let x=Math.ceil(250/6)*6;x<=GX;x+=6)gx.push(x);for(let z=zMouth;z<=zC+CAVE.chR*1.3;z+=6)gz.push(z);
- const W=gx.length,V=gz.length,C=new Float32Array(W*V),M=new Float32Array(W*V);
- for(let j=0;j<V;j++)for(let i=0;i<W;i++){C[j*W+i]=ceilY(gx[i],gz[j]);M[j*W+i]=C[j*W+i]>INL+.01?1:0}
- const R=[];for(let j=0;j<V-1;j++)for(let i=0;i<W-1;i++){if(!(M[j*W+i]||M[j*W+i+1]||M[(j+1)*W+i]||M[(j+1)*W+i+1]))continue;
-   const a=[gx[i],C[j*W+i],gz[j]],b=[gx[i+1],C[j*W+i+1],gz[j]],c=[gx[i],C[(j+1)*W+i],gz[j+1]],d=[gx[i+1],C[(j+1)*W+i+1],gz[j+1]];
-   R.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],b[0],b[1],b[2],d[0],d[1],d[2],c[0],c[1],c[2])}
- mkMesh(R,islM);
- // the rocky floor of the whole cave, rising from under the sea bed at the mouth to the platform: the same glass-rock as the island
- const fy=(x,z)=>floorH(x,z)-(z<zMouth?.6:0);const P=[],PU=[];for(let z=zMouth-18;z<zC+CAVE.chR*1.3;z+=6)for(let x=-GX;x<GX;x+=6){if(chanAll(x+3,z+3)<.3)continue;
-   const a=[x,fy(x,z),z],b=[x+6,fy(x+6,z),z],c=[x,fy(x,z+6),z+6],d=[x+6,fy(x+6,z+6),z+6];
-   ;P.push(...a,...c,...b,...b,...c,...d)}
- mkMesh(P,islM);mkMesh(PU,islU)};islBuild();
-// light in the cave: a warm lamp on the quay, two dim ones along the tunnel
-const caveL=new THREE.PointLight(0xffc48a,1.8,520,1.1);caveL.position.set(0,45,zW-30);islG.add(caveL);
-const tunLamps=[220,520].map(o=>{const l=new THREE.PointLight(0x9db8ff,.8,380,1.2);l.userData.o=o;islG.add(l);return l});
+const islMeshes=[],islLandMeshes=[],islCaveMeshes=[];let islLodMesh=null,islWorker=null,islBuildGen=0,islHiReady=false;
+const mkMesh=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);islG.add(m);islMeshes.push(m);return m};
+const mkIdxMesh=(pos,nrm,idx,mat,bucket)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));if(nrm)g.setAttribute('normal',new THREE.BufferAttribute(nrm,3));g.setIndex(new THREE.BufferAttribute(idx,1));if(!nrm)g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);islG.add(m);islMeshes.push(m);if(bucket)bucket.push(m);return m};
+// fast coarse distant LOD (~4k tris, <3 ms at boot) so Mount Chimera appears immediately while high-res indexed chunks build off-thread
+function islBuildLod(){
+  if(islLodMesh){islG.remove(islLodMesh);islLodMesh.geometry.dispose();islLodMesh=null}
+  const E=Math.max(1800,Math.ceil(ISL.R*1.3/10)*10),N=46,pos=new Float32Array((N+1)*(N+1)*3),idx=new Uint32Array(N*N*6);
+  let k=0;for(let j=0;j<=N;j++){const z=-E+2*E*j/N;for(let i=0;i<=N;i++){const x=-E+2*E*i/N;pos[k++]=x;pos[k++]=islandH(x,z);pos[k++]=z}}
+  k=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx[k++]=a;idx[k++]=c;idx[k++]=b;idx[k++]=b;idx[k++]=c;idx[k++]=d}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingSphere();
+  islLodMesh=new THREE.Mesh(g,islM);islG.add(islLodMesh);
+}
+const islClearHi=()=>{islMeshes.forEach(m=>{islG.remove(m);m.geometry.dispose()});islMeshes.length=0;islLandMeshes.length=0;islCaveMeshes.length=0;islHiReady=false};
+// synchronous indexed fallback (used only if Web Workers are unavailable)
+function islBuildSync(){
+  islClearHi();const E=Math.max(1800,Math.ceil(ISL.R*1.3/10)*10);const ax=(lo,hi,fa,fb)=>{const o=[lo];let p=lo;while(p<hi-1e-6){const d=Math.max(0,fa-p,p-fb),s=5+13*sm01(d/150);p=Math.min(p+s,hi);o.push(p)}return o};
+  const xs=ax(-E,E,-250,250),zA=ax(-E,zMouth-.02,zCoast-90,zMouth),zB=ax(zMouth,E,zCoast-90,zMouth+20),zs=zA.concat(zB),seam=zA.length-1,nx=xs.length,nz=zs.length;
+  const H=new Float32Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)H[j*nx+i]=islandH(xs[i],zs[j]);
+  const pos=new Float32Array(nx*nz*3);let k=0;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){pos[k++]=xs[i];pos[k++]=H[j*nx+i];pos[k++]=zs[j]}
+  const idx=[];for(let j=0;j<nz-1;j++){if(j===seam)continue;for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;idx.push(a,c,b,b,c,d)}}
+  mkIdxMesh(pos,null,new Uint32Array(idx),islM,islLandMeshes);
+  const zf=zMouth-.01,bot=[],top=[],M2=[];for(let i=0;i<nx;i++){const A=H[seam*nx+i],B=H[(seam+1)*nx+i],hi=Math.max(A,B),b=Math.min(hi,ceilY(xs[i],zMouth));bot.push(b);top.push(Math.max(B,b))}
+  const K=6;for(let i=0;i<nx-1;i++){if(top[i]-bot[i]<.01&&top[i+1]-bot[i+1]<.01)continue;
+    const col=(ii,kk)=>{const y=bot[ii]+(top[ii]-bot[ii])*kk/K;return [xs[ii],y,zf+(fbm(xs[ii]*.05+20,y*.05+4)-.45)*2*16*Math.sin(Math.PI*kk/K)]};
+    for(let kk=0;kk<K;kk++){const p0=col(i,kk),p1=col(i+1,kk),p2=col(i,kk+1),p3=col(i+1,kk+1);M2.push(...p0,...p2,...p1,...p1,...p2,...p3)}}
+  if(M2.length){const m=mkMesh(M2,islM);islLandMeshes.push(m)}
+  const GX=Math.max(340,Math.ceil(CAVE.chR*1.45)),gx=[],gz=[];for(let x=-GX;x<-250;x+=6)gx.push(x);xs.forEach(x=>{if(x>=-250&&x<=250)gx.push(x)});for(let x=Math.ceil(250/6)*6;x<=GX;x+=6)gx.push(x);for(let z=zMouth;z<=zC+CAVE.chR*1.3;z+=6)gz.push(z);
+  const W=gx.length,V=gz.length,C=new Float32Array(W*V),M=new Uint8Array(W*V);
+  for(let j=0;j<V;j++)for(let i=0;i<W;i++){C[j*W+i]=ceilY(gx[i],gz[j]);M[j*W+i]=C[j*W+i]>INL+.01?1:0}
+  const rp=[],ri=[],rm=new Int32Array(W*V).fill(-1);const rv=(i,j)=>{const id=j*W+i;if(rm[id]>=0)return rm[id];const v=rp.length/3;rm[id]=v;rp.push(gx[i],C[id],gz[j]);return v};
+  for(let j=0;j<V-1;j++)for(let i=0;i<W-1;i++){if(!(M[j*W+i]||M[j*W+i+1]||M[(j+1)*W+i]||M[(j+1)*W+i+1]))continue;const a=rv(i,j),b=rv(i+1,j),c=rv(i,j+1),d=rv(i+1,j+1);ri.push(a,b,c,b,d,c)}
+  if(ri.length)mkIdxMesh(new Float32Array(rp),null,new Uint32Array(ri),islM,islCaveMeshes);
+  const fx=[],fz=[];for(let x=-GX;x<=GX;x+=6)fx.push(x);for(let z=zMouth-18;z<=zC+CAVE.chR*1.3+6;z+=6)fz.push(z);
+  const fw=fx.length,fh=fz.length,fm=new Int32Array(fw*fh).fill(-1),fp=[],fi=[];const fv=(i,j)=>{const id=j*fw+i;if(fm[id]>=0)return fm[id];const x=fx[i],z=fz[j],v=fp.length/3;fm[id]=v;fp.push(x,floorH(x,z)-(z<zMouth?.6:0),z);return v};
+  for(let j=0;j<fh-1;j++)for(let i=0;i<fw-1;i++){if(chanAll(fx[i]+3,fz[j]+3)<.3)continue;const a=fv(i,j),b=fv(i+1,j),c=fv(i,j+1),d=fv(i+1,j+1);fi.push(a,c,b,b,c,d)}
+  if(fi.length)mkIdxMesh(new Float32Array(fp),null,new Uint32Array(fi),islM,islCaveMeshes);
+  islHiReady=true;if(islLodMesh)islLodMesh.visible=false;
+}
+const islBuild=()=>{
+  const gen=++islBuildGen;islClearHi();islBuildLod();
+  if(typeof Worker==='function'){
+    try{
+      if(!islWorker){
+        islWorker=new Worker('src/workers/island-worker.js');
+        islWorker.onmessage=e=>{
+          if(e.data.gen!==islBuildGen)return;
+          islClearHi();
+          e.data.chunks.forEach(c=>mkIdxMesh(c.pos,c.nrm,c.idx,islM,c.kind==='cave'?islCaveMeshes:islLandMeshes));
+          islHiReady=true;if(islLodMesh)islLodMesh.visible=false;
+        };
+        islWorker.onerror=()=>{islWorker=null;islBuildSync()};
+      }
+      islWorker.postMessage({gen,ISL,CAVE,INL});return;
+    }catch(e){}
+  }
+  islBuildSync();
+};islBuild();
+// light in the cave: a warm lamp on the quay, two dim ones along the tunnel (served by the 2-slot point light pool)
+const caveL=vLight(0xffc48a,1.8,520,1.1,islG);caveL.position.set(0,45,zW-30);
+const tunLamps=[220,520].map(o=>{const l=vLight(0x9db8ff,.8,380,1.2,islG);l.userData.o=o;return l});
 const islLamps=()=>{caveL.position.set(0,45,zW-30);tunLamps.forEach(l=>{const z=zMouth+l.userData.o;l.position.set(cxz(z),38,z)})};islLamps();
 // fire: a lake in the crater and a column of magma inside the cone, both seen through the glass
 const lavaMat=(vert)=>new THREE.ShaderMaterial({uniforms:{t:{value:0},y0:{value:-20},y1:{value:ISL.craterD}},side:THREE.DoubleSide,
@@ -61,13 +88,13 @@ const lavaMat=(vert)=>new THREE.ShaderMaterial({uniforms:{t:{value:0},y0:{value:
 let crF=islandH(0,0),lakeY=crF+6;
 const lakeM=lavaMat(false),shaftM=lavaMat(true);
 const lakeMesh=new THREE.Mesh(new THREE.BufferGeometry(),lakeM),shaftMesh=new THREE.Mesh(new THREE.BufferGeometry(),shaftM);islG.add(lakeMesh,shaftMesh);
-const crL=new THREE.PointLight(0xff6a24,2.4,3200,1.5);crL.position.set(0,lakeY+100,0);islG.add(crL);
+const crL=vLight(0xff6a24,2.4,3200,1.5,islG);crL.position.set(0,lakeY+100,0);
 const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,205,130,1)');r.addColorStop(.22,'rgba(255,115,32,.55)');r.addColorStop(.6,'rgba(200,40,10,.15)');r.addColorStop(1,'rgba(120,10,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 const glowMk=()=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sp.position.set(0,lakeY+120,0);sp.renderOrder=3;islG.add(sp);return sp};
 const glowNear=glowMk(),glowFar=glowMk(),islW=new THREE.Vector3();
-// step 4: the smoke plume. billboards drawn as instanced quads, animated in the shader. a mushroom: a stem rising to Hc, then a rolling cap of radius Rc+stemR. every number is for the dev panel
+// step 4: the smoke plume. billboards drawn as instanced hexagons (cuts wasted square corners), animated in the shader. Van der Corput prefix LOD keeps optical depth matched at 4x-9x lower fill-rate
 const SMK={n:2000,life:162,Hc:500,Rc:550,stemR:500,s0:600,s1:100,drift:0,al:.05,r:ISL.craterR*.4};
-const bbGeo=()=>{const g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);return g};
+const bbGeo=()=>{const g=new THREE.InstancedBufferGeometry(),q=new THREE.CircleGeometry(.5774,6);g.index=q.index;g.setAttribute('position',q.attributes.position);return g};
 const smkM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
   uniforms:{uT:{value:0},uLife:{value:SMK.life},uHc:{value:SMK.Hc},uRc:{value:SMK.Rc},uStemR:{value:SMK.stemR},uS0:{value:SMK.s0},uS1:{value:SMK.s1},uDrift:{value:SMK.drift},uY0:{value:lakeY+20},uR:{value:SMK.r},uCol:{value:new THREE.Color(0x5a5470)},uAl:{value:SMK.al}},
   vertexShader:'attribute float aSeed;uniform float uT,uLife,uHc,uRc,uStemR,uS0,uS1,uDrift,uY0,uR;varying vec2 vUv;varying float vAge,vSeed;float hh(float n){return fract(sin(n*127.1)*43758.5453);}'+
@@ -78,23 +105,42 @@ const smkM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
    'float rho=rho0+rc*cos(th);float y=uY0+uHc+uRc*.8+rc*.78*sin(th);vec3 tor=vec3(cos(az)*rho,y,sin(az)*rho);tor.x+=uDrift;'+
    'c=mix(stemAt(1.,az,k),tor,smoothstep(0.,.18,u));sz=mix(uS0*1.5,uS1,smoothstep(0.,.3,u));}'+
    'vec4 mv=modelViewMatrix*vec4(c,1.);mv.xy+=position.xy*sz;gl_Position=projectionMatrix*mv;vUv=position.xy+.5;vAge=age;vSeed=aSeed;}',
-  fragmentShader:'varying vec2 vUv;varying float vAge,vSeed;uniform vec3 uCol;uniform float uAl;void main(){float r=length(vUv-.5)*2.;float soft=smoothstep(1.,0.,r);soft*=soft;'+
+  fragmentShader:'varying vec2 vUv;varying float vAge,vSeed;uniform vec3 uCol;uniform float uAl;void main(){float r=length(vUv-.5)*2.;if(r>=1.)discard;float soft=smoothstep(1.,0.,r);soft*=soft;'+
    'float fade=smoothstep(0.,.06,vAge)*(1.-smoothstep(.82,1.,vAge));float v=.65+.35*sin(vSeed*91.+vAge*3.);vec3 col=mix(uCol,vec3(.95,.38,.1),(1.-smoothstep(0.,.22,vAge))*.7);gl_FragColor=vec4(col,soft*fade*v*uAl);}'});
-const smkGeo=bbGeo();
-{const g=smkGeo,a=new Float32Array(2000);for(let i=0;i<2000;i++){let x=0,f=.5,k=i;while(k){if(k&1)x+=f;f*=.5;k>>=1}a[i]=x*.9996+.0002+.0002*vh(i,1)}g.setAttribute('aSeed',new THREE.InstancedBufferAttribute(a,1));g.instanceCount=SMK.n;
- const m=new THREE.Mesh(g,smkM);m.frustumCulled=false;m.renderOrder=2;islG.add(m)}
+const smkGeo=bbGeo();let smkMesh=null;
+{const g=smkGeo,a=new Float32Array(2000);for(let i=0;i<2000;i++){let x=0,f=.5,k=i;while(k){if(k&1)x+=f;f*=.5;k>>=1}a[i]=x*.9996+.0002+.0002*vh(i,1)}g.setAttribute('aSeed',new THREE.InstancedBufferAttribute(a,1));g.instanceCount=500;
+ g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,lakeY+20+SMK.Hc+SMK.Rc*.6,0),SMK.Rc*2+SMK.stemR+SMK.s0);
+ smkMesh=new THREE.Mesh(g,smkM);smkMesh.frustumCulled=true;smkMesh.renderOrder=2;islG.add(smkMesh)}
 function islFire(){crF=islandH(0,0);lakeY=crF+6;lakeMesh.geometry.dispose();lakeMesh.geometry=new THREE.CircleGeometry(ISL.craterR*.6,48).rotateX(-Math.PI/2);lakeMesh.position.y=lakeY;
  const hgt=Math.max(20,lakeY-60);shaftMesh.geometry.dispose();shaftMesh.geometry=new THREE.CylinderGeometry(ISL.craterR*.42,ISL.craterR*.62,hgt,32,1,true);shaftMesh.position.y=lakeY-hgt/2;shaftM.uniforms.y0.value=lakeY-hgt;shaftM.uniforms.y1.value=lakeY;
- crL.position.set(0,lakeY+100,0);glowNear.position.y=glowFar.position.y=lakeY+120;smkM.uniforms.uY0.value=lakeY+20;SMK.r=ISL.craterR*.4;smkM.uniforms.uR.value=SMK.r}
+ crL.position.set(0,lakeY+100,0);glowNear.position.y=glowFar.position.y=lakeY+120;smkM.uniforms.uY0.value=lakeY+20;SMK.r=ISL.craterR*.4;smkM.uniforms.uR.value=SMK.r;
+ if(smkGeo.boundingSphere)smkGeo.boundingSphere.set(new THREE.Vector3(0,lakeY+20+SMK.Hc+SMK.Rc*.6,0),SMK.Rc*2+SMK.stemR+SMK.s0)}
 islFire();
-const islRebuild=()=>{islDerive();islBuild();islFire();islLamps()};
-function islTheme(light){smkM.uniforms.uCol.value.set(light?0x201d2a:0x5a5470);islM.color.set(0x000000);islM.transmission=light?.35:1;islM.attenuationColor.set(light?0x000000:0x4a12a0);islM.envMap=light?ENV.light:ENV.dark;islM.needsUpdate=true;islU.envMap=light?ENV.light:ENV.dark;if(light){islU.color.set(0x6a6a6a);islU.metalness=0;islU.roughness=.85;islU.envMapIntensity=.6;islU.specularIntensity=.3}else{islU.color.set(UND.color);islU.metalness=UND.metalness;islU.roughness=UND.roughness;islU.envMapIntensity=UND.reflections;islU.specularIntensity=UND.specular}islU.needsUpdate=true;
+const islRebuild=()=>{islDerive();islBuild();islFire();islLamps();if(typeof chiMound!=='undefined')chiMound=null};
+function islTheme(light){smkM.uniforms.uCol.value.set(light?0x201d2a:0x5a5470);const needM=!islM.envMap,needU=!islU.envMap;islM.color.set(0x000000);islM.transmission=light?.35:1;islM.attenuationColor.set(light?0x000000:0x4a12a0);islM.envMap=light?ENV.light:ENV.dark;if(needM)islM.needsUpdate=true;islU.envMap=light?ENV.light:ENV.dark;if(light){islU.color.set(0x6a6a6a);islU.metalness=0;islU.roughness=.85;islU.envMapIntensity=.6;islU.specularIntensity=.3}else{islU.color.set(UND.color);islU.metalness=UND.metalness;islU.roughness=UND.roughness;islU.envMapIntensity=UND.reflections;islU.specularIntensity=UND.specular}if(needU)islU.needsUpdate=true;
   [glowNear,glowFar].forEach(g=>{g.material.blending=light?THREE.NormalBlending:THREE.AdditiveBlending;g.material.needsUpdate=true})}
 function islStep(t){
   lakeM.uniforms.t.value=t;shaftM.uniforms.t.value=t;smkM.uniforms.uT.value=t;
   islW.set(ISL.x,lakeY+120,ISL.z);const d=cam.position.distanceTo(islW),k=ISL.glow;
   glowFar.scale.setScalar(Math.max(900,Math.min(9000,d*.11)));glowFar.material.opacity=sm01((d-7000)/20000)*.95*k;           // seen from far away: a red glow on the horizon
-  glowNear.scale.setScalar(900);glowNear.material.opacity=(1-sm01((d-3000)/14000))*.9*k;crL.intensity=2.4*k*(.9+.1*Math.sin(t*1.7))}
+  glowNear.scale.setScalar(900);glowNear.material.opacity=(1-sm01((d-3000)/14000))*.9*k;crL.intensity=2.4*k*(.9+.1*Math.sin(t*1.7));
+  // distance LOD: show ~4k-tri coarse island when far (>4800u), indexed chunks when close; hide cave roof/floor until near mouth
+  const useLod=!islHiReady||d>4800;
+  if(islLodMesh)islLodMesh.visible=useLod;
+  for(let i=0;i<islLandMeshes.length;i++)islLandMeshes[i].visible=!useLod;
+  const nearCave=!useLod&&Math.hypot(cam.position.x-ISL.x,cam.position.z-(ISL.z+zMouth))<1650;
+  for(let i=0;i<islCaveMeshes.length;i++)islCaveMeshes[i].visible=nearCave;
+  // smoke plume & volcano exterior: hide when sealed inside cave, adapt Van der Corput prefix count with optical-depth compensation
+  const inCave=caveK(cam.position.x-ISL.x,cam.position.z-ISL.z)>.65;
+  lakeMesh.visible=shaftMesh.visible=glowNear.visible=glowFar.visible=!inCave;
+  if(smkMesh){
+    smkMesh.visible=!inCave;
+    if(!inCave){
+      const n=Math.min(SMK.n,Math.max(220,Math.round(520-300*sm01((d-2200)/8000))));
+      smkGeo.instanceCount=n;
+      const f=.35;smkM.uniforms.uAl.value=(1-Math.pow(1-f*SMK.al,SMK.n/n))/f;
+    }
+  }}
 
 const islSolid=(x,z)=>{const lx=x-ISL.x,lz=z-ISL.z;if(Math.abs(lx)>ISL.R*1.45||Math.abs(lz)>ISL.R*1.45)return false;
   if(lz>zMouth-18&&chanAll(lx,lz)>.5&&floorH(lx,lz)>-2.5)return true;        // the rock floor, where it comes up out of the water

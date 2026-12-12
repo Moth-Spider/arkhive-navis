@@ -107,6 +107,29 @@ function frame(){
   surf.position.set(Math.round(s.x/25)*25,0,Math.round(s.z/25)*25);bed.position.set(s.x,-60,s.z);surf.material.uniforms.cam.value.copy(cam.position);bed.material.uniforms.cam.value.copy(cam.position);starMat.uniforms.t.value=s.t;
   updateFleet(dt,s);
   spdEl.textContent=(Math.abs(s.v)*.5).toFixed(1)+' kn';llStep(s,dt);
+  wakeRTUpdate(s.t);
+  updateLights(s.x,boat.position.y,s.z,cam.position.x,cam.position.y,cam.position.z);
   R.render(S,cam);
+  if(_perfEl)_perfTick();
+}
+// opt-in performance readout (?perf=1 in URL; zero DOM/overhead otherwise)
+let _perfEl=null,_perfF=0,_perfT0=performance.now(),_perfBoot=Math.round(performance.now());
+const _perfQ=new URLSearchParams(location.search);
+if(_perfQ.get('perf')==='1'){
+  _perfEl=document.createElement('pre');_perfEl.id='perf';
+  _perfEl.style.cssText='position:fixed;left:14px;bottom:14px;z-index:30;margin:0;padding:8px 10px;background:rgba(0,0,0,.78);color:#9ef5c2;font:11px/1.45 ui-monospace,monospace;pointer-events:none;border:1px solid rgba(255,255,255,.2)';
+  document.body.appendChild(_perfEl);
+  const vw=_perfQ.get('view');
+  if(vw==='island'){state.x=0;state.z=500;state.h=Math.PI/2;state.camH=Math.PI/2}
+  else if(vw==='wake'){K.u=1}
+  else if(vw==='chimera'){setTimeout(()=>chiSeek('t',22),200)}
+  else if(vw==='school'){const tmr=setInterval(()=>{if(shipRoot){clearInterval(tmr);schoolOn=true;spawnFleet()}},50)}
+}
+function _perfTick(){
+  _perfF++;const now=performance.now(),el=now-_perfT0;
+  if(el<500)return;
+  const fps=_perfF*1000/el,ms=el/_perfF,inf=R.info;
+  _perfEl.textContent=`fps: ${fps.toFixed(1)} (${ms.toFixed(1)} ms)\ncalls: ${inf.render.calls}  tris: ${inf.render.triangles.toLocaleString()}\ngeo: ${inf.memory.geometries}  tex: ${inf.memory.textures}  prog: ${inf.programs?inf.programs.length:0}\nboot: ${_perfBoot} ms  boat: ${window.__boatReadyMs||'...'} ms  wakeRT: ${_wakeOK?'on':'fallback'}`;
+  _perfF=0;_perfT0=now;
 }
 cam.position.set(0,15,40);frame();
