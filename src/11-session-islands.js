@@ -38,7 +38,8 @@ const SESS={
   attended:[],    // session numbers this player attended (from the archive later); a dev-panel field for now
   encounters:['pool','rocks','gorge'],   // the three simple defaults, taken in turn
   specials:['falls','bridge'],           // the first special encounters: behind a waterfall; under a natural rock arch. Every box rests on something, never hangs or falls (Ady, 12 Dec)
-  drafts:{2:'falls',4:'bridge'},         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
+  drafts:{2:'falls',4:'bridge'},
+  forms:{1:'ring',5:'cut',6:'cross',13:'square'},   // each island's own landform, from the forms Ady approved on 12 Dec (more are added batch by batch); an island with none keeps the plain shape         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
   data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,enc:s.enc||null,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
 };
 (function(){
@@ -70,7 +71,7 @@ const SESS={
   let isl=[];
   const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
   // the passage's centre line in island space: u runs south (+R) to north (-R), x is east
-  const riv=(I,u)=>SESS.meander*I.R*Math.sin(Math.PI*(u/I.R)+I.seed)*Math.cos(Math.PI*.5*u/I.R);
+  const riv=(I,u)=>I.straight?0:SESS.meander*I.R*Math.sin(Math.PI*(u/I.R)+I.seed)*Math.cos(Math.PI*.5*u/I.R);
   // where the passage ends and the box stands, per encounter
   function plan(I){
     const e=I.enc,pu=(e==='gorge'||e==='falls')?-.3*I.R:-.05*I.R,px=riv(I,pu),P=Math.min(SESS.pool,I.R*.4);
@@ -85,12 +86,17 @@ const SESS={
       I.rocks.push({x:I.bx,u:I.bu,r:14,h:6})}
     else if(e==='bridge'){I.bx=px;I.bu=pu;I.islet=16;I.au=I.R*.3}      // the passage runs under a rock arch; beyond it the box stands on a low islet in the pool
     else {I.bx=px;I.bu=pu-P*.62}                                         // gorge, and falls: the same walls, but a curtain of water hangs across the way into the pool                                         // gorge: high walls either side of the passage, the box on a ledge at the end of the pool
+    // the island's landform, where it has one: it can move the box and straighten or lengthen the passage
+    const f=I.form=SESS.forms[I.s.n]||null;I.straight=f==='cut'||f==='cross'||f==='square';I.through=f==='cut'||f==='cross';
+    if(f==='ring'){I.enc='pool';I.pu=0;I.px=riv(I,0);I.P=P;I.bx=I.px;I.bu=0;I.islet=16;I.rocks=[];I.lag=I.R*.55}   // a closed ring round a lagoon, one opening to the south; the box on still water in the middle
+    if(f==='cross'||f==='square'){I.enc='pool';I.pu=0;I.px=0;I.P=f==='square'?0:Math.max(P,60);I.bx=0;I.bu=0;I.islet=16;I.rocks=[];I.sq=f==='square'?Math.max(80,I.R*.32):0}   // the box on an islet where the ways cross, or in the middle of a square basin
+    if(f==='cut'){I.enc='cut';I.bu=-I.R*.45;I.pu=I.bu;I.px=0;I.P=0;I.rocks=[];I.islet=0;I.bx=SESS.riverW*.5+22}   // a straight cut right through; the box on a low ledge in the east wall, near the north end
   }
   // land height at a point in island space (x east, u along the passage)
   function hAt(I,x,u){
-    const d=Math.hypot(x,u),a=Math.atan2(u,x),ca=Math.cos(a),sa=Math.sin(a),sd=I.seed*7.3;
-    // a ragged coast: headlands and bays from noise round the shore
-    const rr=I.R*(1+SESS.coast*2*(fbm(ca*1.6+sd,sa*1.6-sd)-.5)+.05*Math.sin(5*a+I.seed*11));
+    const sqF=I.form==='square',d=sqF?Math.max(Math.abs(x),Math.abs(u)):Math.hypot(x,u),a=Math.atan2(u,x),ca=Math.cos(a),sa=Math.sin(a),sd=I.seed*7.3;
+    // a ragged coast: headlands and bays from noise round the shore (the square island keeps straight sides)
+    const rr=sqF?I.R*.8:I.R*(1+SESS.coast*2*(fbm(ca*1.6+sd,sa*1.6-sd)-.5)+.05*Math.sin(5*a+I.seed*11));
     let h=-14+(SESS.plateau+14)*ss(rr,rr-SESS.cliff,d);
     if(d>rr)h-=50*ss(rr,rr+SESS.skirt,d);                                 // under the water the slope goes on down to the sea bed: the island stands on the floor, it does not float
     const off=Math.abs(x-riv(I,u)),w=SESS.riverW*.5;
@@ -103,13 +109,17 @@ const SESS={
     const rise=(peak,q)=>{if(q>0&&peak>h)h+=(peak-h)*q};
     for(const k of I.stk)rise(k.h-14,ss(k.r,k.r*.35,Math.hypot(x-k.x,u-k.u)));
     if((I.enc==='gorge'||I.enc==='falls')&&u>I.pu-I.P*1.4)h+=SESS.gorgeH*ss(w,w+50,off)*(1-ss(w+90,w+200,off))*ss(rr-SESS.cliff*.5,rr-SESS.cliff*1.5,d);   // the walls
-    let c=u>I.pu?ss(w,w-10,off):0;                                      // the passage, from the south shore to the pool
+    let c=(I.through||u>I.pu)?ss(w,w-10,off):0;                        // the passage, from the south shore to the pool (right through the island for the cut and the crossroads)
+    if(I.form==='cross')c=Math.max(c,ss(w,w-10,Math.abs(u)));          // the crossroads' east-west way
+    if(I.lag)c=Math.max(c,ss(I.lag,I.lag-24,Math.hypot(x,u)));          // the ring's lagoon
+    if(I.sq)c=Math.max(c,ss(I.sq,I.sq-12,Math.max(Math.abs(x),Math.abs(u))));   // the square basin
     c=Math.max(c,ss(I.P,I.P-18,Math.hypot(x-I.px,u-I.pu)));             // the pool
     h=Math.min(h,h*(1-c)+SESS.floor*c);                                 // cuts only ever deepen: out past the shore the sea bed stays where it is
     const db=Math.hypot(x-I.bx,u-I.bu);
     if(I.islet)rise(1.5,ss(I.islet+6,I.islet-4,db));
     for(const k of I.rocks)rise(k.h,ss(k.r,k.r*.4,Math.hypot(x-k.x,u-k.u)));
     if(I.enc==='gorge'||I.enc==='falls')rise(3,ss(16,8,db));                 // the ledge
+    if(I.enc==='cut'){const q=ss(24,12,db);h=h*(1-q)+3*q}                   // the cut's ledge: a low shelf in the east wall, cut down to just above the water
     return h;
   }
   // the physical forms, in metres (one metre = 4 units, then times itemScale). Media words from the sheet are matched loosely.
