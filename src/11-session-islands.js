@@ -13,7 +13,8 @@ const SESS={
   r0:220,         // radius of an island with no items
   rPer:28,        // extra radius for each item
   tinyR:110,      // radius of an in-between session's islet (3.1, 17.1): a tiny island beside its session
-  tinyGap:140,    // sea between an islet and its session's island
+  tinyGap:140,
+  footGap:60,     // sea bed left bare between two islands' underwater feet, islets included    // sea between an islet and its session's island
   plateau:14,     // height of the land above the sea
   cliff:60,       // width of the slope from shore to plateau
   coast:.22,      // how ragged the coastline is (headlands and bays)
@@ -177,13 +178,15 @@ const SESS={
     const R1=SESS.r0+SESS.rPer*SESS.data[0].items.length;let th=0,main=0;const all=[];
     SESS.data.forEach((s,i)=>{const tiny=s.n%1!==0,seed=(i*1.37)%6.28;
       all.push({cx:0,cz:0,R:tiny?SESS.tinyR:SESS.r0+SESS.rPer*s.items.length,s,seed,tiny,enc:s.enc||SESS.drafts[s.n]||(tiny?'pool':SESS.encounters[main++%SESS.encounters.length])})});
+    // how far apart two islands' centres must be: open sea between their shores, and their feet on the sea bed (shore, ragged coast and skirt) never touching (Ady, 12 Dec)
+    const foot=J=>J.R*(1+SESS.coast+.05)+SESS.skirt,apart=(A,B,sea)=>Math.max(A.R*1.1+B.R*1.1+sea,foot(A)+foot(B)+SESS.footGap);
     // the sessions walk out along a spiral, each kept clear of every one already placed
-    all.filter(I=>!I.tiny).forEach((I,k0)=>{if(k0){for(let k=0;k<4000;k++){th+=.03;const g=R1+I.R+SESS.gap,rr=g*.55*th/Math.PI+g*.6;I.cx=rr*Math.sin(th);I.cz=-rr*Math.cos(th);if(isl.every(J=>Math.hypot(J.cx-I.cx,J.cz-I.cz)>J.R*1.1+I.R*1.1+SESS.gap))break}}isl.push(I)});
+    all.filter(I=>!I.tiny).forEach((I,k0)=>{if(k0){for(let k=0;k<4000;k++){th+=.03;const g=R1+I.R+SESS.gap,rr=g*.55*th/Math.PI+g*.6;I.cx=rr*Math.sin(th);I.cz=-rr*Math.cos(th);if(isl.every(J=>Math.hypot(J.cx-I.cx,J.cz-I.cz)>apart(I,J,SESS.gap)))break}}isl.push(I)});
     // an in-between session (3.1 after 3) is a tiny islet just beside its session, on the first side that is clear
-    all.filter(I=>I.tiny).forEach(I=>{const P=isl.find(J=>!J.tiny&&J.s.n===Math.floor(I.s.n))||isl[0],d=P.R*1.1+I.R*1.1+SESS.tinyGap;
+    all.filter(I=>I.tiny).forEach(I=>{const P=isl.find(J=>!J.tiny&&J.s.n===Math.floor(I.s.n))||isl[0],d=apart(I,P,SESS.tinyGap);
       for(let k=0;k<16;k++){const a=(k%2?1:-1)*Math.ceil(k/2)*Math.PI/8;I.cx=P.cx+Math.cos(a)*d;I.cz=P.cz+Math.sin(a)*d;   // east first, then turning either way
-        if(isl.every(J=>J===P||Math.hypot(J.cx-I.cx,J.cz-I.cz)>J.R*1.1+I.R*1.1+SESS.tinyGap))break}isl.push(I)});
-    isl=all;   // back in the sheet's order, so the dev panel's list matches
+        if(isl.every(J=>J===P||Math.hypot(J.cx-I.cx,J.cz-I.cz)>apart(I,J,SESS.tinyGap)))break}isl.push(I)});
+    isl=all;SESS.placed=isl;   // (SESS.placed: read-only handle for the dev panel and tests) back in the sheet's order, so the dev panel's list matches
     // move the whole archipelago so its nearest shore is toYan seconds at top speed (MAXV) north of Yanartas' shore
     const dz=(ISL.z-ISL.R-SESS.toYan*MAXV)-Math.max(...isl.map(J=>J.cz+J.R*1.1));isl.forEach(J=>{J.cz+=dz;J.cx+=ISL.x});
     isl.forEach(I=>{
