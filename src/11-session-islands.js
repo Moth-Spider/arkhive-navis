@@ -40,7 +40,7 @@ const SESS={
   encounters:['pool','rocks','gorge'],   // the three simple defaults, taken in turn
   specials:['falls','bridge'],           // the first special encounters: behind a waterfall; under a natural rock arch. Every box rests on something, never hangs or falls (Ady, 12 Dec)
   drafts:{2:'falls',4:'bridge'},
-  forms:{3:'cave',3.1:'stack',18:'terraces',19:'tunnel',17:'crater',20:'stacks',21:'rivers',22:'ledges',1:'ring',5:'cut',6:'cross',7:'bars',8:'spiral',9:'twin',11:'lagoon',12:'ponds',13:'square',14:'maze',15:'fjord',16:'delta'},   // each island's own landform, from the forms Ady approved on 12 Dec (more are added batch by batch); an island with none keeps the plain shape         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
+  forms:{2:'falls',4:'arches',10:'ribbon',17.1:'arcring',3:'cave',3.1:'stack',18:'terraces',19:'tunnel',17:'crater',20:'stacks',21:'rivers',22:'ledges',1:'ring',5:'cut',6:'cross',7:'bars',8:'spiral',9:'twin',11:'lagoon',12:'ponds',13:'square',14:'maze',15:'fjord',16:'delta'},   // each island's own landform, from the forms Ady approved on 12 Dec (more are added batch by batch); an island with none keeps the plain shape         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
   data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,enc:s.enc||null,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
 };
 (function(){
@@ -118,6 +118,11 @@ const SESS={
       I.roof={u0:I.R*.66,u1:-I.R*.66,hw:SESS.riverW*.5+50,y:40,hole:null}}
     if(f==='terraces'){I.enc='pool';I.pu=-I.R*.15;I.px=riv(I,I.pu);I.P=Math.max(60,I.R*.15);I.bx=I.px;I.bu=I.pu;I.islet=16;I.rocks=[];I.terr=1}   // stepped cliffs round a pool, water spilling from step to step; the box on an islet in the pool at the foot
     if(f==='stack'){I.enc='pool';I.pu=I.R*.12;I.px=riv(I,I.pu);I.P=34;I.bx=I.px;I.bu=I.pu;I.islet=12;I.rocks=[];I.stk=[{x:I.px,u:I.pu-I.P-30,r:30,h:96}]}   // one tall sea stack with a cove at its foot; the box in the cove
+    if(f==='falls')I.cliffs=1;   // cliffs with a waterfall: the land rises high to the north, the water falls from a rock arch, the box in the pool behind it
+    if(f==='arches'){I.arcs=[.72,.56,.42].map(k=>I.R*k).filter(u=>u>I.pu+I.P+20)}   // a row of natural arches over the passage; the box on its islet in the pool beyond the last
+    if(f==='arcring'){I.enc='pool';I.noPass=1;I.sub=2;I.pu=0;I.px=0;I.P=0;I.rocks=[];I.islet=0;I.bx=0;I.bu=0;I.barTop=1;const n=6,rr=I.R*.85;   // arches in a ring round open water, standing on pillars from the sea bed; no items, so the box stands empty on a low rock
+      I.stk=[...Array(n)].map((_,k)=>{const a=k/n*Math.PI*2+Math.PI/n;return{x:Math.cos(a)*rr,u:Math.sin(a)*rr,r:15,h:22}});I.ring=rr}
+    if(f==='ribbon'){I.enc='pool';I.pu=-I.R*.38;I.px=riv(I,I.pu);I.P=Math.max(60,I.R*.15);I.bx=I.px+I.P*.35;I.bu=I.pu-I.P*.2;I.islet=16;I.rocks=[];I.ribbon=1}   // a ribbon of water lifts off the sea and arcs over the island; the boat sails beneath it; the box where it comes down
     if(f==='cut'){I.enc='cut';I.bu=-I.R*.45;I.pu=I.bu;I.px=0;I.P=0;I.rocks=[];I.islet=0;I.bx=SESS.riverW*.5+22}   // a straight cut right through; the box on a low ledge in the east wall, near the north end
   }
   // land height at a point in island space (x east, u along the passage)
@@ -136,6 +141,7 @@ const SESS={
       if(I.sub===2){}else if(I.sub){const b=1-Math.abs(2*vn(x*.018+sd,u*.006-sd)-1);h+=24*ss(.86,.97,b)*inland}   // the bars: long narrow ridges that just break the surface
       else h+=(I.smooth?.15:1)*SESS.ridgeH*rg/1.6*inland*clear+6*(fbm(x*.03+sd,u*.03)-.5)}
     if(I.rim){const q=ss(I.lag+90,I.lag+10,Math.hypot(x,u));h+=46*q*ss(rr-10,rr-SESS.cliff*1.6,d);h=h>2?2+Math.floor((h-2)/7)*7+3*ss(.6,1,((h-2)/7)%1):h}   // the crater's rim: raised round the lake, in layers of 7
+    if(I.cliffs&&d<rr)h+=60*ss(I.pu+I.P*.5,I.pu-I.P*1.5,u)*ss(rr-SESS.cliff*.3,rr-SESS.cliff*1.4,d);   // the high cliffs behind the falls
     if(I.terr&&h>2){const st=12;h=2+Math.floor((h-2)/st)*st+st*ss(.88,1,((h-2)/st)%1)}   // the terraces: the land in steps of 12
     if(I.roof){const o=I.roof,ox=Math.abs(x-riv(I,u));if(u<o.u0+20&&u>o.u1-20){const hole=o.hole&&Math.hypot(x-o.hole[0],u-o.hole[1])<o.hole[2]+40;if(!hole)h=Math.max(h,(o.y+16)*ss(w,w+26,ox)*(1-ss(o.hw+10,o.hw+70,ox))*ss(o.u0+20,o.u0-10,u)*ss(o.u1-20,o.u1+10,u))}}   // walls for the roof to rest on
     if(I.steps&&u>0&&h>-2){const st=5;h=Math.floor(h/st)*st+st*ss(.85,1,(h/st)%1)}   // the ledges: the south slope in shelves of 5
@@ -214,6 +220,19 @@ const SESS={
   // a roof of rock over a passage (the cave, the tunnel): its underside, bumpy, the same glass as the land
   const roofMat=islM.clone();roofMat.side=THREE.DoubleSide;roofMat.flatShading=true;
   const roofY=(I,x,u)=>I.roof.y+5*(fbm(x*.04+I.seed*3,u*.04)-.5)*2+4*ss(I.roof.hw-30,I.roof.hw,Math.abs(x-riv(I,u)));
+  // the ribbon of water: crystals that stream along an arc from the sea, high over the island, down into the box's pool; a faint glass strip beneath them
+  const RIBBONS=[];
+  function makeRibbon(I){const g=new THREE.Group(),u0=I.R*1.3,u1=I.pu+I.P*.2,top=Math.max(110,I.R*.42),W=26;
+    const at=(t,v)=>{const u=u0+(u1-u0)*t;v.set(I.cx+riv(I,u)+(I.bx-I.px)*t*t,top*4*t*(1-t),I.cz+u);return v};
+    const P=[],n=60,tmp=new THREE.Vector3();for(let k=0;k<=n;k++){at(k/n,tmp);const t2=(k+.5)/n;P.push(tmp.clone())}
+    const pos=[],idx=[];P.forEach((p,k)=>{pos.push(p.x-W/2,p.y,p.z,p.x+W/2,p.y,p.z);if(k){const a=2*k-2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}});
+    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setIndex(idx);sg.computeVertexNormals();
+    g.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending})));
+    const m=1400,im=new THREE.InstancedMesh(crysGeo,crysMat,m);im.frustumCulled=false;const Q=[];for(let k=0;k<m;k++)Q.push({t:Math.random(),x:(Math.random()-.5)*W,y:Math.random()*4,v:.05+Math.random()*.03,ph:Math.random()*6.3,s:1.2+Math.random()*1.4});
+    im.userData={Q,at};RIBBONS.push(im);g.add(im);return g}
+  const _rv=new THREE.Vector3();
+  function ribbonsStep(dt,t){for(const im of RIBBONS){const{Q,at}=im.userData;Q.forEach((q,k)=>{q.t+=q.v*dt;if(q.t>1)q.t-=1;at(q.t,_rv);
+    _ce.set(t*2+q.ph,t*1.3+q.ph,0);_cq.setFromEuler(_ce);const sh=q.s*(.6+.4*Math.sin(t*9+q.ph*3));_cs.set(sh,sh*1.6,sh);_cp.set(_rv.x+q.x,_rv.y+q.y,_rv.z);_cm.compose(_cp,_cq,_cs);im.setMatrixAt(k,_cm)});im.instanceMatrix.needsUpdate=true}}
   function makeFeature(I){const g=new THREE.Group();
     if(I.enc==='falls'){const u=I.pu+I.P*.98,x=riv(I,u),W=SESS.riverW+60,top=SESS.plateau+SESS.gorgeH*.75;
       const arch=makeArch(I.cx+x,I.cz+u,W+30,top,11,I.seed+1);g.add(arch);
@@ -224,12 +243,16 @@ const SESS={
         if(o.hole&&Math.hypot(x-o.hole[0],u-o.hole[1])<o.hole[2])continue;idx.push(a,c,b,b,c,d)}
       const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));rg.setIndex(idx);rg.computeVertexNormals();
       const rm=new THREE.Mesh(rg,roofMat);g.add(rm)}
+    if(I.arcs)I.arcs.forEach((u,k)=>g.add(makeArch(I.cx+riv(I,u),I.cz+u,SESS.riverW+90,SESS.plateau+14+k*5,7,I.seed+5+k)));
+    if(I.ring){const n=I.stk.length;for(let k=0;k<n;k++){const A=I.stk[k],B=I.stk[(k+1)%n],mx=(A.x+B.x)/2,mu=(A.u+B.u)/2,span=Math.hypot(B.x-A.x,B.u-A.u);
+      const ar=makeArch(0,0,span,24,6,I.seed+11+k);ar.position.set(I.cx+mx,4,I.cz+mu);ar.rotation.y=-Math.atan2(B.u-A.u,B.x-A.x);g.add(ar)}}
+    if(I.ribbon)g.add(makeRibbon(I));
     if(I.terr)for(const k of[-1,0,1]){const a=-Math.PI*.5+k*.7,x=I.px+Math.cos(a)*(I.P+6),u=I.pu+Math.sin(a)*(I.P+6);g.add(makeCrystals(I.cx+x,I.cz+u,22,Math.max(6,hAt(I,x+Math.cos(a)*30,u+Math.sin(a)*30)),90))}   // water spilling off the terraces into the pool
     if(I.enc==='bridge'){const u=I.au,x=riv(I,u),y=SESS.plateau+16,W=SESS.riverW+90;
       g.add(makeArch(I.cx+x,I.cz+u,W,y,7,I.seed+2))}
     return g}
   function build(){
-    G.children.slice().forEach(o=>{G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())});isl=[];FALLS.length=0;
+    G.children.slice().forEach(o=>{G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())});isl=[];FALLS.length=0;RIBBONS.length=0;
     const R1=SESS.r0+SESS.rPer*SESS.data[0].items.length;let th=0,main=0;const all=[];
     SESS.data.forEach((s,i)=>{const tiny=s.n%1!==0,seed=(i*1.37)%6.28;
       all.push({cx:0,cz:0,R:tiny?SESS.tinyR:SESS.r0+SESS.rPer*s.items.length,s,seed,tiny,enc:s.enc||SESS.drafts[s.n]||(tiny?'pool':SESS.encounters[main++%SESS.encounters.length])})});
@@ -278,7 +301,7 @@ const SESS={
     if(near&&!visited.has(near.s.n)){visited.add(near.s.n);saveVisited()}   // sailing into an island's waters is a visit
     isl.forEach(I=>{const f=I.fog,want=hidden(I)?1:0;if(f.a!==want){f.a+=(want-f.a)*Math.min(1,dt*1.5);if(Math.abs(f.a-want)<.01)f.a=want}
       f.g.visible=f.a>0;I.box.grp.visible=f.a<.6;if(f.g.visible)f.g.children.forEach(sp=>{sp.material.opacity=SESS.cloud*f.a;sp.position.y+=Math.sin(s.t*.2+sp.userData.ph)*.03})});
-    crystalsStep(dt,s.t);
+    crystalsStep(dt,s.t);ribbonsStep(dt,s.t);
     isl.forEach(I=>{const b=I.box,d=Math.hypot(s.x-b.grp.position.x,s.z-b.grp.position.z),want=d<SESS.openAt?1:0;
       if(I===near)bd=d;
       if(b.open===0&&!want)return;
