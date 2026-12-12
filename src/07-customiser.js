@@ -41,8 +41,9 @@ czGrid.addEventListener('keydown',e=>{const b=e.target.closest('.sw');if(!b)retu
 document.getElementById('czc').addEventListener('input',e=>czApply(parseInt(e.target.value.slice(1),16)));
 document.getElementById('czr').addEventListener('click',()=>{snap();lastApply=['',0];(cz.sel==='all'?allKeys():[cz.sel]).forEach(n=>delete CUSTOM[n]);saveParts();applyTheme(LIGHT)});
 document.getElementById('cza').addEventListener('click',()=>{snap();lastApply=['',0];CUSTOM={};saveParts();applyTheme(LIGHT)});
-// little pictures of each part (just that part, bright, with the rest of the boat as a faint outline for orientation)
-const THUMB={};
+// little pictures of each part (just that part, bright, with the rest of the boat as a faint outline for orientation; generated lazily on first open)
+const THUMB={};let thumbsBuilt=false;
+function ensureThumbs(){if(thumbsBuilt||!PB.all)return;thumbsBuilt=true;try{buildThumbs()}catch(e){thumbsBuilt=false;console.error('thumbs',e)}}
 function buildThumbs(){
   const hull=bob.getObjectByName('A_hull');if(!hull||!PB.all)return;bob.updateWorldMatrix(true,true);
   const inv=new THREE.Matrix4().copy(bob.matrixWorld).invert(),M=new THREE.Matrix4(),NM=new THREE.Matrix3(),V=new THREE.Vector3();
@@ -56,10 +57,13 @@ function buildThumbs(){
   PG.A1_bow_cap=slice(hull,zr([0]));PG.A2a_bow_panel=slice(hull,zr([1]));PG.A2b_upper_panel=slice(hull,zr([2,4]));PG.A2c_lower_band=slice(hull,zr([3]));PG.A4_hatch=slice(hull,zr([5]));
   bob.traverse(o=>{if(!o.isMesh||!o.name||o.name==='A_hull')return;if(SPLIT_DEF[o.name]){o.geometry.groups.forEach(gp=>{PG[SPLIT_DEF[o.name].keys[gp.materialIndex]]=slice(o,[[gp.start,gp.count]])})}else if(VIEWS[o.name]){const g=o.geometry;PG[o.name]=slice(o,[[0,g.index?g.index.count:g.attributes.position.count]])}});
   const keys=Object.keys(PG),PE={};keys.forEach(k=>{PE[k]=new THREE.EdgesGeometry(PG[k],30)});
+  let hullGhostE=null;if(hullLodGeo){const hm=new THREE.Matrix4().multiplyMatrices(inv,hull.matrixWorld),hg=hullLodGeo.clone().applyMatrix4(hm);hullGhostE=new THREE.EdgesGeometry(hg,30);hg.dispose()}
   const W=240,H=171,tr=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});tr.setPixelRatio(1);tr.setSize(W,H);tr.setClearColor(0x000000,0);
   const ts=new THREE.Scene(),tl=new THREE.DirectionalLight(0xffffff,1.25);ts.add(new THREE.AmbientLight(0xffffff,.42),tl);
   const solid=new THREE.MeshLambertMaterial({color:0xb9c3be,side:THREE.DoubleSide}),lineB=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.95}),lineG=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.09}),lineS=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.35});
-  const ghost=new THREE.Group(),ghostL={};keys.forEach(k=>{if(!/^[ED]/.test(k)){const l=new THREE.LineSegments(PE[k],lineG);ghostL[k]=l;ghost.add(l)}});
+  const ghost=new THREE.Group(),ghostL={};
+  if(hullGhostE){const hl=new THREE.LineSegments(hullGhostE,lineG);ghostL._hull=hl;ghost.add(hl)}
+  keys.forEach(k=>{if(!/^[ED]/.test(k)&&!(hullGhostE&&/^A/.test(k))){const l=new THREE.LineSegments(PE[k],lineG);ghostL[k]=l;ghost.add(l)}});
   const cam2=new THREE.OrthographicCamera(-1,1,1,-1,.1,400),C=new THREE.Vector3(),R=new THREE.Vector3(),U=new THREE.Vector3(),F=new THREE.Vector3(),T=new THREE.Vector3(),Cc=new THREE.Vector3(),SB=new THREE.Box3();Object.keys(PB).forEach(k=>{if(k!=='all'&&!/^D/.test(k))SB.union(PB[k])});SB.getCenter(C);
   const shoot=(k,list,withGhost)=>{
     const v=VIEWS[k]||VIEWS.all,az=Math.atan2(v.dir[1],v.dir[0]),el=/^B/.test(k)?v.el:Math.min(v.el,.55)+.12;
@@ -73,7 +77,7 @@ function buildThumbs(){
     list.forEach(q=>{const m=new THREE.Mesh(PG[q],solid),l=new THREE.LineSegments(PE[q],lineB);ts.add(m,l);added.push(m,l)});
     tr.render(ts,cam2);THUMB[k]=tr.domElement.toDataURL('image/png');added.forEach(a=>ts.remove(a))};
   keys.forEach(k=>shoot(k,[k],true));shoot('all',keys,false);
-  tr.dispose();keys.forEach(k=>{PG[k].dispose();PE[k].dispose()});
+  tr.forceContextLoss();tr.dispose();if(hullGhostE)hullGhostE.dispose();keys.forEach(k=>{PG[k].dispose();PE[k].dispose()});solid.dispose();lineB.dispose();lineG.dispose();lineS.dispose();
   if(cz.built)renderTabs()}
 function renderTabs(){
   const tb=document.getElementById('cztabs');tb.innerHTML=GROUPS.map(g=>'<button type="button" role="tab" data-t="'+g[0]+'" aria-selected="'+(g[0]===cz.tab)+'">'+g[0].charAt(0).toUpperCase()+g[0].slice(1)+'</button>').join('');
@@ -85,7 +89,7 @@ document.getElementById('czparts').addEventListener('click',e=>{const b=e.target
 function czSelect(k){cz.sel=k;cz.dAz=cz.dEl=0;cz.zm=1;const g=GROUPS.find(g=>g[1].includes(k));if(g)cz.tab=g[0];renderTabs();refreshPanel()}
 function czSet(on){
   if(on===cz.on)return;cz.on=on;czEl.hidden=!on;cuBtn.setAttribute('aria-expanded',on);document.body.classList.toggle('czon',on);
-  if(on){czSelect('all');cz.built=true;refreshPanel();const f=czEl.querySelector('[role=tab][aria-selected=true]');if(f)f.focus({preventScroll:true})}
+  if(on){ensureThumbs();czSelect('all');cz.built=true;refreshPanel();const f=czEl.querySelector('[role=tab][aria-selected=true]');if(f)f.focus({preventScroll:true})}
   else{document.getElementById('pf').focus({preventScroll:true})}}
 cuBtn.addEventListener('click',()=>czSet(!cz.on));
 document.getElementById('czx').addEventListener('click',()=>czSet(false));

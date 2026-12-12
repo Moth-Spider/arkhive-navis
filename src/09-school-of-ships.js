@@ -5,25 +5,53 @@ const cine={on:false,t:0,dur:0};
 function fleetMat(hex,rope,smooth){const m=new THREE.MeshPhysicalMaterial({color:hex,metalness:0,roughness:.04,transmission:1,thickness:rope?2:9,ior:1.5,
   attenuationColor:new THREE.Color(hex),attenuationDistance:rope?2:3.2,specularIntensity:1,envMapIntensity:.85,clearcoat:.5,clearcoatRoughness:.05,flatShading:!smooth,emissive:new THREE.Color(hex),emissiveIntensity:.12});
   fleetMats.push({m,hex,rope});return m}
-function paintFleet(light){fleetMats.forEach(({m,hex,rope})=>{
+function paintFleet(light){const envTex=light?ENV.light:ENV.dark;fleetMats.forEach(({m,hex,rope})=>{
+  const nu=!m.envMap;
   if(light){m.color.set(0);m.transmission=.35;m.thickness=9;m.attenuationColor.set(0);m.attenuationDistance=1.2;m.roughness=.05;m.envMapIntensity=.6;m.clearcoat=.4;m.emissiveIntensity=0}
   else{m.color.set(hex);m.transmission=1;m.thickness=rope?2:9;m.attenuationColor.set(hex);m.attenuationDistance=rope?2:3.2;m.roughness=.04;m.envMapIntensity=.85;m.clearcoat=.5;m.emissiveIntensity=.12}
-  m.envMap=light?ENV.light:ENV.dark;m.needsUpdate=true})}
+  m.envMap=envTex;if(nu)m.needsUpdate=true})}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const SLOTS=[[-45,-28],[-45,28],[-82,-56],[-82,56],[-119,-84],[-119,84],[-156,0]];   // a V behind the leader (back, side)
-let Lead=0,HS=-Math.PI/2;
+let Lead=0,HS=-Math.PI/2,fleetPool=null;
+// build one optimised clone for the school (and reusable for online ghost ships): LOD1 hull (~5.6k tris vs 70.9k), 3 shared materials instead of 9, merged static ropes
+function makeFleetShip(hex){
+  const c=shipRoot.clone(true);
+  const mHull=fleetMat(hex,false,true),mSolid=fleetMat(hex,false,false),mRope=fleetMat(hex,true,false);
+  const ropes=[];
+  c.updateMatrixWorld(true);
+  const invC=new THREE.Matrix4().copy(c.matrixWorld).invert(),M=new THREE.Matrix4(),NM=new THREE.Matrix3(),V=new THREE.Vector3();
+  c.traverse(o=>{
+    if(!o.isMesh||o.material===starMat||o.name==='B_box')return;
+    if(o.name==='A_hull'){if(hullLodGeo)o.geometry=hullLodGeo;o.material=mHull}
+    else if(/^E/.test(o.name)){ropes.push(o)}
+    else{o.material=mSolid}
+  });
+  if(ropes.length>1){
+    const pos=[],nrm=[];
+    ropes.forEach(o=>{
+      const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,ix=g.index,cnt=ix?ix.count:P.count;
+      M.multiplyMatrices(invC,o.matrixWorld);NM.getNormalMatrix(M);
+      for(let i=0;i<cnt;i++){const v=ix?ix.getX(i):i;V.fromBufferAttribute(P,v).applyMatrix4(M);pos.push(V.x,V.y,V.z);
+        if(N){V.fromBufferAttribute(N,v).applyMatrix3(NM).normalize();nrm.push(V.x,V.y,V.z)}else nrm.push(0,1,0)}
+      if(o.parent)o.parent.remove(o);
+    });
+    const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));rg.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));rg.computeBoundingSphere();
+    const rm=new THREE.Mesh(rg,mRope);rm.name='E_ropes_merged';c.add(rm);
+  }else if(ropes.length===1){ropes[0].material=mRope}
+  const g=new THREE.Group(),bg=new THREE.Group();g.add(bg);bg.add(c);
+  return {g,bg,c,oarS:c.getObjectByName('D1_oar_starboard'),oarP:c.getObjectByName('D2_oar_port')};
+}
 function spawnFleet(){
   if(!shipRoot)return;const s=state,th0=Math.random()*6.28;HS=s.h;Lead=0;
-  RAINBOW.forEach((hex,i)=>{
-    const c=shipRoot.clone(true);
-    c.traverse(o=>{if(o.isMesh&&o.material!==starMat&&o.name!=='B_box'){o.material=fleetMat(hex,/^E/.test(o.name),o.name==='A_hull')}});
-    const g=new THREE.Group(),bg=new THREE.Group();g.add(bg);bg.add(c);g.visible=false;S.add(g);
+  if(!fleetPool){fleetPool=RAINBOW.map(hex=>makeFleetShip(hex));paintFleet(LIGHT)}
+  fleet.forEach(f=>{if(f.g.parent)S.remove(f.g)});fleet.length=0;
+  fleetPool.forEach((p,i)=>{
+    p.g.visible=false;p.bg.scale.setScalar(1);if(!p.g.parent)S.add(p.g);
     const th=th0+(i+rnd(-.1,.1))*6.2832/7,r=rnd(80,135),bx=s.x+Math.cos(th)*r,bz=s.z+Math.sin(th)*r;
-    fleet.push({g,bg,x:bx,z:bz,h:Math.atan2(s.z-bz,-(s.x-bx))+rnd(-.5,.5),v:0,vx:0,vz:0,y:-40,t:-rnd(0,2.2),mode:'rise',ph:rnd(0,6.28),sinkT:0,wa:rnd(0,6.28),
+    fleet.push({g:p.g,bg:p.bg,x:bx,z:bz,h:Math.atan2(s.z-bz,-(s.x-bx))+rnd(-.5,.5),v:0,vx:0,vz:0,y:-40,t:-rnd(0,2.2),mode:'rise',ph:rnd(0,6.28),sinkT:0,wa:rnd(0,6.28),
       slot:SLOTS[i],kr:0,krv:0,kp:0,kpv:0,ky:0,kyv:0,
-      rower:{oarS:c.getObjectByName('D1_oar_starboard'),oarP:c.getObjectByName('D2_oar_port'),phase:Math.random(),amt:0,k:i*1.7}});
+      rower:{oarS:p.oarS,oarP:p.oarP,phase:Math.random(),amt:0,k:i*1.7}});
   });
-  paintFleet(LIGHT);
 }
 function sinkFleet(){const P=state;fleet.forEach(f=>{
   f.mode='sink';f.sinkT=-rnd(0,2.5);

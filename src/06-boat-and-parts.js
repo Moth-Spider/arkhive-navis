@@ -90,16 +90,18 @@ const SPLIT_DEF={
   C_mast:{keys:['C1_mast','C2_mast_tip','C3_mast_tip_top'],fn:mastSplit},
   D1_oar_starboard:{keys:['D1a_oar_shaft_starboard','D1b_oar_blade_starboard'],fn:bladeSplit},
   D2_oar_port:{keys:['D2a_oar_shaft_port','D2b_oar_blade_port'],fn:bladeSplit}};
-fetch('assets/boat.glb').then(r=>{if(!r.ok)throw new Error('boat.glb '+r.status);return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',g=>{
-  const root=g.scene;
+let hullLodGeo=null;
+function finishBoat(root,wOut){
+  if(wOut&&wOut.A_hull_lod){hullLodGeo=new THREE.BufferGeometry();hullLodGeo.setAttribute('position',new THREE.BufferAttribute(wOut.A_hull_lod.pos,3));hullLodGeo.setAttribute('normal',new THREE.BufferAttribute(wOut.A_hull_lod.nrm,3));hullLodGeo.computeBoundingSphere()}
   root.traverse(o=>{
     if(o.isMesh){
-      const rope=/^E/.test(o.name),sd=SPLIT_DEF[o.name];
-      if(sd)o.geometry=sd.fn(o.geometry);
+      const rope=/^E/.test(o.name),sd=SPLIT_DEF[o.name],wr=wOut&&wOut[o.name];
+      if(wr){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(wr.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(wr.nrm,3));wr.groups.forEach(gp=>g.addGroup(gp[0],gp[1],gp[2]));g.computeBoundingSphere();o.geometry.dispose();o.geometry=g}
+      else if(sd)o.geometry=sd.fn(o.geometry);
       if(o.name==='B_box'){const mkB=()=>new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:.05,transmission:.35,thickness:9,ior:1.55,attenuationColor:new THREE.Color(0x000000),attenuationDistance:1.2,specularIntensity:.6,envMapIntensity:.6,clearcoat:.4,clearcoatRoughness:.03,flatShading:true}),a=mkB(),b=mkB();boxMs.push(a,b);o.material=[a,b];partM[sd.keys[0]]=a;partM[sd.keys[1]]=b;return}
       const mk=(smooth)=>new THREE.MeshPhysicalMaterial({color:rope?0x3a2860:0x341a66,metalness:0,roughness:.04,transmission:1,thickness:rope?2:9,ior:1.5,
         attenuationColor:new THREE.Color(0x4a12a0),attenuationDistance:rope?2:3.2,specularIntensity:1,envMapIntensity:.85,clearcoat:.5,clearcoatRoughness:.05,flatShading:!smooth});
-      if(o.name==='A_hull'){console.log('hull zone triangles',splitHull(o).join(','));o.material=ZN.map(nm=>{if(nm==='A3_stern_horn')return partM['A2b_upper_panel'];const m=mk(true);m.userData.k=1;hullM.push(m);partM[nm]=m;return m});return}
+      if(o.name==='A_hull'){console.log('hull zone triangles',(wr?wr.counts:splitHull(o)).join(','));o.material=ZN.map(nm=>{if(nm==='A3_stern_horn')return partM['A2b_upper_panel'];const m=mk(true);m.userData.k=1;hullM.push(m);partM[nm]=m;return m});return}
       if(sd){const ms=sd.keys.map(()=>mk());hullM.push(...ms);o.material=ms;sd.keys.forEach((k,i)=>partM[k]=ms[i]);return}
       const m=o.material=mk();(rope?ropeM:hullM).push(m);
     }
@@ -120,17 +122,37 @@ fetch('assets/boat.glb').then(r=>{if(!r.ok)throw new Error('boat.glb '+r.status)
      if(o.name==='A_hull'){const gs=o.geometry.groups;ZN.forEach((nm,z)=>{const b=new THREE.Box3(),g=gs.find(q=>q.materialIndex===z);if(g){grow(b,o,g.start,g.start+g.count);PB[nm]=b}})}
      else if(SPLIT_DEF[o.name]){o.geometry.groups.forEach(gp=>{const b=new THREE.Box3();grow(b,o,gp.start,gp.start+gp.count);PB[SPLIT_DEF[o.name].keys[gp.materialIndex]]=b})}
      else{const b=new THREE.Box3(),P=o.geometry.attributes.position;grow(b,o,0,o.geometry.index?o.geometry.index.count:P.count);PB[o.name]=b}});
-   if(PB.A3_stern_horn){PB.A2b_upper_panel.union(PB.A3_stern_horn);delete PB.A3_stern_horn}PB.all=new THREE.Box3();Object.keys(PB).forEach(k=>{if(k!=='all')PB.all.union(PB[k])});setTimeout(()=>{try{buildThumbs()}catch(e){console.error('thumbs',e)}},300)}
+   if(PB.A3_stern_horn){PB.A2b_upper_panel.union(PB.A3_stern_horn);delete PB.A3_stern_horn}PB.all=new THREE.Box3();Object.keys(PB).forEach(k=>{if(k!=='all')PB.all.union(PB[k])})}
   const bb=new THREE.Box3().setFromObject(bob);console.log('ship size',bb.getSize(new THREE.Vector3()).toArray());
-  const L=document.getElementById('load');L.style.opacity=0;setTimeout(()=>L.remove(),700);
+  window.__boatReadyMs=Math.round(performance.now());
+  const L=document.getElementById('load');if(L){L.style.opacity=0;setTimeout(()=>L.remove(),700)}
+  if(typeof cz!=='undefined'&&cz.on&&typeof ensureThumbs==='function')ensureThumbs();
+}
+fetch('assets/boat.glb').then(r=>{if(!r.ok)throw new Error('boat.glb '+r.status);return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',g=>{
+  const root=g.scene;
+  if(typeof Worker==='function'){
+    try{
+      const payload={},xf=[];
+      root.traverse(o=>{if(!o.isMesh)return;if(o.name==='A_hull'||SPLIT_DEF[o.name]){
+        const ga=o.geometry.attributes,pos=new Float32Array(ga.position.array),nrm=ga.normal?new Float32Array(ga.normal.array):null,ix=o.geometry.index?o.geometry.index.array.slice():null;
+        payload[o.name]={pos,nrm,idx:ix};xf.push(pos.buffer);if(nrm)xf.push(nrm.buffer);if(ix)xf.push(ix.buffer);
+      }});
+      const w=new Worker('src/workers/boat-worker.js');
+      w.onmessage=e=>{w.terminate();finishBoat(root,e.data)};
+      w.onerror=()=>{w.terminate();finishBoat(root,null)};
+      w.postMessage({ZONES,ZK,BLADE,meshes:payload},xf);
+      return;
+    }catch(e){}
+  }
+  finishBoat(root,null);
 },e=>{document.getElementById('load').textContent='could not load the ship'; console.error(e)})).catch(e=>{document.getElementById('load').textContent='could not load the ship'; console.error(e)});
 
 // per-part colour: a tinted-glass override for the player's boat, kept between visits
 function applyCustom(name){
   const hex=CUSTOM[name],m=partM[name];if(hex==null||!m)return;
-  const rope=/^E/.test(name);
+  const rope=/^E/.test(name),needUp=!m.envMap||m.transmission===0;
   const k=m.userData.k||1;m.color.set(hex);m.transmission=1;m.thickness=rope?2:9*k;m.attenuationColor.set(hex);m.attenuationDistance=rope?2:3.2*k;
-  m.roughness=m.userData.r||.04;m.envMapIntensity=.85*(m.userData.r?.6:1);m.clearcoat=.5;m.emissive.set(hex);m.emissiveIntensity=.08;m.envMap=LIGHT?ENV.light:ENV.dark;m.needsUpdate=true}
+  m.roughness=m.userData.r||.04;m.envMapIntensity=.85*(m.userData.r?.6:1);m.clearcoat=.5;m.emissive.set(hex);m.emissiveIntensity=.08;m.envMap=LIGHT?ENV.light:ENV.dark;if(needUp)m.needsUpdate=true}
 const PARTS=[['A1_bow_cap','A1 · hull, bow cap'],['A2a_bow_panel','A2a · hull, bow panel'],['A2b_upper_panel','A2b · hull, upper panel'],['A2c_lower_band','A2c · hull, lower band'],['A4_hatch','A4 · hull, hatch'],['B1_box_front','B1 · box front'],['B2_box_back','B2 · box back'],['C1_mast','C1 · mast'],['C2_mast_tip','C2 · mast tip, lower section'],['C3_mast_tip_top','C3 · mast tip, top section'],['D1a_oar_shaft_starboard','D1a · oar shaft starboard'],['D1b_oar_blade_starboard','D1b · oar blade starboard'],['D2a_oar_shaft_port','D2a · oar shaft port'],['D2b_oar_blade_port','D2b · oar blade port'],
   ['E1_rope_fore_starboard','E1 · rope fore starboard'],['E2_rope_fore_port','E2 · rope fore port'],['E3_rope_aft_starboard','E3 · rope aft starboard'],['E4_rope_aft_port','E4 · rope aft port']];
 const toHex=n=>'#'+(n>>>0).toString(16).padStart(6,'0');

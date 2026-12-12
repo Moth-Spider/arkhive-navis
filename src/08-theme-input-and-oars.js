@@ -5,18 +5,19 @@ function applyTheme(light){
   hemi.color.set(0xffffff);hemi.groundColor.set(light?0xa89cc8:0xffffff);hemi.intensity=light?.55:.15;sun.intensity=light?.65:.7;
   surfU.uBase.value.set(light?0xffffff:0x051a12);surfU.uLine.value.set(light?0x0a0910:0xffffff);surfU.uBG.value.set(bg);surfU.uAl.value=light?.45:.42;
   bedU.uLine.value.set(light?0x6a6575:0xffffff);bedU.uLs.value=light?.55:.85;
-  islTheme(light);try{CHI.setDay(light)}catch(e){}
-  hullM.forEach(m=>{m.color.set(light?0x000000:0x341a66);m.transmission=light?.35:1;{const k=m.userData.k||1;m.thickness=9*k;m.attenuationDistance=(light?1.2:3.2)*k}m.attenuationColor.set(light?0x000000:0x4a12a0);
-    m.roughness=m.userData.r||(light?.05:.04);m.envMapIntensity=(light?.6:.85)*(m.userData.r?.6:1);m.clearcoat=light?.4:.5;m.envMap=light?ENV.light:ENV.dark;m.needsUpdate=true});
-  ropeM.forEach(m=>{m.color.set(light?0x000000:0x3a2860);m.transmission=light?.35:1;m.thickness=light?9:2;m.attenuationColor.set(light?0x000000:0x4a12a0);m.attenuationDistance=light?1.2:2;
-    m.roughness=light?.05:.04;m.envMapIntensity=light?.6:.85;m.envMap=light?ENV.light:ENV.dark;m.needsUpdate=true});
+  islTheme(light);try{if(CHI)CHI.setDay(light)}catch(e){}
+  const envTex=light?ENV.light:ENV.dark;
+  hullM.forEach(m=>{const nu=!m.envMap;m.color.set(light?0x000000:0x341a66);m.transmission=light?.35:1;{const k=m.userData.k||1;m.thickness=9*k;m.attenuationDistance=(light?1.2:3.2)*k}m.attenuationColor.set(light?0x000000:0x4a12a0);
+    m.roughness=m.userData.r||(light?.05:.04);m.envMapIntensity=(light?.6:.85)*(m.userData.r?.6:1);m.clearcoat=light?.4:.5;m.envMap=envTex;if(nu)m.needsUpdate=true});
+  ropeM.forEach(m=>{const nu=!m.envMap;m.color.set(light?0x000000:0x3a2860);m.transmission=light?.35:1;m.thickness=light?9:2;m.attenuationColor.set(light?0x000000:0x4a12a0);m.attenuationDistance=light?1.2:2;
+    m.roughness=light?.05:.04;m.envMapIntensity=light?.6:.85;m.envMap=envTex;if(nu)m.needsUpdate=true});
   hullM.concat(ropeM).forEach(m=>{m.emissive.set(0);m.emissiveIntensity=0});
-  boxMs.forEach(boxM=>{boxM.color.set(0);boxM.transmission=.35;boxM.thickness=9;boxM.attenuationColor.set(0);boxM.attenuationDistance=1.2;boxM.roughness=.05;boxM.envMapIntensity=.6;boxM.clearcoat=.4;boxM.emissive.set(0);boxM.emissiveIntensity=0;boxM.needsUpdate=true});
+  boxMs.forEach(boxM=>{const nu=!boxM.envMap;boxM.color.set(0);boxM.transmission=.35;boxM.thickness=9;boxM.attenuationColor.set(0);boxM.attenuationDistance=1.2;boxM.roughness=.05;boxM.envMapIntensity=.6;boxM.clearcoat=.4;boxM.emissive.set(0);boxM.emissiveIntensity=0;boxM.envMap=envTex;if(nu)boxM.needsUpdate=true});
   starMat.uniforms.uStar.value.set(0xd1c2ff);
   Object.keys(CUSTOM).forEach(applyCustom);
-  starMat.visible=!light;paintFleet(light);starMat.needsUpdate=true;
+  starMat.visible=!light;paintFleet(light);
   if(typeof refreshPanel==='function')refreshPanel();
-  shadow.visible=light;boxMs.forEach(b=>b.envMap=light?ENV.light:ENV.dark);
+  shadow.visible=light;
   const tg=document.getElementById('tg');if(tg){tg.querySelector('.v').textContent=light?'Day':'Night';tg.setAttribute('aria-label','display is '+(light?'day':'night')+' — switch to '+(light?'night':'day')+' mode')}
   try{localStorage.setItem('safina-theme',light?'light':'dark')}catch(e){}
 }
@@ -82,9 +83,10 @@ function rowStep(r,dt,v,want,t,brk,tn){
   if(r===MR&&typeof islGround==='function'&&Math.abs(state.z-ISL.z)<ISL.R*1.6){   // shallow water: each oar lifts until its blade clears the rock by a margin
     boat.updateMatrixWorld(true);
     [[r.oarS,1,pose(r.phase,dS)],[r.oarP,-1,pose(r.ph2,dP)]].forEach(([o,sg,ps])=>{if(!o.userData.tip)o.userData.tip=tipOf(o);
-      // how much extra lift the blade needs right now (found in small steps, then refined), against a smoothed ground so pebbles in the floor do not jerk it
-      const gAt=(x,z)=>{const g=Math.min(-1,islGround(x,z));return g};
-      const clr=l=>{setO(o,sg,[ps[0],ps[1]+l,ps[2],ps[3]]);o.updateMatrixWorld(true);_ot.copy(o.userData.tip);o.localToWorld(_ot);return _ot.y-(gAt(_ot.x,_ot.z)+2.5)};
+      const pm=o.parent.matrixWorld,op=o.position,os=o.scale,tp=o.userData.tip;
+      // direct local->world tip evaluation without 24x hierarchy updateMatrixWorld calls
+      const gAt=(x,z)=>Math.min(-1,islGround(x,z));
+      const clr=l=>{setO(o,sg,[ps[0],ps[1]+l,ps[2],ps[3]]);_ot.copy(tp).multiply(os).applyQuaternion(o.quaternion).add(op).applyMatrix4(pm);return _ot.y-(gAt(_ot.x,_ot.z)+2.5)};
       let need=0;if(clr(0)<0){let lo=0,hi=1.4;if(clr(hi)<0)need=hi;else{for(let k=0;k<10;k++){const m=(lo+hi)/2;if(clr(m)<0)lo=m;else hi=m}need=hi}}
       // ease into it: lifts quickly when the floor rises, settles back slowly, so the stroke stays smooth
       const xl=o.userData.xl||0;o.userData.xl=xl+(need-xl)*Math.min(1,dt*(need>xl?14:2.5));
