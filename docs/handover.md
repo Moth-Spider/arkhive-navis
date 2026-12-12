@@ -22,8 +22,7 @@ Replaces the older hand-over (2 Nov 2026, v80), which was out of date. The site 
 - Where "Noah's Arkhive Argo Navis" appears on the site.
 - Real lat/long origin and scale.
 - The chimera dev panel is not on this page (it lives in the chimera lab files).
-- Licences (code and art): undecided, see `LICENSE.md`.
-- "GBrain": Ady mentioned it; we do not yet know what is meant. Ask before assuming.
+- Licence: MIT for everything (decided 12 Dec 2026), see `LICENSE`.
 
 ## The source of the 3D files
 The boat's Blender file is on Ady's computer (`argo-navis/v12/`), not in this repo (`*.blend` is git-ignored because of size). The chimera lab pages are in Ady's Claude project, not here.

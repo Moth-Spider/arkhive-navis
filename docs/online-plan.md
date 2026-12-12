@@ -21,4 +21,3 @@ Nothing here is decided. It is what Ady asked for, plus Claude's first idea of t
 - Which store, and who holds the account. (Not decided. Do not sign up for anything with a personal account without agreeing.)
 - How long traces live, and whether ghosts show colours or only outlines.
 - Whether people can choose to be invisible.
-- What "GBrain" is, if it is part of this.

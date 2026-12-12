@@ -31,4 +31,4 @@ The next step is an asynchronous shared sea: ghost ships of people who are onlin
 
 ## Licence
 
-Not chosen yet. Until it is, nothing here is licensed for reuse. See `LICENSE.md`.
+MIT, copyright Moth London and Spider London. See `LICENSE`. It covers everything in this repo, the code and the models (boat and chimera) alike.
