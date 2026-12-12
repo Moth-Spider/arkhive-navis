@@ -1,0 +1,24 @@
+# Code map
+
+The page loads ten classic scripts in order. They share one global scope, exactly as when it was a single script, so **the order in `index.html` matters** and a name defined in one file is visible in the next. Do not turn them into modules without testing.
+
+| File | What is in it |
+|---|---|
+| `01-sea-and-scene.js` | renderer, scene, camera, the sea surface and swell (`SEA`, `swH`, `PU` the following wave), the sea bed, environment |
+| `02-island-settings.js` | island and cave numbers (`ISL`, `CAVE`), the cave's shape functions |
+| `03-chimera-model.js` | `makeChimera`: the whole creature (body, shell, wings, tail, eyes, beak), its walk and flight, sleep |
+| `04-chimera-story-and-camera.js` | where the chimera sleeps, the wake-up story (`CHIS`), the cut-scene (`CUTP`, `CUT`, `CAMS`), the cut-scene camera, the camera dev panel (key C) |
+| `05-island-terrain-and-fire.js` | the island terrain (`islandH`), its meshes, the crater lava and smoke, collisions with the island (`islHit`) |
+| `06-boat-and-parts.js` | the boat: the hull zones, loading `assets/boat.glb`, per-part colour, sparkles (`SPECKS`) |
+| `07-customiser.js` | the customiser screen and its camera |
+| `08-theme-input-and-oars.js` | day and night, keyboard and touch input, handling (`TUNE`), the oars (`rowStep`) |
+| `09-school-of-ships.js` | the school: seven rainbow glass ships (`spawnFleet`, `fleetMat`, `updateFleet`) |
+| `10-wake-and-main-loop.js` | the wake rings, the lat/long readout, the main loop `frame()` |
+
+`03-chimera-model.js` is the largest file (about 110 KB) and has very long lines: it came from a separate lab page. Edit it with care and keep changes small, so two people working at once do not collide.
+
+## Saved in the browser
+`localStorage` keys: `safina-parts` (the player's boat colours), `safina-theme` (day or night). The key prefix is from the boat's earlier name (al-safina).
+
+## For the shared sea
+The ghost ships should reuse the "school of ships" renderer (`09-school-of-ships.js`): each ghost is one cloned boat with its own material from `fleetMat`.

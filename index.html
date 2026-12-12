@@ -1,0 +1,148 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8"><title>Noah's Arkhive</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+<style>
+:root{--panel:rgba(6,22,16,.9);--bg:#04110c;--ink:#e3efe8;--mute:#7e9a8d;--line:rgba(255,255,255,.28);--btn:rgba(8,28,20,.75)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{cursor:grab;position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.hud{position:fixed;left:0;right:0;pointer-events:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));letter-spacing:.06em;font-size:11px;text-transform:lowercase}
+.top{top:calc(14px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;gap:12px;color:var(--mute)}
+.top b{color:var(--ink);font-weight:500}
+.hint{bottom:calc(18px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--mute)}
+.keys{display:none;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:0;right:0;justify-content:space-between;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.keys div{display:flex;gap:10px;pointer-events:auto}
+.keys button{width:56px;height:56px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font:inherit;font-size:20px;border-radius:2px;touch-action:none}
+.keys button:active{background:var(--line)}
+:root{color-scheme:dark}
+:root[data-theme="light"]{--panel:rgba(255,255,255,.93);--bg:#ffffff;--ink:#1d1b22;--mute:#77737f;--line:rgba(0,0,0,.25);--btn:rgba(255,255,255,.85);color-scheme:light}
+.rt{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px}
+.tg{pointer-events:auto;font:inherit;letter-spacing:.06em;text-transform:lowercase;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:2px;padding:5px 12px;cursor:pointer}
+.pnl{position:fixed;z-index:5;right:max(16px,env(safe-area-inset-right,0px));top:calc(56px + env(safe-area-inset-top,0px));width:min(320px,calc(100% - 32px));max-height:calc(100% - 130px);overflow:auto;padding:12px 14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:2px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:11px;letter-spacing:.06em;text-transform:lowercase;touch-action:pan-y}
+.pnl h2{font-size:11px;font-weight:500;margin:0 0 10px;color:var(--mute);letter-spacing:.1em}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:5px 0}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:2px 8px;padding:6px 0}.trow+.trow{border-top:1px solid var(--line)}.trow input[type=range]{grid-column:1/3;width:100%;accent-color:var(--ink);margin:2px 0}.trow output{text-align:right;color:var(--mute)}.trow small{grid-column:1/3;color:var(--mute);text-transform:none;letter-spacing:.02em}
+.cz{position:fixed;z-index:6;left:0;top:0;bottom:0;width:min(440px,100%);box-sizing:border-box;padding:calc(52px + env(safe-area-inset-top,0px)) 40px 22px max(26px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;overflow:auto;background:linear-gradient(90deg,var(--panel) 0,var(--panel) 90%,transparent);font-size:12px;letter-spacing:.06em;text-transform:lowercase;--sw:20px;--g:6px}
+.cz[hidden]{display:none}
+.cz>*{flex-shrink:0}
+.czh{display:flex;justify-content:space-between;align-items:center}.czh h2{margin:0;font-size:15px;font-weight:500;letter-spacing:.14em}
+.cz button{font:inherit;letter-spacing:.06em;text-transform:lowercase;color:var(--ink)}
+.czhb{display:flex;gap:6px}
+.czl{font-size:10px;color:var(--mute);letter-spacing:.14em;margin-bottom:-6px}
+.cztabs{display:flex;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.cztabs button{background:transparent;border:0;border-right:1px solid var(--line);padding:7px 14px;cursor:pointer;color:var(--mute)}.cztabs button:last-child{border-right:0}
+.cztabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.czparts{display:flex;flex-wrap:wrap;gap:8px}
+.czparts button{background:transparent;border:1px solid var(--line);border-radius:2px;padding:6px 13px;cursor:pointer;color:var(--ink)}
+.czparts button:hover{border-color:var(--mute)}
+.czparts button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:rgba(127,127,127,.18)}
+.czparts button[data-k=all]{border-style:dashed}
+.czcur{display:flex;justify-content:space-between;color:var(--mute)}.czcur span:first-child{color:var(--ink)}
+.czgrid{display:grid;grid-template-columns:repeat(10,var(--sw));gap:var(--g);padding:4px}
+.sw{width:var(--sw);height:var(--sw);border-radius:2px;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.sw[aria-checked=true]{outline:2px solid var(--ink);outline-offset:2px}.sw:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.czfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.czany{display:flex;align-items:center;gap:8px;color:var(--mute)}
+.czany input{width:38px;height:24px;padding:0;border:1px solid var(--line);border-radius:2px;background:transparent;cursor:pointer}
+.cz .tg:disabled{opacity:.35;cursor:default}
+.cz button:focus-visible,.cz input:focus-visible{outline:2px solid var(--mute);outline-offset:2px}
+.czhint{margin:0;color:var(--mute);font-size:10px;line-height:1.6}
+.czon .top b{visibility:hidden}
+.czon .hint,.czon .keys,.czon #sc,.czon #spd{display:none!important}
+@media (max-width:759px){.cz{top:auto;right:0;width:auto;height:min(52%,420px);padding:16px 18px calc(14px + env(safe-area-inset-bottom,0px));gap:8px;background:linear-gradient(0deg,var(--panel) 0,var(--panel) 80%,transparent);--sw:17px;--g:5px}.czh{display:none}.czhint{display:none}.czgrid{grid-template-columns:repeat(10,var(--sw))}}
+.prow+.prow{border-top:1px solid var(--line)}
+.prow input[type=color]{width:38px;height:24px;padding:0;border:1px solid var(--line);border-radius:2px;background:transparent;cursor:pointer}
+.prow button,.pfoot button{font:inherit;letter-spacing:.06em;text-transform:lowercase;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:2px;padding:3px 9px;cursor:pointer}
+.prow button:disabled{opacity:.35;cursor:default}
+.pfoot{display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--line);margin-top:6px}
+.tg:focus-visible,.pnl button:focus-visible,.pnl input:focus-visible{outline:2px solid var(--mute);outline-offset:2px}
+.tg:focus-visible{outline:2px solid var(--mute);outline-offset:2px}
+@media (pointer:coarse){.keys{display:flex}.hint{display:none}}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px;letter-spacing:.1em;background:var(--bg);transition:opacity .6s}
+
+.menu{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px))}
+.pf{display:flex;align-items:center;gap:6px;height:42px;padding:0 10px;color:var(--ink);background:var(--btn);border:1px solid var(--line);cursor:pointer}
+.pf svg{display:block}.pf .ch{transition:transform .18s}.pf[aria-expanded=true] .ch{transform:rotate(180deg)}
+.pm{position:absolute;right:0;top:50px;width:210px;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--panel);border:1px solid var(--line)}
+.pm[hidden]{display:none}
+.bx{font:inherit;font-size:12px;letter-spacing:.06em;text-transform:lowercase;text-align:left;color:var(--ink);background:transparent;border:1px solid var(--line);padding:12px 14px;cursor:pointer}
+.bx:hover{border-color:var(--ink)}.pf:hover{border-color:var(--ink)}
+.pf:focus-visible,.bx:focus-visible{outline:2px solid var(--mute);outline-offset:2px}
+.czon .pm #sc{display:none}
+
+/* plain type, hairlines, a star: DM Sans, no boxes */
+.ll{position:fixed;z-index:4;left:max(20px,env(safe-area-inset-left,0px));top:calc(18px + env(safe-area-inset-top,0px));font-family:var(--font);font-size:13px;line-height:1.55;letter-spacing:.04em;color:var(--ink);pointer-events:none;font-variant-numeric:tabular-nums}
+.ll div{display:flex;gap:12px}.ll span{width:26px;color:var(--mute);text-transform:uppercase;font-size:10px;letter-spacing:.14em;padding-top:2px}.ll b{font-weight:400}
+.ll[hidden]{display:none}
+:root{--scrim:rgba(4,17,12,.8);--font:'DM Sans','Helvetica Neue',Arial,sans-serif}
+:root[data-theme="light"]{--scrim:rgba(255,255,255,.86)}
+html,body,.menu,.cz,.pm,.pf,.bx,.cz button,.cz input,.czl,.czcur{font-family:var(--font)}
+.pf{display:grid;place-items:center;width:38px;height:38px;padding:0;background:transparent;border:0;color:var(--ink);transition:transform .35s}
+.pf svg{width:22px;height:22px;fill:currentColor;display:block}
+.pf[aria-expanded=true]{transform:rotate(45deg)}
+.pf:hover{border:0}
+.pm{top:46px;width:236px;gap:0;padding:4px 0;background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:0}
+.bx{display:flex;flex-direction:row;justify-content:space-between;align-items:baseline;gap:20px;width:100%;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;text-align:left;background:transparent;border:0;padding:11px 8px;color:var(--ink)}
+.bx+.bx{border-top:1px solid var(--line)}
+.bx .v{color:var(--mute);font-size:13px;font-weight:400}
+.bx:hover{background:rgba(127,127,127,.14);border-color:transparent;color:var(--ink)}
+.bx:focus-visible{outline:2px solid var(--mute);outline-offset:-2px;background:transparent;color:var(--ink)}
+.cz{font-size:15px;font-weight:400;text-transform:none;letter-spacing:0}
+.czh h2{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.cz .tg{background:none;border:0;padding:2px 0;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;color:var(--ink)}
+.cz .tg:hover:not(:disabled){background:none;color:var(--ink);text-decoration-thickness:2px}
+.cz .tg:disabled{opacity:.35;text-decoration:none}
+.czh{gap:14px}.czhb{gap:18px;align-items:baseline}
+.czl{font-size:12px;font-weight:500;letter-spacing:0;color:var(--mute)}
+.cztabs{display:flex;gap:6px 24px;border:0;background:none;overflow:visible;flex-wrap:wrap}
+.cztabs button,.czparts button{background:none;border:0;border-bottom:1.5px solid transparent;border-radius:0;padding:3px 0;font-size:17px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mute)}
+.cztabs button[aria-selected=true],.czparts button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--ink);box-shadow:none}
+.cztabs button:hover,.czparts button:hover{color:var(--ink)}
+.czparts{gap:6px 22px}
+.czparts button[data-k=all]{border-style:solid;border-color:transparent}
+.czparts button[data-k=all][aria-pressed=true]{border-bottom-color:var(--ink)}
+.czcur{padding:0 0 8px;border:0;border-bottom:1px solid var(--line);background:none;align-items:baseline}
+.czcur span:first-child{font-size:17px;font-weight:500;letter-spacing:0}.czcur span:last-child{font-size:14px;font-weight:400;letter-spacing:0;color:var(--mute)}
+.sw{border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.czany{color:var(--mute);font-weight:400;font-size:14px}
+.czhint{font-size:12px;letter-spacing:0;line-height:1.5}
+.czparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+.czparts button{display:block;padding:4px 2px 5px;border-bottom:2px solid transparent;opacity:.62;font-size:12px;color:var(--ink);text-align:center}
+.czparts button img{display:block;width:100%;height:auto;aspect-ratio:240/171;object-fit:contain}
+:root[data-theme="light"] .czparts button img{filter:invert(1)}
+.czparts button:hover{opacity:.85}
+.czparts button[aria-pressed=true]{opacity:1;border-bottom-color:var(--ink)}
+.czparts button[data-k=all][aria-pressed=true]{border-bottom-color:var(--ink)}
+/* the cut-scene bars: black, slide in from the top and bottom */
+.cbar{transform:translateY(-100%);position:fixed;left:0;right:0;height:clamp(44px,13vh,120px);background:#000;z-index:3;pointer-events:none;will-change:transform}
+</style>
+<canvas id="c" tabindex="0"></canvas>
+<div id="ll" class="ll" aria-label="position"><div><span>Lat</span><b id="lat">0.0000° N</b></div><div><span>Lon</span><b id="lon">0.0000° E</b></div></div>
+<div class="menu"><button id="pf" class="pf" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pm" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.7 6.4 2.6 9.9 6.2 11 .3.1.3.8 0 .9C14.6 13.1 12.7 17 12 24c-.7-7-2.6-10.9-6.2-12.1-.3-.1-.3-.8 0-.9C9.4 9.9 11.3 6.4 12 0z"/></svg></button>
+<div id="pm" class="pm" role="menu" hidden><button id="cu" class="bx" role="menuitem" type="button" aria-expanded="false" aria-controls="cz"><span>Customise boat</span><span class="v">→</span></button><button id="tg" class="bx" role="menuitem" type="button"><span>Display</span><span class="v">Night</span></button><button id="sc" class="bx" role="menuitem" type="button" aria-label="call the school of ships"><span>School of ships</span><span class="v">→</span></button></div></div><span id="spd" hidden></span>
+<div class="keys"><div><button id="bl" aria-label="turn left">←</button><button id="br" aria-label="turn right">→</button></div><div><button id="bd" aria-label="brake">↓</button><button id="bu" aria-label="row">↑</button></div></div>
+<div id="cz" class="cz" role="dialog" aria-label="customise the boat" hidden>
+ <div class="czh"><h2>Customise boat</h2><span class="czhb"><button id="czu" class="tg" type="button" aria-label="undo last colour change">Undo</button><button id="czd" class="tg" type="button" aria-label="redo">Redo</button><button id="czx" class="tg" type="button">Close</button></span></div>
+ <div class="czl">Group</div><div id="cztabs" class="cztabs" role="tablist" aria-label="part groups"></div><div class="czl">Part</div>
+ <div id="czparts" class="czparts" role="group" aria-label="parts"></div>
+ <div class="czl">Colour</div><div class="czcur"><span id="czname"></span><span id="czhex"></span></div>
+ <div id="czgrid" class="czgrid" role="radiogroup" aria-label="colour"></div>
+ <div class="czfoot"><label class="czany">Any colour <input type="color" id="czc" value="#000000"></label><button type="button" id="czr" class="tg">Reset this</button><button type="button" id="cza" class="tg">Reset all</button></div>
+ <p class="czhint">Drag to turn. Scroll to zoom. Click the boat to pick a part. Left and right arrows step through parts.</p>
+</div>
+<div id="cbt" class="cbar" style="top:0"></div><div id="cbb" class="cbar" style="bottom:0;transform:translateY(100%)"></div>
+<div id="load">loading the ship…</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="src/01-sea-and-scene.js"></script>
+<script src="src/02-island-settings.js"></script>
+<script src="src/03-chimera-model.js"></script>
+<script src="src/04-chimera-story-and-camera.js"></script>
+<script src="src/05-island-terrain-and-fire.js"></script>
+<script src="src/06-boat-and-parts.js"></script>
+<script src="src/07-customiser.js"></script>
+<script src="src/08-theme-input-and-oars.js"></script>
+<script src="src/09-school-of-ships.js"></script>
+<script src="src/10-wake-and-main-loop.js"></script>
+
+</body></html>
