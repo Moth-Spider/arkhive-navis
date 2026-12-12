@@ -47,6 +47,7 @@ function frame(){
   fwd.set(-Math.cos(s.h),0,Math.sin(s.h));
   const px0=s.x,pz0=s.z;if(s.vb===undefined){s.vb=0;s.fwdT=0;s.swP=0;s.swR=0}const vT=s.v+s.vb;s.x+=fwd.x*vT*dt;s.z+=fwd.z*vT*dt;
   if(Math.abs(s.z-ISL.z)<ISL.R*1.6&&islHit(s.x,s.z,fwd.x,fwd.z)){const f0x=-Math.cos(h0),f0z=Math.sin(h0);if(!islHit(px0,pz0,f0x,f0z)){s.x=px0;s.z=pz0;s.h=h0;s.v=0;s.vb=0;s.yv=0;fwd.set(f0x,0,f0z)}else if(s.v+s.vb>0){s.x=px0;s.z=pz0;s.v=0;s.vb=0}}   // the island is solid
+  if(window.sessHit)sessHit(s,px0,pz0,h0);   // the session islands are solid too, their rivers are not (11-session-islands.js)
   // the following wave: after she has rowed forward for a while, a long bump comes up from behind and carries her on
   swDir(dt);
   if(KK.u&&s.v>MAXV*.35)s.fwdT+=dt;else s.fwdT=Math.max(0,s.fwdT-dt*2);

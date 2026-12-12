@@ -1,6 +1,6 @@
 # Code map
 
-The page loads ten classic scripts in order. They share one global scope, exactly as when it was a single script, so **the order in `index.html` matters** and a name defined in one file is visible in the next. Do not turn them into modules without testing.
+The page loads its classic scripts in order. They share one global scope, exactly as when it was a single script, so **the order in `index.html` matters** and a name defined in one file is visible in the next. Do not turn them into modules without testing.
 
 | File | What is in it |
 |---|---|
@@ -14,6 +14,8 @@ The page loads ten classic scripts in order. They share one global scope, exactl
 | `08-theme-input-and-oars.js` | day and night, keyboard and touch input, handling (`TUNE`), the oars (`rowStep`) |
 | `09-school-of-ships.js` | the school: seven rainbow glass ships (`spawnFleet`, `fleetMat`, `updateFleet`) |
 | `10-wake-and-main-loop.js` | the wake rings, the lat/long readout, the main loop `frame()` |
+| `../data/sessions.js` | `SESSIONS`: every session (date, theme, place) and its items (title, media, author, library status, responding to), read from the club's sheet. No people's names |
+| `11-session-islands.js` | the session islands (draft): one island per session in a chain to the north, a river through each, a black slab per item, the HUD line, `sessHit` (land is solid, the river is not; called from `frame()`), dev panel (key I) |
 
 `03-chimera-model.js` is the largest file (about 110 KB) and has very long lines: it came from a separate lab page. Edit it with care and keep changes small, so two people working at once do not collide.
 
