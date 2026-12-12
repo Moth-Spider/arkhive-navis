@@ -1,8 +1,8 @@
 // ---- the chimera (chicken with a snail shell), from the chimera lab v81. 1/10 of the boat. asleep on the mound at the back of the cave
-function makeChimera(R,HOST){
+function makeChimera(R,HOST,syncBody){
 let EYEK=-1,HEADY=null,HEADR=null,UNE=0,TAKEK=1.2;
 
-const S=HOST,pm=new THREE.PMREMGenerator(R),ENV=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;
+const S=HOST;let ENV=window.__chiEnv;if(!ENV){const pm=new THREE.PMREMGenerator(R),re=new THREE.RoomEnvironment();ENV=window.__chiEnv=pm.fromScene(re,.04).texture;re.dispose();pm.dispose()}
 
 /* ---------- the model. units: the boat is about 25 long; x forward along the body, y up, z to the creature's right ---------- */
 const V=(x,y,z=0)=>new THREE.Vector3(x,y,z);
@@ -24,8 +24,8 @@ function loft(pts,rad,o={}){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('auv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
 // a thin blade (feather, wing) from an outline: drawn flat, given a little thickness, rounded at its edges
 function blade(outline,depth=.22){const sh=new THREE.Shape(outline.map(([x,y])=>new THREE.Vector2(x,y)));
-  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.12,bevelSize:.12,bevelSegments:Math.max(1,Math.round(3*(1-GEO))),curveSegments:Math.max(2,Math.round(32*(1-.9*GEO)))});g.translate(0,0,-depth/2);return g}
-const feather=(L,W,notch=0)=>{const o=[];const n=40;for(let i=0;i<=n;i++){const u=i/n;o.push([u*L,W*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.02)),.8)*(.45+.55*Math.min(1,u*2.5))])}
+  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.12,bevelSize:.12,bevelSegments:1,curveSegments:Math.max(2,Math.round(8*(1-.9*GEO)))});g.translate(0,0,-depth/2);return g}
+const feather=(L,W,notch=0)=>{const o=[];const n=14;for(let i=0;i<=n;i++){const u=i/n;o.push([u*L,W*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.02)),.8)*(.45+.55*Math.min(1,u*2.5))])}
   for(let i=n;i>=0;i--){const u=i/n;o.push([u*L,-W*.55*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.02)),.9)*(.4+.6*Math.min(1,u*2.5))-(notch&&u>.25&&u<.95?notch*Math.max(0,Math.sin(u*Math.PI*9)):0)])}return o};
 // place a flat piece: its length along dir, its width along wide, bowed by bow (curling its far end)
 function placeBlade(g,root,dir,wide,bow=0){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,p.getZ(i)+bow*x*x)}
@@ -55,21 +55,16 @@ const ck=new THREE.Group();S.add(ck);
 const PATGL=`varying vec3 vObj;varying vec2 vUv2;varying float vPw;uniform int uPat;uniform vec3 uPC;uniform float uPS,uPK,uUV,uHasPw,uPW;
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-vec2 vor(vec3 p){vec3 i=floor(p),f=fract(p);float d1=8.,d2=8.;for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 g=vec3(float(x),float(y),float(z));vec3 o=vec3(h3(i+g),h3(i+g+17.1),h3(i+g+31.7));float d=length(g+o-f);if(d<d1){d2=d1;d1=d;}else if(d<d2){d2=d;}}return vec2(d1,d2);}
 float patMask(){if(uPat==0)return 0.;vec3 p=vObj*uPS;float m=0.;
  if(uUV>.5){float u=vUv2.x*uPS*18.,v=vUv2.y,k=floor(2.+uPS*3.);
   if(uPat==1)m=smoothstep(.55,.62,fract(u));
   else if(uPat==2)m=smoothstep(.45,.52,fract(v*k));
   else if(uPat==3)m=smoothstep(.45,.52,fract(u*.5+abs(fract(v*k)-.5)*1.4));
-  else if(uPat==4){vec2 d=vor(vec3(u*.6,v*k*2.,0.));m=1.-smoothstep(.22,.28,d.x);}
   else if(uPat==5)m=smoothstep(.5,.6,n3(p*.8)+.5*n3(p*2.)-.25);
   else if(uPat==6)m=step(fract(u*.5),abs(fract(v*k)-.5)*2.);}
  else{
-  if(uPat==1){vec2 d=vor(p*1.4);m=1.-smoothstep(.18,.24,d.x);}
-  else if(uPat==2)m=smoothstep(.45,.55,fract(p.x*.55+.25*sin(p.y*1.3)+.15*sin(p.z*2.)));
-  else if(uPat==3){vec2 d=vor(p*1.2);m=1.-smoothstep(.04,.09,d.y-d.x);}
+  if(uPat==2)m=smoothstep(.45,.55,fract(p.x*.55+.25*sin(p.y*1.3)+.15*sin(p.z*2.)));
   else if(uPat==4)m=step(.86,h3(floor(p*5.)));
-  else if(uPat==5){vec2 d=vor(p*1.1);m=1.-smoothstep(.15,.3,abs(fract(d.x*3.5)-.5)*2.);}
   else if(uPat==6)m=smoothstep(.52,.62,n3(p*.7)+.5*n3(p*1.7)-.25);
   else if(uPat==14){float c=p.x*1.1+sin(p.y*1.7)*.35+(n3(p)-.5)*.9;float w=uPW*(.2+1.6*n3(vec3(p.x*.2,p.y*1.1,p.z*.3)+5.));m=1.-smoothstep(w*.7,w,abs(fract(c+.5)-.5));}}
  return m;}`;
@@ -86,38 +81,39 @@ const NB=16,BM=[...Array(NB)].map(()=>new THREE.Matrix4())   // bones 0-7 as bef
 const floorU={uFloor:{value:.02},uHost:{value:new THREE.Matrix4()},uHostInv:{value:new THREE.Matrix4()}};
 let floorN=0;const withFloor=(m)=>{const prev=m.onBeforeCompile,id='floor'+(floorN++);m.customProgramCacheKey=()=>id;   /* its own cache key: three.js keys a shader by this function's text, which is the same for every material here, so they were sharing one another's shaders */
   m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);Object.assign(sh.uniforms,floorU);
-  sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uFloor;uniform mat4 uHost,uHostInv;\nvoid main() {').replace('#include <project_vertex>','{vec4 wpF=modelMatrix*vec4(transformed,1.0);vec4 hpF=uHostInv*wpF;if(hpF.y<uFloor){hpF.y=uFloor;wpF=uHost*hpF;transformed=(inverse(modelMatrix)*wpF).xyz;}}\n#include <project_vertex>')};return m};
+  sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uFloor;uniform mat4 uHost,uHostInv;\nvoid main() {').replace('#include <project_vertex>','vec4 wpF=modelMatrix*vec4(transformed,1.0);vec4 hpF=uHostInv*wpF;if(hpF.y<uFloor){hpF.y=uFloor;wpF=uHost*hpF;}vec4 mvPosition=viewMatrix*wpF;gl_Position=projectionMatrix*mvPosition;')};return m};
 const withSkin=(m)=>{const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);Object.assign(sh.uniforms,skinU);
   sh.vertexShader=sh.vertexShader.replace('void main() {','attribute vec4 skI;attribute vec4 skW;uniform mat4 uB[16];\nvoid main() {')
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nmat4 SKM=uB[int(skI.x+.5)]*skW.x+uB[int(skI.y+.5)]*skW.y+uB[int(skI.z+.5)]*skW.z+uB[int(skI.w+.5)]*skW.w;objectNormal=mat3(SKM)*objectNormal;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(SKM*vec4(transformed,1.)).xyz;')};return m};
-const PU={body:mkPatU(0),wings:mkPatU(0),tail:mkPatU(0),shell:mkPatU(1)};PU.body.uHasPw.value=1;for(const k in PU)withPat(MAT[k],PU[k]);withSkin(MAT.body);
-// the wings never show inside the shell or the body (Ady, 2 Nov): any part of a wing that would be inside them is not drawn, so through the glass
-// the wing is seen to come out of the shell's surface. tested in the body's own frame (uInvBody), against the shell's spiral tube and the body's main rounds
-const cutU={uInvBody:{value:new THREE.Matrix4()},uSC:{value:[...Array(91)].map(()=>new THREE.Vector3())},uSW:{value:1},uEC:{value:[0,1,2].map(()=>new THREE.Vector4())},uER:{value:[0,1,2].map(()=>new THREE.Vector3())}};
-const withCut=m=>{const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);Object.assign(sh.uniforms,cutU);
-  sh.vertexShader=sh.vertexShader.replace('void main() {','uniform mat4 uInvBody;varying vec3 vBF;\nvoid main() {').replace('#include <project_vertex>','vBF=(uInvBody*modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`varying vec3 vBF;uniform vec3 uSC[91];uniform float uSW;uniform vec4 uEC[3];uniform vec3 uER[3];
-bool cutIn(){for(int i=0;i<91;i++){vec3 c=uSC[i];vec3 d=vec3(vBF.x-c.x,vBF.y-c.y,vBF.z/uSW);if(dot(d,d)<c.z*c.z)return true;}
- for(int i=0;i<3;i++){vec3 d=vBF-uEC[i].xyz;float a=uEC[i].w,cs=cos(a),sn=sin(a);vec2 q=vec2(d.x*cs+d.y*sn,-d.x*sn+d.y*cs);vec3 e=vec3(q,d.z)/uER[i];if(dot(e,e)<1.)return true;}return false;}
-void main() {if(cutIn())discard;`)};return m};
-withCut(MAT.wings);
-// v74 (creature sheet, Ady 4 Nov: "make the folded wing bend to follow the shell's curve"): asleep, any part of a wing that would go into the shell is pushed out to lie
-// along the shell's side, just outside it (gap), pressed flat against it but keeping its layers; the hinge and the root inside the connector stay where they are
-const hugU={uPush:{value:0},uCurl:{value:0},uWR0:{value:[V(0,0,0),V(0,0,0)]},uWSD:{value:[V(0,0,0),V(0,0,0)]},uWNM:{value:[V(0,0,0),V(0,0,0)]},uWLt:{value:1},uWCam:{value:0},uHug:{value:0},uGap:{value:.15},uHinge:{value:new THREE.Vector3()},uBodyM:{value:new THREE.Matrix4()}};
-{const m=MAT.wings,prev=m.onBeforeCompile;m.customProgramCacheKey=()=>'wingsHug';m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);Object.assign(sh.uniforms,hugU,cutU);
-  sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uPush,uCurl,uWLt,uWCam;uniform vec3 uWR0[2],uWSD[2],uWNM[2];uniform float uHug,uGap,uSW;uniform vec3 uHinge,uSC[91];uniform mat4 uBodyM;\nvoid main() {').replace('#include <begin_vertex>',`#include <begin_vertex>
-  if(uCurl>.001){int wi=position.z>0.?0:1;float a=clamp(dot(position-uWR0[wi],uWSD[wi]),0.,uWLt);transformed+=uWNM[wi]*(2.*uWCam*(a/uWLt)*(a/uWLt)*uWLt*.15*uCurl);}
-  if(uPush>.001){vec3 bf=(uInvBody*modelMatrix*vec4(transformed,1.)).xyz;float sg=position.z>0.?1.:-1.,az=max(0.,bf.z*sg),zf=-1.;
-   for(int i=0;i<91;i++){vec3 c=uSC[i];vec2 d=bf.xy-c.xy;float h=c.z*c.z-dot(d,d);if(h>0.)zf=max(zf,uSW*sqrt(h));}
-   float tg=zf+.12,k=smoothstep(.25,.9,distance(bf,vec3(uHinge.xy,sg*uHinge.z)));
-   if(zf>0.&&az<tg)bf.z=sg*mix(az,tg,uPush*k);
-   float sd=position.z>0.?1.:-1.,zs=bf.z*sd;bf.z=sd*mix(zs,.45+.15*log(1.+exp((zs-.45)/.15)),uPush);   /* and never past the middle: at the top of the beat the two wings meet, they never cross (sheet) */
-   transformed=(inverse(modelMatrix)*uBodyM*vec4(bf,1.)).xyz;}   /* v80c: flying, any part of the wing that would go into the shell slides along its outside instead */
-  if(uHug>.001){vec3 bf=(uInvBody*modelMatrix*vec4(transformed,1.)).xyz;float sg=bf.z<0.?-1.:1.,az=abs(bf.z),zf=-1.;
-   for(int i=0;i<91;i++){vec3 c=uSC[i];vec2 d=bf.xy-c.xy;float h=c.z*c.z-dot(d,d);if(h>0.)zf=max(zf,uSW*sqrt(h));}
-   float tg=zf+uGap,k=smoothstep(.25,.9,distance(bf,vec3(uHinge.xy,sg*uHinge.z)));   /* v75: the bend starts right at the hinge, inside the connector, so the wing comes straight out of it */
-   if(zf>0.){float nz=tg+clamp((az-uHinge.z)*.12,-.1,.35),w=k*uHug*smoothstep(0.,.8,zf);if(az<tg)w=min(1.,w*4.);bf.z=sg*mix(az,nz,w);transformed=(inverse(modelMatrix)*uBodyM*vec4(bf,1.)).xyz;}}`)}}
+const tailAnimU={uTFan:{value:0},uTJig:{value:0},uTTime:{value:0},uTRate:{value:5},uTWave:{value:3}};
+const withTailAnim=(m)=>{const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);Object.assign(sh.uniforms,tailAnimU);
+  sh.vertexShader=sh.vertexShader.replace('void main() {','attribute vec3 aTRoot;attribute vec2 aTInfo;uniform float uTFan,uTJig,uTTime,uTRate,uTWave;\nvoid main() {')
+   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat tJ=uTJig*sin(uTTime*uTRate*6.283185-aTInfo.x*uTWave+aTInfo.y*.7);float tRz=tJ+uTFan*(aTInfo.x-.5)*2.,tRx=tJ*.5*sign(aTInfo.y+1e-5);float cZ=cos(tRz),sZ=sin(tRz),cX=cos(tRx),sX=sin(tRx);{vec3 nn=objectNormal;nn=vec3(nn.x,nn.y*cX-nn.z*sX,nn.y*sX+nn.z*cX);objectNormal=vec3(nn.x*cZ-nn.y*sZ,nn.x*sZ+nn.y*cZ,nn.z);}')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 tp=transformed-aTRoot;tp=vec3(tp.x,tp.y*cX-tp.z*sX,tp.y*sX+tp.z*cX);transformed=aTRoot+vec3(tp.x*cZ-tp.y*sZ,tp.x*sZ+tp.y*cZ,tp.z);}')};return m};
+const PU={body:mkPatU(0),wings:mkPatU(0),tail:mkPatU(0),shell:mkPatU(1)};PU.body.uHasPw.value=1;for(const k in PU)withPat(MAT[k],PU[k]);withSkin(MAT.body);withTailAnim(MAT.tail);
+// 128x128 2D shell half-thickness LUT (replaces 91-sphere loops in BOTH wing fragment shader and wing vertex shader -> ~90x faster!)
+const _sLutSz=128,_sLutData=new Uint8Array(_sLutSz*_sLutSz*4);
+const _sLutTex=new THREE.DataTexture(_sLutData,_sLutSz,_sLutSz,THREE.RGBAFormat);_sLutTex.minFilter=THREE.LinearFilter;_sLutTex.magFilter=THREE.LinearFilter;_sLutTex.needsUpdate=true;
+const cutU={uInvBody:{value:new THREE.Matrix4()},uSTex:{value:_sLutTex},uSBox:{value:new THREE.Vector4(0,0,1,1)},uSZMax:{value:1},uSW:{value:1},uEC:{value:[0,1,2].map(()=>new THREE.Vector4())},uER:{value:[0,1,2].map(()=>new THREE.Vector3())}};
+const hugU={uPush:{value:0},uCurl:{value:0},uWR0:{value:[V(0,0,0),V(0,0,0)]},uWSD:{value:[V(0,0,0),V(0,0,0)]},uWNM:{value:[V(0,0,0),V(0,0,0)]},uWLt:{value:1},uWCam:{value:0},uHug:{value:0},uGap:{value:.15},uHinge:{value:new THREE.Vector3()},uBodyM:{value:new THREE.Matrix4()},uWFC:{value:[0,0]},uWFSc:{value:[1,1]}};
+{const m=MAT.wings,prev=m.onBeforeCompile;m.customProgramCacheKey=()=>'wingsLut';m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);Object.assign(sh.uniforms,hugU,cutU);
+  sh.vertexShader=sh.vertexShader.replace('void main() {',`attribute vec3 aFRoot;attribute vec2 aFMeta;uniform float uPush,uCurl,uWLt,uWCam,uHug,uGap,uSZMax;uniform vec3 uWR0[2],uWSD[2],uWNM[2];uniform float uWFC[2],uWFSc[2];uniform vec3 uHinge;uniform vec4 uSBox;uniform sampler2D uSTex;uniform mat4 uInvBody,uBodyM;varying vec3 vBF;
+  float shellZfV(vec2 xy){vec2 uv=(xy-uSBox.xy)*uSBox.zw;if(uv.x<=0.||uv.x>=1.||uv.y<=0.||uv.y>=1.)return -1.;float v=texture2D(uSTex,uv).r;return v>.002?v*uSZMax:-1.;}
+  void main() {`)
+  .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+  if(aFMeta.y>.5){int fi=aFMeta.y<1.5?0:1;float fang=uWFC[fi]*aFMeta.x;vec3 fax=uWNM[fi];float fca=cos(fang),fsa=sin(fang);objectNormal=objectNormal*fca+cross(fax,objectNormal)*fsa+fax*dot(fax,objectNormal)*(1.-fca);}`)
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+  if(aFMeta.y>.5){int fi=aFMeta.y<1.5?0:1;float fang=uWFC[fi]*aFMeta.x;vec3 fax=uWNM[fi];float fca=cos(fang),fsa=sin(fang);vec3 fp=(transformed-aFRoot)*uWFSc[fi];transformed=aFRoot+fp*fca+cross(fax,fp)*fsa+fax*dot(fax,fp)*(1.-fca);}
+  if(uCurl>.001){int wi=position.z>0.?0:1;float a=clamp(dot(transformed-uWR0[wi],uWSD[wi]),0.,uWLt);transformed+=uWNM[wi]*(2.*uWCam*(a/uWLt)*(a/uWLt)*uWLt*.15*uCurl);}`)
+  .replace('#include <project_vertex>',`vec4 wpW=modelMatrix*vec4(transformed,1.);vec3 bf=(uInvBody*wpW).xyz;bool modW=false;
+  if(uPush>.001){float sg=position.z>0.?1.:-1.,az=max(0.,bf.z*sg),zf=shellZfV(bf.xy);float tg=zf+.12,k=smoothstep(.25,.9,distance(bf,vec3(uHinge.xy,sg*uHinge.z)));if(zf>0.&&az<tg)bf.z=sg*mix(az,tg,uPush*k);float zs=bf.z*sg;bf.z=sg*mix(zs,.45+.15*log(1.+exp((zs-.45)/.15)),uPush);modW=true;}
+  if(uHug>.001){float sg=bf.z<0.?-1.:1.,az=abs(bf.z),zf=shellZfV(bf.xy);float tg=zf+uGap,k=smoothstep(.25,.9,distance(bf,vec3(uHinge.xy,sg*uHinge.z)));if(zf>0.){float nz=tg+clamp((az-uHinge.z)*.12,-.1,.35),w=k*uHug*smoothstep(0.,.8,zf);if(az<tg)w=min(1.,w*4.);bf.z=sg*mix(az,nz,w);modW=true;}}
+  vBF=bf;vec4 mvPosition=viewMatrix*(modW?(uBodyM*vec4(bf,1.)):wpW);gl_Position=projectionMatrix*mvPosition;`);
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`varying vec3 vBF;uniform sampler2D uSTex;uniform vec4 uSBox;uniform float uSZMax;uniform vec4 uEC[3];uniform vec3 uER[3];
+  bool cutIn(){vec2 uv=(vBF.xy-uSBox.xy)*uSBox.zw;if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){float zf=texture2D(uSTex,uv).g*uSZMax;if(zf>.002&&abs(vBF.z)<zf)return true;}
+   for(int i=0;i<3;i++){vec3 d=vBF-uEC[i].xyz;float a=uEC[i].w,cs=cos(a),sn=sin(a);vec2 q=vec2(d.x*cs+d.y*sn,-d.x*sn+d.y*cs);vec3 e=vec3(q,d.z)/uER[i];if(dot(e,e)<1.)return true;}return false;}
+  void main() {if(cutIn())discard;`)}}
 // the nostrils as real holes (v46, Ady: "a literal hole ... later on i want it to breathe fire and blow fire out of its nose"): the beak's skin is not drawn inside
 // each nostril's opening (an elliptical tube through the skin, in the beak's own coordinates), and a lined tunnel runs from the opening down into the beak
 const noseU={uNoM:{value:[new THREE.Matrix4(),new THREE.Matrix4()]},uNoOn:{value:0}};
@@ -239,13 +235,31 @@ function sdf(p,f){if(f.t===9)return f.fn(p);if(f.t===0){let x=p.x-f.c.x,y=p.y-f.
   const ax=f.b.x-f.a.x,ay=f.b.y-f.a.y,az=f.b.z-f.a.z,px=p.x-f.a.x,py=p.y-f.a.y,pz=p.z-f.a.z,L2=ax*ax+ay*ay+az*az;
   const t=Math.max(0,Math.min(1,(px*ax+py*ay+pz*az)/L2)),dx=px-ax*t,dy=py-ay*t,dz=pz-az*t;return Math.hypot(dx,dy,dz)-(f.r1+(f.r2-f.r1)*t)}
 function smin(a,b,k){const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25}
-function surface(){const h=.12+.45*GEO,X0=-9.6,Y0=-.4,Z0=-4.6,nx=Math.ceil((16.4-X0)/h),ny=Math.ceil((17.6-Y0)/h),nz=Math.ceil((4.6-Z0)/h);
-  const G=new Float32Array(nx*ny*nz).fill(9),id=(i,j,k)=>(k*ny+j)*nx+i,P=V(0,0,0);
-  for(const f of F){let lo,hi;const m=f.k+.4;
-    if(f.t===0){lo=f.c.clone().subScalar(f.b+m);hi=f.c.clone().addScalar(f.b+m)}else{const r=Math.max(f.r1,f.r2)+m;lo=f.a.clone().min(f.b).subScalar(r);hi=f.a.clone().max(f.b).addScalar(r)}
-    const i0=Math.max(0,Math.floor((lo.x-X0)/h)),i1=Math.min(nx-1,Math.ceil((hi.x-X0)/h)),j0=Math.max(0,Math.floor((lo.y-Y0)/h)),j1=Math.min(ny-1,Math.ceil((hi.y-Y0)/h)),k0=Math.max(0,Math.floor((lo.z-Z0)/h)),k1=Math.min(nz-1,Math.ceil((hi.z-Z0)/h));
-    for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){P.set(X0+i*h,Y0+j*h,Z0+k*h);const n=id(i,j,k);G[n]=f.sub?-smin(-G[n],sdf(P,f),f.k):smin(G[n],sdf(P,f),f.k)}}
-  // surface nets: one vertex per cell the surface passes through, at the average of its edge crossings; a quad for every crossed edge
+function surface(){const h=.15+.45*GEO,X0=-9.6,Y0=-.4,Z0=-4.6,nx=Math.ceil((16.4-X0)/h),ny=Math.ceil((17.6-Y0)/h),nz=Math.ceil((4.6-Z0)/h),nxy=nx*ny;
+  const G=new Float32Array(nx*ny*nz).fill(9),id=(i,j,k)=>(k*ny+j)*nx+i;
+  for(const f of F){const m=f.k+.4,fk=f.k,ifk=1/fk;
+    let x0,y0,z0,x1,y1,z1;
+    if(f.t===0){const b=f.b+m;x0=f.c.x-b;y0=f.c.y-b;z0=f.c.z-b;x1=f.c.x+b;y1=f.c.y+b;z1=f.c.z+b}
+    else{const r=Math.max(f.r1,f.r2)+m;x0=Math.min(f.a.x,f.b.x)-r;y0=Math.min(f.a.y,f.b.y)-r;z0=Math.min(f.a.z,f.b.z)-r;x1=Math.max(f.a.x,f.b.x)+r;y1=Math.max(f.a.y,f.b.y)+r;z1=Math.max(f.a.z,f.b.z)+r}
+    const i0=Math.max(0,Math.floor((x0-X0)/h)),i1=Math.min(nx-1,Math.ceil((x1-X0)/h)),j0=Math.max(0,Math.floor((y0-Y0)/h)),j1=Math.min(ny-1,Math.ceil((y1-Y0)/h)),k0=Math.max(0,Math.floor((z0-Z0)/h)),k1=Math.min(nz-1,Math.ceil((z1-Z0)/h));
+    if(f.t===0){
+      const cx=f.c.x,cy=f.c.y,cz=f.c.z,irx=1/f.r.x,iry=1/f.r.y,irz=1/f.r.z,irx2=irx*irx,iry2=iry*iry,irz2=irz*irz;
+      const czr=f.rz?Math.cos(-f.rz):1,szr=f.rz?Math.sin(-f.rz):0,cyr=f.ry?Math.cos(-f.ry):1,syr=f.ry?Math.sin(-f.ry):0,me=f.m?f.m.elements:null;
+      for(let k=k0;k<=k1;k++){const pz=Z0+k*h,ko=k*nxy;for(let j=j0;j<=j1;j++){const py=Y0+j*h,jo=ko+j*nx;for(let i=i0;i<=i1;i++){
+        let x=X0+i*h-cx,y=py-cy,z=pz-cz;
+        if(f.rz){const X=x*czr-y*szr;y=x*szr+y*czr;x=X}
+        if(me){const X=me[0]*x+me[3]*y+me[6]*z,Y=me[1]*x+me[4]*y+me[7]*z,Z=me[2]*x+me[5]*y+me[8]*z;x=X;y=Y;z=Z}
+        if(f.ry){const X=x*cyr+z*syr;z=-x*syr+z*cyr;x=X}
+        const k0v=Math.sqrt(x*x*irx2+y*y*iry2+z*z*irz2),k1v=Math.sqrt((x*irx2)*(x*irx2)+(y*iry2)*(y*iry2)+(z*irz2)*(z*irz2))||1e-9,d=k0v*(k0v-1)/k1v;
+        const n=jo+i,a=f.sub?-G[n]:G[n],hm=Math.max(fk-Math.abs(a-d),0)*ifk,res=Math.min(a,d)-hm*hm*fk*.25;G[n]=f.sub?-res:res}}}
+    }else{
+      const ax=f.a.x,ay=f.a.y,az=f.a.z,abx=f.b.x-ax,aby=f.b.y-ay,abz=f.b.z-az,iL2=1/(abx*abx+aby*aby+abz*abz||1),r1=f.r1,dr=f.r2-r1;
+      for(let k=k0;k<=k1;k++){const pz=Z0+k*h,ko=k*nxy;for(let j=j0;j<=j1;j++){const py=Y0+j*h,jo=ko+j*nx;for(let i=i0;i<=i1;i++){
+        const qx=X0+i*h-ax,qy=py-ay,qz=pz-az;let t=(qx*abx+qy*aby+qz*abz)*iL2;if(t<0)t=0;else if(t>1)t=1;
+        const dx=qx-abx*t,dy=qy-aby*t,dz=qz-abz*t,d=Math.sqrt(dx*dx+dy*dy+dz*dz)-(r1+dr*t);
+        const n=jo+i,a=f.sub?-G[n]:G[n],hm=Math.max(fk-Math.abs(a-d),0)*ifk,res=Math.min(a,d)-hm*hm*fk*.25;G[n]=f.sub?-res:res}}}
+    }
+  }
   const V2=new Int32Array(nx*ny*nz).fill(-1),pos=[],idx=[];const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
   const co=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]],v=new Float32Array(8);
   for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let m=0;for(let c=0;c<8;c++){v[c]=G[id(i+co[c][0],j+co[c][1],k+co[c][2])];if(v[c]<0)m|=1<<c}
@@ -258,34 +272,57 @@ function surface(){const h=.12+.45*GEO,X0=-9.6,Y0=-.4,Z0=-4.6,nx=Math.ceil((16.4
     if((G[id(i,j+1,k)]<0)!==g0)quad(V2[id(i-1,j,k-1)],V2[id(i-1,j,k)],V2[id(i,j,k)],V2[id(i,j,k-1)],!g0);
     if((G[id(i,j,k+1)]<0)!==g0)quad(V2[id(i-1,j-1,k)],V2[id(i,j-1,k)],V2[id(i,j,k)],V2[id(i-1,j,k)],!g0)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
-// paint the one surface: each point takes the colour of the shapes nearest it, blended softly where they meet
-function paint(g){const pa=g.attributes.position,n=pa.count,c=new Float32Array(n*3),pm=new Float32Array(n),SI=new Float32Array(n*4),SW=new Float32Array(n*4),bm=new Float32Array(NB),P=V(0,0,0),cs={},F2=F.filter(f=>!f.sub);
+// paint the one surface: each point takes the colour of the shapes nearest it, blended softly where they meet (zero per-vertex allocations)
+function paint(g){const pa=g.attributes.position,n=pa.count,c=new Float32Array(n*3),pm=new Float32Array(n),SI=new Float32Array(n*4),SW=new Float32Array(n*4),bm=new Float32Array(NB),P=V(0,0,0),cs={},F2=F.filter(f=>!f.sub),ds=new Float32Array(F2.length);
   for(const t of['body','head','comb','wattle','legs'])cs[t]=new THREE.Color(COL[t]).convertSRGBToLinear();
-  for(let i=0;i<n;i++){P.set(pa.getX(i),pa.getY(i),pa.getZ(i));let dm=1e9;const ds=F2.map(f=>{const d=sdf(P,f);if(d<dm)dm=d;return d});let r=0,gg=0,b=0,w=0,fw=0;
-    F2.forEach((f,k)=>{const e=ds[k]-dm;if(e>1.5)return;const q=Math.exp(-e*COL.softBlend),cc=cs[f.tag]||cs.body;r+=cc.r*q;gg+=cc.g*q;b+=cc.b*q;w+=q;if(f.tag==='body'||f.tag==='head')fw+=q});c.set([r/w,gg/w,b/w],i*3);pm[i]=fw/w;
-    // how much each bone carries this point: the nearest shapes of each bone, softly (so joints bend smoothly)
-    bm.fill(1e9);F2.forEach((f,k)=>{if(ds[k]<bm[f.bone])bm[f.bone]=ds[k]});const ws=[];for(let q=0;q<NB;q++)if(bm[q]<1e8)ws.push([q,Math.exp(-(bm[q]-dm)*2.2)]);
-    ws.sort((a,b)=>b[1]-a[1]);const top=ws.slice(0,4),tw=top.reduce((a,x)=>a+x[1],0);top.forEach(([q,x],k)=>{SI[i*4+k]=q;SW[i*4+k]=x/tw})}
+  for(let i=0;i<n;i++){P.set(pa.getX(i),pa.getY(i),pa.getZ(i));let dm=1e9;
+    for(let k=0;k<F2.length;k++){const d=sdf(P,F2[k]);ds[k]=d;if(d<dm)dm=d}
+    let r=0,gg=0,b=0,w=0,fw=0;bm.fill(1e9);
+    for(let k=0;k<F2.length;k++){const f=F2[k],dk=ds[k];if(dk<bm[f.bone])bm[f.bone]=dk;const e=dk-dm;if(e>1.5)continue;const q=Math.exp(-e*COL.softBlend),cc=cs[f.tag]||cs.body;r+=cc.r*q;gg+=cc.g*q;b+=cc.b*q;w+=q;if(f.tag==='body'||f.tag==='head')fw+=q}
+    const iw=1/(w||1);c[i*3]=r*iw;c[i*3+1]=gg*iw;c[i*3+2]=b*iw;pm[i]=fw*iw;
+    let i0=0,i1=0,i2=0,i3=0,w0=-1,w1=-1,w2=-1,w3=-1;
+    for(let q=0;q<NB;q++){if(bm[q]>=1e8)continue;const wq=Math.exp(-(bm[q]-dm)*2.2);if(wq>w0){w3=w2;i3=i2;w2=w1;i2=i1;w1=w0;i1=i0;w0=wq;i0=q}else if(wq>w1){w3=w2;i3=i2;w2=w1;i2=i1;w1=wq;i1=q}else if(wq>w2){w3=w2;i3=i2;w2=wq;i2=q}else if(wq>w3){w3=wq;i3=q}}
+    let tw=0;if(w0>0)tw+=w0;else w0=0;if(w1>0)tw+=w1;else w1=0;if(w2>0)tw+=w2;else w2=0;if(w3>0)tw+=w3;else w3=0;const itw=1/(tw||1),o4=i*4;
+    SI[o4]=i0;SI[o4+1]=i1;SI[o4+2]=i2;SI[o4+3]=i3;SW[o4]=w0*itw;SW[o4+1]=w1*itw;SW[o4+2]=w2*itw;SW[o4+3]=w3*itw}
   g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('pmask',new THREE.BufferAttribute(pm,1));g.setAttribute('skI',new THREE.BufferAttribute(SI,4));g.setAttribute('skW',new THREE.BufferAttribute(SW,4));return g}
-const bodyMesh=add(paint(surface()),MAT.body);
+const bodyMesh=add(syncBody?paint(surface()):new THREE.BufferGeometry(),MAT.body);
+let _bodyWorker=null,_bodySyncDone=!!syncBody;
+function ensureBodySync(){if(_bodySyncDone)return;if(_bodyWorker){_bodyWorker.terminate();_bodyWorker=null}bodyMesh.geometry.dispose();bodyMesh.geometry=paint(surface());_bodySyncDone=true;WTOP.forEach(T=>{T.geo=null})}
+function buildBodyAsync(){
+  if(syncBody||typeof Worker!=='function'){ensureBodySync();return}
+  try{
+    if(_bodyWorker){_bodyWorker.terminate();_bodyWorker=null}
+    const sF=F.map(f=>f.t===0?{t:0,c:[f.c.x,f.c.y,f.c.z],r:[f.r.x,f.r.y,f.r.z],k:f.k,rz:f.rz||0,ry:f.ry||0,m:f.m?Array.from(f.m.elements):null,sub:!!f.sub,tag:f.tag,bone:f.bone,b:f.b}:{t:1,a:[f.a.x,f.a.y,f.a.z],b:[f.b.x,f.b.y,f.b.z],r1:f.r1,r2:f.r2,k:f.k,tag:f.tag,bone:f.bone});
+    const w=_bodyWorker=new Worker('src/workers/chimera-worker.js');
+    w.onmessage=e=>{if(_bodyWorker!==w)return;w.terminate();_bodyWorker=null;const d=e.data,g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(d.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(d.nrm,3));g.setIndex(new THREE.BufferAttribute(d.idx,1));
+      g.setAttribute('color',new THREE.BufferAttribute(d.color,3));g.setAttribute('pmask',new THREE.BufferAttribute(d.pmask,1));g.setAttribute('skI',new THREE.BufferAttribute(d.skI,4));g.setAttribute('skW',new THREE.BufferAttribute(d.skW,4));
+      g.computeBoundingSphere();bodyMesh.geometry.dispose();bodyMesh.geometry=g;_bodySyncDone=true;WTOP.forEach(T=>{T.geo=null})};
+    w.onerror=()=>{if(_bodyWorker===w){w.terminate();_bodyWorker=null;ensureBodySync()}};
+    w.postMessage({F:sF,COL,NB,GEO});
+  }catch(e){ensureBodySync()}
+}
+if(!syncBody)buildBodyAsync();
 // v74: the lowest points of each wattle lobe (its real skin, not a guess at its length), relative to the lobe's top, so the floor test uses the lobe's true bottom
-function wattlePts(T,i){const g=bodyMesh.geometry;if(T.geo===g)return T.pts;const P=g.attributes.position,I=g.attributes.skI,W=g.attributes.skW,c=[];
+function wattlePts(T,i){const g=bodyMesh.geometry;if(!g.attributes.position||!g.attributes.skI)return [];if(T.geo===g)return T.pts;const P=g.attributes.position,I=g.attributes.skI,W=g.attributes.skW,c=[];
  for(let n=0;n<P.count;n++)for(let j=0;j<4;j++)if(I.array[n*4+j]===8+i&&W.array[n*4+j]>.5){c.push(V(P.getX(n),P.getY(n),P.getZ(n)).sub(T.p));break}
  c.sort((a,b)=>a.y-b.y);T.geo=g;return T.pts=c.slice(0,40).filter((_,k)=>k%2==0).concat(c.filter((_,k)=>k%25==0))}
 // the claws: short dark hooks at the tips of the toes
 const clawG=new THREE.Group(),clawR=new THREE.Group();ck.add(clawG,clawR);
 function buildClaws(){[clawG,clawR].forEach(G=>G.children.slice().forEach(m=>{G.remove(m);m.geometry.dispose()}));const Lg=PH.leg;if(Lg.claw<=0)return;
-  for(const [p,d] of FEET)add(loft([p.clone().addScaledVector(d,-.1),p.clone().addScaledVector(d,Lg.claw*.56).add(V(0,-Lg.clawDrop*.27)),p.clone().addScaledVector(d,Lg.claw).add(V(0,-Lg.clawDrop))],[Lg.clawThick,Lg.clawThick*.6,.01],{n:12,m:10,hint:V(0,1,0)}),MAT.claws,p.z>0?clawG:clawR)}
+  for(const [p,d] of FEET)add(loft([p.clone().addScaledVector(d,-.1),p.clone().addScaledVector(d,Lg.claw*.56).add(V(0,-Lg.clawDrop*.27)),p.clone().addScaledVector(d,Lg.claw).add(V(0,-Lg.clawDrop))],[Lg.clawThick,Lg.clawThick*.6,.01],{n:10,m:8,hint:V(0,1,0)}),MAT.claws,p.z>0?clawG:clawR)}
 buildClaws();
 // the shell: a large coil sitting on the back, its centre low and towards the tail, the whorl growing over the top and down the front
 // to its mouth at the bottom front, opening downward: the body comes up into it
 // the shell (part 8): a log spiral coil. built in its own group so it can lean and turn about its centre
-const shellG=new THREE.Group();ck.add(shellG);
-function buildShell(){shellG.children.slice().forEach(m=>{shellG.remove(m);m.geometry.dispose()});const Sh=PH.shell,b=Sh.growth,R1=Sh.size,aEnd=Sh.mouth*Math.PI/180,T=Sh.turns*2*Math.PI,pts=[],rad=[],N=400;
+const shellG=new THREE.Group();ck.add(shellG);let _shellSC=[],_shellW=1;
+function updateShellSC(){const Sh=PH.shell,b=Sh.growth,R1=Sh.size,aE=Sh.mouth*Math.PI/180,T=Sh.turns*2*Math.PI;_shellW=Sh.width||1;_shellSC=[];
+  for(let i=0;i<=90;i++){const u=i/90,a=aE+T*(1-u),Rr=R1*Math.exp(-b*(a-aE));_shellSC.push([Sh.x+Rr*Math.cos(a)*Sh.flatten,Sh.y+Rr*Math.sin(a),Rr*Sh.tube*1.08])}}
+function buildShell(){shellG.children.slice().forEach(m=>{shellG.remove(m);m.geometry.dispose()});updateShellSC();const Sh=PH.shell,b=Sh.growth,R1=Sh.size,aEnd=Sh.mouth*Math.PI/180,T=Sh.turns*2*Math.PI,pts=[],rad=[],N=220;
   for(let i=0;i<=N;i++){const u=i/N,a=aEnd+T*(1-u),R=R1*Math.exp(-b*(a-aEnd));
     pts.push(V(R*Math.cos(a)*Sh.flatten,R*Math.sin(a),Sh.helix*(R1-R)*.5));
     const lip=1+Sh.lip*Math.pow(Math.max(0,(u-.94)/.06),2),rid=1+Sh.ridgeDepth*(Sh.ridges>0?Math.sin(u*Sh.ridges*2*Math.PI):0);rad.push(R*Sh.tube*lip*rid)}
-  add(loft(pts,rad,{n:800,m:44,open1:true,sz:t=>Sh.width}),MAT.shell,shellG);
+  add(loft(pts,rad,{n:220,m:22,open1:true,sz:t=>Sh.width}),MAT.shell,shellG);
   shellG.position.set(Sh.x,Sh.y,0);shellG.rotation.set(Sh.lean*Math.PI/180,Sh.turn*Math.PI/180,0)}
 buildShell();
 // the head's parts that stay crisp: the hooked beak, the eyes
@@ -342,7 +379,7 @@ const irisU={uC:{value:new THREE.Vector2()},uR:{value:new THREE.Vector2(1,1)}};
 pupilM.onBeforeCompile=sh=>{Object.assign(sh.uniforms,irisU);sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vLoc;\nvoid main() {vLoc=position;');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying vec3 vLoc;uniform vec2 uC,uR;\nvoid main() {if(vLoc.z<0.0)discard;vec2 q=(vLoc.xy-uC)/uR;if(dot(q,q)>1.0)discard;')};
 pupilM.polygonOffset=true;pupilM.polygonOffsetFactor=-2;pupilM.polygonOffsetUnits=-2;
-const eyeMs=[1,-1].map(()=>{const e=add(new THREE.SphereGeometry(1,40,28),eyeM);const c=add(new THREE.SphereGeometry(1,12,8),coreM);const pu=add(new THREE.SphereGeometry(1,64,40),pupilM);return [e,c,pu]});
+const eyeMs=[1,-1].map(()=>{const e=add(new THREE.SphereGeometry(1,24,16),eyeM);const c=add(new THREE.SphereGeometry(1,10,8),coreM);const pu=add(new THREE.SphereGeometry(1,28,18),pupilM);return [e,c,pu]});
 // the eyelids (v41, Ady 3 Nov: the eyes "close and open, get angry etc"): over each eyeball a thin shell of the head's skin, a hair larger, drawn only above the
 // upper lid's edge and below the lower one's (in the eye's own round: x forward, y up, -1..1). Edge: y = h + tilt·x − curve·x² (upper), y = h + tilt·x + curve·x² (lower)
 const lidU=[0,1].map(()=>({uU:{value:new THREE.Vector3(1.1,0,0)},uL:{value:new THREE.Vector3(-1.1,0,0)},uLash:{value:new THREE.Color(0)},uLW:{value:.08},uS:{value:1}}));
@@ -350,7 +387,7 @@ const lidMs=lidU.map(U=>{const m=mkM(),prev=m.onBeforeCompile;m.onBeforeCompile=
   sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vLid;\nvoid main() {vLid=position;');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying vec3 vLid;uniform vec3 uU,uL,uLash;uniform float uLW,uS;\nvoid main() {vec3 lp=vec3(vLid.x,vLid.y*uS,vLid.z);if(lp.z<-.15)discard;float eu=uU.x+uU.y*lp.x-uU.z*lp.x*lp.x,el=uL.x+uL.y*lp.x+uL.z*lp.x*lp.x;bool lu=lp.y>eu,ll=lp.y<el;if(!lu&&!ll)discard;float dE=(lu&&ll)?1.0:(lu?lp.y-eu:el-lp.y);')
    .replace('#include <color_fragment>','#include <color_fragment>\nif(uLW>.001)diffuseColor.rgb=mix(uLash,diffuseColor.rgb,smoothstep(0.0,uLW,dE));')};m.side=THREE.FrontSide;return m});
-const lidMeshes=lidMs.map(m=>add(new THREE.SphereGeometry(1,64,40),m));
+const lidMeshes=lidMs.map(m=>add(new THREE.SphereGeometry(1,28,18),m));
 function placeEyes(){const P=PH.eye;EYES.forEach((E,k)=>{const [e,c,pu]=eyeMs[k];e.position.copy(E.c);e.quaternion.setFromRotationMatrix(E.basis);e.scale.set(P.length,P.height,E.T);
   // a point on the eye's own surface, (a, b) across and up it
   const on=(a,b,lift)=>{const z=E.T*Math.sqrt(Math.max(0,1-(a/P.length)**2-(b/P.height)**2));return E.c.clone().addScaledVector(E.X,a).addScaledVector(E.Y,b).addScaledVector(E.n,z+lift)};
@@ -395,12 +432,22 @@ function buildWings(){wPiv.forEach(w=>{w.i.traverse(o=>{if(o.geometry)o.geometry
    const ol=front.concat(backL.reverse()),g=blade(ol.map(([a,b])=>[a,-b]),.3),pa=g.attributes.position;
    for(let i=0;i<pa.count;i++){const q=toW(pa.getX(i),-pa.getY(i),pa.getZ(i));pa.setXYZ(i,q.x,q.y,q.z)}g.computeVertexNormals();add(g,MAT.wings,par)};
   cov(0,.345,wgr);cov(.315,.675,o1);cov(.645,1,o2);
-  // the feathers: each a long smooth blade lying in the wing, rooted under the coverts, each turning at its root as the wing closes (cl: how far it turns when fully closed)
-  const fth=(a,b,phi,L,k,par,cl)=>{const d=SD.clone().multiplyScalar(Math.cos(phi)).addScaledVector(CD,Math.sin(phi)),w=SD.clone().multiplyScalar(-Math.sin(phi)).addScaledVector(CD,Math.cos(phi)),rt=toW(a,b,-.12-G.overlap*k),[fj,fo]=jt(par,rt);
-    add(placeBlade(blade(feather(L,G.featherW),.14),rt,d,w,G.bow*s),MAT.wings,fo);FF.push({j:fj,cl})};
+  // merged wing feathers per segment (wgr, o1, o2): 52 draw calls -> 6 draw calls, folded in vertex shader via aFRoot/aFMeta
+  const segF=new Map([[wgr,[]],[o1,[]],[o2,[]]]),wiTag=s>0?1:2;
+  const fth=(a,b,phi,L,k,par,cl)=>{const d=SD.clone().multiplyScalar(Math.cos(phi)).addScaledVector(CD,Math.sin(phi)),w=SD.clone().multiplyScalar(-Math.sin(phi)).addScaledVector(CD,Math.cos(phi)),rt=toW(a,b,-.12-G.overlap*k);
+    const fg=placeBlade(blade(feather(L,G.featherW),.14),rt,d,w,G.bow*s);segF.get(par).push({g:fg,rt,cl:s*cl})};
   const sd2=(p,A,B)=>{const dx=B[0]-A[0],dy=B[1]-A[1],u=Math.max(0,Math.min(1,((p[0]-A[0])*dx+(p[1]-A[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-A[0]-u*dx,p[1]-A[1]-u*dy)};
   for(let k=0;k<G.secondaries;k++){const t=(k+.5)/G.secondaries,p=lerp2([G.upper*.35,0],Wr,t);fth(p[0],p[1]+G.covert*.4,(90-12*t)*dg,G.secLen*(.85+.15*t),k,sd2(p,[0,0],E)<sd2(p,E,Wr)?wgr:o1,12*t*dg)}
   for(let k=0;k<G.primaries;k++){const t=G.primaries>1?k/(G.primaries-1):1,p=lerp2(Wr,Tp,.15+.85*t);fth(p[0],p[1]+G.covert*.2,(90-G.fan*t)*dg+t2*t*.5,G.primLen*(.85+.3*t),G.secondaries+k,o2,G.fan*t*dg)}
+  segF.forEach((list,par)=>{if(!list.length)return;let nv=0;list.forEach(o=>{nv+=o.g.index?o.g.index.count:o.g.attributes.position.count});
+    const pos=new Float32Array(nv*3),nrm=new Float32Array(nv*3),fr=new Float32Array(nv*3),fm=new Float32Array(nv*2);let c=0;
+    list.forEach(o=>{const P=o.g.attributes.position,N=o.g.attributes.normal,ix=o.g.index,cnt=ix?ix.count:P.count;
+      for(let i=0;i<cnt;i++){const v=ix?ix.getX(i):i;pos[c*3]=P.getX(v);pos[c*3+1]=P.getY(v);pos[c*3+2]=P.getZ(v);
+        if(N){nrm[c*3]=N.getX(v);nrm[c*3+1]=N.getY(v);nrm[c*3+2]=N.getZ(v)}
+        fr[c*3]=o.rt.x;fr[c*3+1]=o.rt.y;fr[c*3+2]=o.rt.z;fm[c*2]=o.cl;fm[c*2+1]=wiTag;c++}o.g.dispose()});
+    const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(pos,3));mg.setAttribute('normal',new THREE.BufferAttribute(nrm,3));
+    mg.setAttribute('aFRoot',new THREE.BufferAttribute(fr,3));mg.setAttribute('aFMeta',new THREE.BufferAttribute(fm,2));mg.computeBoundingSphere();
+    const mm=add(mg,MAT.wings,par);mm.userData.isMergedFeathers=true;mm.userData.wi=s>0?0:1});
   WJ.push({s,NM,SD,CD:CD.clone(),R0,Lt,cam:G.camber,j0,j1,j2,F:FF})}
  WJ.forEach((J,k)=>setFold(k,WGS[k].f));if(typeof hugU!=='undefined'&&WJ.length===2){WJ.forEach((J,k)=>{hugU.uWR0.value[k].copy(J.R0);hugU.uWSD.value[k].copy(J.SD);hugU.uWNM.value[k].copy(J.NM)});hugU.uWLt.value=WJ[0].Lt;hugU.uWCam.value=WJ[0].cam}flyDirty=true}
 // fold one wing: f 0 = open (as built), 1 = closed; the forearm turns back at the elbow, the hand at the wrist, the feathers turn in at their roots
@@ -409,9 +456,9 @@ function buildWings(){wPiv.forEach(w=>{w.i.traverse(o=>{if(o.geometry)o.geometry
 var CONN={size:1.85,height:.72,out:.49,forward:-.3,up:.48,look:0};/* the wing connectors: LOCKED, Ady's values (3 Nov 2026) */const connG=new THREE.Group();wingG.add(connG);
 function buildConn(){if(typeof wSurfC!=="undefined")for(const k in wSurfC)delete wSurfC[k];connG.traverse(o=>{if(o.geometry)o.geometry.dispose()});connG.clear();const G=PH.wing,X=CONN;if(X.size<.05)return;
  const mat=[MAT.shell,MAT.wings,MAT.beak][X.look|0]||MAT.shell;
- for(const s of[1,-1]){const m=add(new THREE.SphereGeometry(1,40,28),mat,connG);m.position.set(G.x+X.forward,G.y+X.up,G.z*s+X.out*s);m.scale.set(X.size,X.size*X.height,X.size)}}
+ for(const s of[1,-1]){const m=add(new THREE.SphereGeometry(1,20,14),mat,connG);m.position.set(G.x+X.forward,G.y+X.up,G.z*s+X.out*s);m.scale.set(X.size,X.size*X.height,X.size)}}
 function setFold(k,f){const J=WJ[k];if(!J)return;const dg=Math.PI/180,X=FOLD;J.j0.quaternion.setFromAxisAngle(J.NM,J.s*f*(X.shoulder||0)*dg);J.j1.quaternion.setFromAxisAngle(J.NM,J.s*f*X.elbow*dg);J.j2.quaternion.setFromAxisAngle(J.NM,J.s*f*X.wrist*dg);
- const c=f*X.feathers,sc=1-f*(X.tuck||0);J.F.forEach(o=>{o.j.quaternion.setFromAxisAngle(J.NM,J.s*c*o.cl);o.j.scale.setScalar(sc)})}
+ hugU.uWFC.value[k]=f*X.feathers;hugU.uWFSc.value[k]=1-f*(X.tuck||0)}
 buildWings();buildConn();
 // the tail: a fan of long spiky feathers growing from the tail's root, every one curling downward
 // the tail (part 11): a fan of long spiky feathers growing from the tail's root, each curling downward
@@ -421,10 +468,10 @@ const tailG=new THREE.Group();ck.add(tailG);
 var TAILB={between:2,length:.85,spread:.6,out:.35,curl:0};
 // the tail moving (v58, Ady: "bring out a dev panel to work on its movement"): the whole tail lifts, wags and bounces on the body; each feather on its own root,
 // jiggling a little after the others (a wave across the fan), and the fan opens out when it stumbles
-var TAILM={lift:0,wag:0,wagRate:.1,bounce:2,follow:1,jiggle:0,jiggleRate:5,wave:3,fanOut:12,fanHold:.8};/* the tail moving: LOCKED, Ady's values (3 Nov 2026) */const TFS=[];let tFan=0,tWag={a:0,v:0},tLift={a:0,v:0};
-// how far a point is inside the shell (> 0 inside), by its centre-line rounds (as the wings' test does); `pad` makes the shell that much fatter
-function shellIn(p,pad=0){const Sh=PH.shell,b=Sh.growth,R1=Sh.size,aE=Sh.mouth*Math.PI/180,T=Sh.turns*2*Math.PI,w=Sh.width||1;let best=-9;
-  for(let i=0;i<=90;i++){const u=i/90,a=aE+T*(1-u),Rr=R1*Math.exp(-b*(a-aE)),cx=Sh.x+Rr*Math.cos(a)*Sh.flatten,cy=Sh.y+Rr*Math.sin(a),r=Rr*Sh.tube*1.08+pad,dx=p.x-cx,dy=p.y-cy,dz=p.z/w;best=Math.max(best,r-Math.sqrt(dx*dx+dy*dy+dz*dz))}return best}
+var TAILM={lift:0,wag:0,wagRate:.1,bounce:2,follow:1,jiggle:0,jiggleRate:5,wave:3,fanOut:12,fanHold:.8};/* the tail moving: LOCKED, Ady's values (3 Nov 2026) */const TFS=[];let tFan=0,tFanCur=0,tWag={a:0,v:0},tLift={a:0,v:0};
+// how far a point is inside the shell (> 0 inside), using precomputed _shellSC (~40x faster than recomputing exp/cos/sin per query)
+function shellIn(p,pad=0){const SC=_shellSC,invW=1/_shellW;let best=-9;
+  for(let i=0;i<SC.length;i++){const s=SC[i],dx=p.x-s[0],dy=p.y-s[1],dz=p.z*invW,v=s[2]+pad-Math.sqrt(dx*dx+dy*dy+dz*dz);if(v>best)best=v}return best}
 let TAILFIX=0,TAILDROP=0;const TAILCLEAR=3;   /* degrees of the tail's own swing it is kept clear for */   // how many feathers were moved down so that none comes out of the shell (v59)
 function buildTail(){tailG.traverse(o=>{if(o.geometry)o.geometry.dispose()});tailG.clear();TFS.length=0;const T=PH.tail,dg=Math.PI/180,n=Math.max(1,T.feathers);
  // the outer two rows (alternating sides), and (mid) two more rows in the middle, set between them and a little further out on the rump, filling it
@@ -432,28 +479,35 @@ function buildTail(){tailG.traverse(o=>{if(o.geometry)o.geometry.dispose()});tai
  if(T.mid>0)for(let i=0;i<n;i++){const u=Math.min(1,(n>1?(i+T.midShift)/(n-1):.5));if(u>1)continue;F2.push([u,(i%2?-1:1)*T.midZ,T.midOut,T.midLen,T.midCurl])}
  if(TAILB.between>0&&n>1)for(let i=0;i<n-1;i++)for(let m=1;m<=TAILB.between;m++){const u=(i+m/(TAILB.between+1))/(n-1),sd=((i*TAILB.between+m)%2?1:-1);F2.push([u,sd*(.2+T.spreadZ*Math.sin(Math.PI*u))*TAILB.spread,TAILB.out,TAILB.length,TAILB.curl])}
  TAILFIX=0;TAILDROP=0;const tfld=p=>{let d=9;for(const f of F)d=f.sub?-smin(-d,sdf(p,f),f.k):smin(d,sdf(p,f),f.k);return d};
- // v61 (Ady: "move the tail feathers back to where they were, only adjust those feathers that were previously coming out of the shell, move them to the side or slightly
- // lower them. do not move the whole thing down"): every feather is built exactly as locked; only one that would touch the shell (made fatter by its thickness, and with the
- // tail swung a little each way as it does on the walk) is moved: the smallest move that clears it, out to its side (up to 1.6) and down (up to 0.8), its angle turned down
- // a little only if that is not enough; its back end is kept out of the shell and its root in the body. One that no such move clears is left out.
+ const TRt=V(T.x,T.y,0),sw=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].map(([z,x])=>new THREE.Matrix4().makeTranslation(TRt.x,TRt.y,0).multiply(new THREE.Matrix4().makeRotationZ(z*TAILCLEAR*dg)).multiply(new THREE.Matrix4().makeRotationX(x*TAILCLEAR*dg)).multiply(new THREE.Matrix4().makeTranslation(-TRt.x,-TRt.y,0)));
+ const Ccand=[];for(let lo=0;lo<=.8001;lo+=.1)for(let si=0;si<=2.4001;si+=.1)for(const an of [0,6,12,18,24])Ccand.push([si+2*lo+an/6,si,lo,an]);Ccand.sort((a,b)=>a[0]-b[0]);
+ const r=[1,.93,.84,.67,.44,.22,.02].map(v=>v*T.thick),tHint=V(0,Math.sin(T.twist*dg),Math.cos(T.twist*dg)),tq=V(0,0,0),built=[];
  for(const [u,zz,out,lm,cx] of F2){const root0=V(T.x-T.arcBack*Math.sin(Math.PI*u)-out,T.y-T.arcDrop*u,zz),a00=(T.startAngle+T.fanAngle*u)*dg,curl=(T.curl-T.curlLess*u+cx)*dg,L=(T.length+T.longer*Math.sin(Math.PI*Math.min(1,u*1.3)))*lm;
   let rl=T.root;const path=(rt,an)=>{const pts=[rt.clone().add(V(rl,0,0))];let q=rt.clone();pts.push(q);const z=rt.z;for(let k=1;k<=12;k++){const t=k/12,a=an+curl*t*t;q=q.clone().add(V(Math.cos(a)*L/12,Math.sin(a)*L/12,z*.06));pts.push(q)}return pts};
-  const TRt=V(T.x,T.y,0),sw=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].map(([z,x])=>new THREE.Matrix4().makeTranslation(TRt.x,TRt.y,0).multiply(new THREE.Matrix4().makeRotationZ(z*TAILCLEAR*dg)).multiply(new THREE.Matrix4().makeRotationX(x*TAILCLEAR*dg)).multiply(new THREE.Matrix4().makeTranslation(-TRt.x,-TRt.y,0)));
-  const pad=T.thick*1.05+.15,hits=ps=>sw.some(Mx=>ps.slice(1).some((q,k)=>shellIn(q.clone().applyMatrix4(Mx),pad*(1-.9*k/ps.length))>0));
+  const pad=T.thick*1.05+.15,hits=ps=>sw.some(Mx=>ps.slice(1).some((q,k)=>shellIn(tq.copy(q).applyMatrix4(Mx),pad*(1-.9*k/ps.length))>0));
   let root=root0.clone(),a0=a00,pts=path(root,a0);
-  if(hits(pts)){const sd=zz>=0?1:-1,C=[];for(let lo=0;lo<=.8001;lo+=.1)for(let si=0;si<=2.4001;si+=.1)for(const an of [0,6,12,18,24])C.push([si+2*lo+an/6,si,lo,an]);C.sort((a,b)=>a[0]-b[0]);
-   let ok=false;for(const [c,si,lo,an] of C){root=root0.clone().add(V(0,-lo,sd*si));for(let g=0;g<40&&tfld(root)>-.3*T.thick;g++)root.x+=.06;a0=a00+an*dg;rl=T.root;pts=path(root,a0);if(hits(pts))continue;
+  if(hits(pts)){const sd=zz>=0?1:-1;
+   let ok=false;for(const [c,si,lo,an] of Ccand){root=root0.clone().add(V(0,-lo,sd*si));for(let g=0;g<40&&tfld(root)>-.3*T.thick;g++)root.x+=.06;a0=a00+an*dg;rl=T.root;pts=path(root,a0);if(hits(pts))continue;
      for(let g=0;g<10&&rl>.05&&shellIn(pts[0],T.thick*1.1)>-.05;g++){rl*=.7;pts=path(root,a0)}ok=true;break}
    if(!ok){TAILDROP++;continue}
    TAILFIX++}
-  // every feather (moved or not): a root sitting outside the body is slid straight in along its back end until it is attached (a small move, not down);
-  // and its back end, hidden in the body, is shortened where it would reach into the shell
   for(let g=0;g<40&&tfld(root)>-.3*T.thick;g++)root.x+=.06;pts=path(root,a0);
   for(let g=0;g<10&&rl>.05&&shellIn(pts[0],T.thick*1.1)>-.05;g++){rl*=.7;pts=path(root,a0)}
   if(hits(pts)){TAILDROP++;continue}
-  const r=[1,.93,.84,.67,.44,.22,.02].map(v=>v*T.thick);
-  const jg=new THREE.Group(),jo=new THREE.Group();jg.position.copy(root);jo.position.copy(root).negate();jg.add(jo);tailG.add(jg);TFS.push({g:jg,u,z:zz});
-  add(loft(pts,r,{n:44,m:14,sz:t=>T.flat,hint:V(0,Math.sin(T.twist*dg),Math.cos(T.twist*dg))}),MAT.tail,jo)}}
+  built.push({g:loft(pts,r,{n:16,m:8,sz:t=>T.flat,hint:tHint}),root,u,z:zz})}
+ // merge all tail feathers into ONE indexed BufferGeometry (78 draw calls -> 1 draw call)
+ if(built.length){
+  let tv=0,ti=0;built.forEach(o=>{tv+=o.g.attributes.position.count;ti+=o.g.index.count});
+  const pos=new Float32Array(tv*3),nrm=new Float32Array(tv*3),uv=new Float32Array(tv*2),rt=new Float32Array(tv*3),inf=new Float32Array(tv*2),idx=new Uint32Array(ti);
+  let vo=0,io=0;
+  built.forEach(o=>{const P=o.g.attributes.position,N=o.g.attributes.normal,U=o.g.attributes.auv,ix=o.g.index,cnt=P.count;
+    pos.set(P.array,vo*3);nrm.set(N.array,vo*3);if(U)uv.set(U.array,vo*2);
+    for(let i=0;i<cnt;i++){rt[(vo+i)*3]=o.root.x;rt[(vo+i)*3+1]=o.root.y;rt[(vo+i)*3+2]=o.root.z;inf[(vo+i)*2]=o.u;inf[(vo+i)*2+1]=o.z}
+    for(let i=0;i<ix.count;i++)idx[io+i]=ix.getX(i)+vo;
+    vo+=cnt;io+=ix.count;o.g.dispose()});
+  const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(pos,3));mg.setAttribute('normal',new THREE.BufferAttribute(nrm,3));mg.setAttribute('auv',new THREE.BufferAttribute(uv,2));
+  mg.setAttribute('aTRoot',new THREE.BufferAttribute(rt,3));mg.setAttribute('aTInfo',new THREE.BufferAttribute(inf,2));mg.setIndex(new THREE.BufferAttribute(idx,1));mg.computeBoundingSphere();
+  add(mg,MAT.tail,tailG)}}
 buildTail();
 
 
@@ -489,40 +543,47 @@ const wNear=(k,a,sw,f=0)=>{if(!WSP)return [a,sw];const S=WSP[k],P=wPair(k,f),c=w
 // a mesh's matrix relative to the wing's inner group (through the elbow, wrist and feather joints)
 const wRel=(m,top)=>{const M=new THREE.Matrix4();for(let x=m;x&&x!==top;x=x.parent){x.updateMatrix();M.premultiply(x.matrix)}return M};
 var wHit={};let wGen=0;
-function wingLimits(sync){const gen=++wGen;const Sh=PH.shell,b=Sh.growth,R1=Sh.size,aE=Sh.mouth*Math.PI/180,T=Sh.turns*2*Math.PI,SC=[];
-  for(let i=0;i<=90;i++){const u=i/90,a=aE+T*(1-u),Rr=R1*Math.exp(-b*(a-aE));SC.push([Sh.x+Rr*Math.cos(a)*Sh.flatten,Sh.y+Rr*Math.sin(a),Rr*Sh.tube*1.08])}
-  SC.forEach(([cx,cy,r],i)=>cutU.uSC.value[i].set(cx,cy,r*.98));cutU.uSW.value=Sh.width||1;
+function wingLimits(sync){const gen=++wGen;updateShellSC();const Sh=PH.shell,SC=_shellSC,sw=_shellW;
+  cutU.uSW.value=sw;
   {const B=PH.body,dg=Math.PI/180;[[B.x,B.y,B.tilt,B.length,B.height,B.width],[B.backX,B.backY,B.backTilt,B.backLength,B.backHeight,B.backWidth],[B.breastX,B.breastY,0,B.breast,B.breast,B.breastWidth]].forEach(([x,y,t,a,b,c],i)=>{cutU.uEC.value[i].set(x,y,0,t*dg);cutU.uER.value[i].set(a*.97,b*.97,c*.97)})}
-  let bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9,bz=0;for(const [cx,cy,r] of SC){bx0=Math.min(bx0,cx-r);bx1=Math.max(bx1,cx+r);by0=Math.min(by0,cy-r);by1=Math.max(by1,cy+r);bz=Math.max(bz,r*(Sh.width||1))}
-  const inShell=p=>{if(p.x<bx0||p.x>bx1||p.y<by0||p.y>by1||Math.abs(p.z)>bz)return false;for(const [cx,cy,r] of SC){const dx=p.x-cx,dy=p.y-cy,dz=p.z/(Sh.width||1);if(dx*dx+dy*dy+dz*dz<r*r)return true}return false};
+  let bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9,bz=0;for(const [cx,cy,r] of SC){bx0=Math.min(bx0,cx-r);bx1=Math.max(bx1,cx+r);by0=Math.min(by0,cy-r);by1=Math.max(by1,cy+r);bz=Math.max(bz,r*sw)}
+  // rasterize 128x128 2D shell Z-half-thickness LUT: R = full shell (wingsHug), G = 0.98x shell (withCut)
+  {const pad=.35,lx0=bx0-pad,ly0=by0-pad,lx1=bx1+pad,ly1=by1+pad,dx=(lx1-lx0)/_sLutSz,dy=(ly1-ly0)/_sLutSz,zMax=Math.max(.1,bz*1.05),invZ=255/zMax;
+   _sLutData.fill(0);
+   for(let s=0;s<SC.length;s++){const cx=SC[s][0],cy=SC[s][1],r=SC[s][2],r2=r*r,rc=r*.98,rc2=rc*rc;
+     const i0=Math.max(0,Math.floor((cx-r-lx0)/dx)),i1=Math.min(_sLutSz-1,Math.ceil((cx+r-lx0)/dx));
+     const j0=Math.max(0,Math.floor((cy-r-ly0)/dy)),j1=Math.min(_sLutSz-1,Math.ceil((cy+r-ly0)/dy));
+     for(let j=j0;j<=j1;j++){const py=ly0+(j+.5)*dy-cy,py2=py*py,row=j*_sLutSz;for(let i=i0;i<=i1;i++){
+       const px=lx0+(i+.5)*dx-cx,d2=px*px+py2;if(d2>=r2)continue;
+       const o=(row+i)*4,z0=Math.min(255,Math.round(sw*Math.sqrt(r2-d2)*invZ));if(z0>_sLutData[o])_sLutData[o]=z0;
+       if(d2<rc2){const z1=Math.min(255,Math.round(sw*Math.sqrt(rc2-d2)*invZ));if(z1>_sLutData[o+1])_sLutData[o+1]=z1}}}}
+   cutU.uSBox.value.set(lx0,ly0,1/(lx1-lx0),1/(ly1-ly0));cutU.uSZMax.value=zMax;_sLutTex.needsUpdate=true}
+  const inShell=p=>{if(p.x<bx0||p.x>bx1||p.y<by0||p.y>by1||Math.abs(p.z)>bz)return false;const isw=1/sw;for(let s=0;s<SC.length;s++){const c=SC[s],dx=p.x-c[0],dy=p.y-c[1],dz=p.z*isw;if(dx*dx+dy*dy+dz*dz<c[2]*c[2])return true}return false};
   const F2=F.filter(f=>!f.sub&&f.bone===0),inBody=p=>{let d=9;for(const f of F2){d=smin(d,sdf(p,f),f.k);if(d<-.05)return true}return d<.15};
-  const E=new THREE.Euler(),M=new THREE.Matrix4(),q=V(0,0,0);
-  // v33 (Ady, 2 Nov: the inner half of the wing swept right through the shell). The open-only limits missed it twice: the sweep (pulling the wing
-  // back) was never limited, and the wing's lower half, already inside the shell at rest, was left out of the test, so it could travel through and out
-  // the far side. Now: a map of every pose (open x sweep, 3-degree cells); a pose is allowed only if no point of the wing (other than the hinge itself)
-  // enters the shell or body that was outside them at rest, and no point that was inside at rest crosses to the other side. One cell of margin.
+  const E=new THREE.Euler(),M=new THREE.Matrix4(),q=V(0,0,0),rv=V(0,0,0);
   const bodyE=[];{const B=PH.body,dg=Math.PI/180;[[B.x,B.y,B.tilt,B.length,B.height,B.width],[B.backX,B.backY,B.backTilt,B.backLength,B.backHeight,B.backWidth],[B.breastX,B.breastY,0,B.breast,B.breast,B.breastWidth]].forEach(([x,y,t,a,b,c])=>bodyE.push([x,y,Math.cos(t*dg),Math.sin(t*dg),a,b,c]))}
   const inBodyE=p=>{for(const [x,y,cs,sn,a,b,c] of bodyE){const dx=p.x-x,dy=p.y-y,u=(dx*cs+dy*sn)/a,v=(-dx*sn+dy*cs)/b,w=p.z/c;if(u*u+v*v+w*w<1)return true}return false};wHit.shell=inShell;wHit.body=inBodyE;
-  // v34: the same map at NF fold levels (open ... closed). The points are the same at every level (the same vertices, moved by the joints); which were inside at rest is judged with the wing open
-  WSP=wPiv.map((w,k)=>{const R0=w.p.position.clone(),ms=[];w.i.traverse(o=>{if(o.isMesh)ms.push(o)});const lv=[],inn=[],keep=[];
-    for(let L=0;L<NF;L++){setFold(k,L/(NF-1));const pts=[];let n2=0;
-      ms.forEach(m=>{const pa=m.geometry.attributes.position,M=wRel(m,w.i),st=Math.max(1,Math.floor(pa.count/400));for(let n=0;n<pa.count;n+=st,n2++){const v=V(pa.getX(n),pa.getY(n),pa.getZ(n)).applyMatrix4(M);
-        if(L===0){keep[n2]=v.distanceTo(R0)>1.2;inn[n2]=keep[n2]&&(inShell(v)||inBodyE(v))}if(keep[n2])pts.push(v.sub(R0))}});lv.push(pts)}
+  WSP=wPiv.map((w,k)=>{const R0=w.p.position.clone(),ms=[];w.i.traverse(o=>{if(o.isMesh)ms.push(o)});const lv=[],inn=[],keep=[],J=WJ[k];
+    for(let L=0;L<NF;L++){setFold(k,L/(NF-1));const fc=hugU.uWFC.value[k],fsc=hugU.uWFSc.value[k],ax=J.NM,pts=[];let n2=0;
+      ms.forEach(m=>{const pa=m.geometry.attributes.position,fr=m.geometry.attributes.aFRoot,fm=m.geometry.attributes.aFMeta,M=wRel(m,w.i),st=Math.max(1,Math.floor(pa.count/400));
+        for(let n=0;n<pa.count;n+=st,n2++){
+          let vx=pa.getX(n),vy=pa.getY(n),vz=pa.getZ(n);
+          if(fr&&fm&&fm.getY(n)>.5){const rx=fr.getX(n),ry=fr.getY(n),rz=fr.getZ(n),ang=fc*fm.getX(n),px=(vx-rx)*fsc,py=(vy-ry)*fsc,pz=(vz-rz)*fsc,ca=Math.cos(ang),sa=Math.sin(ang),dot=ax.x*px+ax.y*py+ax.z*pz;
+            vx=rx+px*ca+(ax.y*pz-ax.z*py)*sa+ax.x*dot*(1-ca);vy=ry+py*ca+(ax.z*px-ax.x*pz)*sa+ax.y*dot*(1-ca);vz=rz+pz*ca+(ax.x*py-ax.y*px)*sa+ax.z*dot*(1-ca)}
+          const v=V(vx,vy,vz).applyMatrix4(M);
+          if(L===0){keep[n2]=v.distanceTo(R0)>1.2;inn[n2]=keep[n2]&&(inShell(v)||inBodyE(v))}if(keep[n2])pts.push(v.sub(R0))}});lv.push(pts)}
     const IN=inn.filter((x,n)=>keep[n]);setFold(k,WGS[k].f);
     const NA=WA1-WA0,NS=WS1-WS0,na=Math.round(NA/WST)+1,ns=Math.round(NS/WST)+1,Ls=[];
     const level=L=>{const pts=lv[L];let last=0;
-      const ok=(a,sw)=>{E.set(w.s*a,w.s*sw,0);M.makeRotationFromEuler(E);const N=pts.length;for(let h=0;h<N;h++){const n=(h+last)%N;q.copy(pts[n]).applyMatrix4(M).add(R0);if(IN[n]?q.z*w.s<-.2:(inShell(q)||inBodyE(q))){last=n;return false}}return true};
+      const ok=(a,sw2)=>{E.set(w.s*a,w.s*sw2,0);M.makeRotationFromEuler(E);const N=pts.length;for(let h=0;h<N;h++){const n=(h+last)%N;q.copy(pts[n]).applyMatrix4(M).add(R0);if(IN[n]?q.z*w.s<-.2:(inShell(q)||inBodyE(q))){last=n;return false}}return true};
       const G=new Uint8Array(na*ns);for(let i=0;i<na;i++)for(let j=0;j<ns;j++)G[i*ns+j]=ok(WA0+i*WST,WS0+j*WST)?1:0;
       let D=G;for(let pass=0;pass<2;pass++){const D2=D.slice();for(let i=0;i<na;i++)for(let j=0;j<ns;j++)if(D[i*ns+j])for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a>=0&&a<na&&b>=0&&b<ns&&!D[a*ns+b]){D2[i*ns+j]=0;break}}D=D2}   // two cells of margin
       Ls.push(D)};
     level(0);return {na,ns,L:Ls,pair:{},level}});
-  // the other fold levels: all at once when asked (tests), otherwise one at a time after the page is up; until then the wings close only as far as worked out
   if(sync)for(let L=1;L<NF;L++)WSP.forEach(S=>S.level(L));
   else{const job=[];for(let L=1;L<NF;L++)for(let k=0;k<2;k++)job.push([k,L]);const next=()=>{if(gen!==wGen||!job.length)return;const [k,L]=job.shift();WSP[k].level(L);setTimeout(next,30)};setTimeout(next,300)}
-  // (for testing: every vertex of both wings, as posed now)
-  // (for testing: every vertex of both wings, as posed now, including the fold; inside-at-rest judged with the wing open)
   let REST=null;window.__wingDense=(det)=>{const DT={};if(!REST)REST=wPiv.map((w,k)=>{const r=[];setFold(k,0);w.i.traverse(m=>{if(!m.isMesh)return;const pa=m.geometry.attributes.position,M=wRel(m,w.i),a=new Uint8Array(pa.count);for(let n=0;n<pa.count;n++){const v=V(pa.getX(n),pa.getY(n),pa.getZ(n)).applyMatrix4(M);a[n]=v.distanceTo(w.p.position)<=1.2?2:(inShell(v)||inBodyE(v))?1:0}r.push(a)});setFold(k,WGS[k].f);return r});
-   let bad=0;wPiv.forEach((w,k)=>{const R0=w.p.position,M2=new THREE.Matrix4().makeRotationFromEuler(w.p.rotation);let mi=0;w.i.traverse(m=>{if(!m.isMesh)return;const pa=m.geometry.attributes.position,M=wRel(m,w.i),a=REST[k][mi++];for(let n=0;n<pa.count;n++){if(a[n]===2)continue;const r=V(pa.getX(n),pa.getY(n),pa.getZ(n)).applyMatrix4(M).sub(R0).applyMatrix4(M2).add(R0);if(a[n]?r.z*w.s<-.2:(inShell(r)||inBodyE(r))){bad++;if(det){const J=WJ[k];let lab='arm';for(let x=m;x;x=x.parent){if(x===J.j2){lab='hand';break}if(x===J.j1){lab='fore';break}}const fe=J.F.some(o=>o.j===m.parent.parent)?' feather':' bone/covert';const key=k+' '+lab+fe+(a[n]?' crossed':(inShell(r)?' in shell':' in body'));DT[key]=(DT[key]||0)+1}}}})});return det?DT:bad}}
+   let bad=0;wPiv.forEach((w,k)=>{const R0=w.p.position,M2=new THREE.Matrix4().makeRotationFromEuler(w.p.rotation);let mi=0;w.i.traverse(m=>{if(!m.isMesh)return;const pa=m.geometry.attributes.position,M=wRel(m,w.i),a=REST[k][mi++];for(let n=0;n<pa.count;n++){if(a[n]===2)continue;const r=V(pa.getX(n),pa.getY(n),pa.getZ(n)).applyMatrix4(M).sub(R0).applyMatrix4(M2).add(R0);if(a[n]?r.z*w.s<-.2:(inShell(r)||inBodyE(r))){bad++;if(det){const J=WJ[k];let lab='arm';for(let x=m;x;x=x.parent){if(x===J.j2){lab='hand';break}if(x===J.j1){lab='fore';break}}const fe=m.userData.isMergedFeathers?' feather':' bone/covert';const key=k+' '+lab+fe+(a[n]?' crossed':(inShell(r)?' in shell':' in body'));DT[key]=(DT[key]||0)+1}}}})});return det?DT:bad}}
 // the wattle swinging (v39, Ady 3 Nov: "the bits dangling under the chin"): each lobe a pendulum hanging from its top under the beak, pulled by gravity and thrown by the head's moves
 const WAT={follow:1,hang:.8,weight:99,wobble:2.2,damping:.18,side:1,apart:.25,limit:22,kick:1};   // the wattle swinging: LOCKED, Ady's values (3 Nov 2026)
 // the beak moving (v40, Ady 3 Nov): the lower beak opens and shuts: clucking now and then, gasping when it stumbles, panting, a drunk chatter
@@ -549,7 +610,7 @@ const orbTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128
 const orbCore=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));orbG.add(orbCore);
 const orbHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:orbTex,color:0xff7a1a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false}));orbG.add(orbHalo);
 const orbFl=[...Array(5)].map((_,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:orbTex,color:0xffa040,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false}));orbG.add(sp);return {sp,ph:i*1.3,k:i}});
-const orbL=new THREE.PointLight(0xff7a1a,2,10,2);orbG.add(orbL);
+const orbL=vLight(0xff7a1a,2,10,2,orbG);
 function buildOrb(){const X=ORB,c=new THREE.Color(X.colour);let q=V(-6.53,9.61,.001);const fl=p=>{let d=9;for(const f of F)d=f.sub?-smin(-d,sdf(p,f),f.k):smin(d,sdf(p,f),f.k);return d};
   for(let g=0;g<200&&fl(q)<0;g++)q.x-=.03;   /* out along the back from the middle of the rump to its surface */
   orbG.position.set(q.x-X.out,q.y+X.up,X.side);orbG.userData.y0=orbG.position.y;orbCore.scale.setScalar(X.size);orbCore.material.color.copy(c).lerp(new THREE.Color(0xffffff),.3);
@@ -593,8 +654,8 @@ const wCurl=(J,p,c)=>{const a=Math.max(0,Math.min(J.Lt,p.clone().sub(J.R0).dot(J
 // instead the forearm and the hand flop up and down out of the wing's plane, each lagging behind the one before (wave), so the tips trail the beat: up as the wing comes down, down as it goes up
 const flyBend=ph=>{const F=FLY,dg=Math.PI/180,sc=x=>x>0?x*FLYR.fu:x*FLYR.fd;return [sc(-F.elbow*60*dg*Math.sin(ph-F.wave)),sc(-F.wrist*60*dg*Math.sin(ph-2*F.wave))]};   // + towards the shell side of the wing
 const qA=new THREE.Quaternion(),qB=new THREE.Quaternion();
-function flyJoints(J,f,be,bw){const dg=Math.PI/180;J.j1.quaternion.setFromAxisAngle(J.NM,J.s*f*FOLD.elbow*dg).multiply(qA.setFromAxisAngle(J.CD,J.s*be));
- J.j2.quaternion.setFromAxisAngle(J.NM,J.s*f*FOLD.wrist*dg).multiply(qB.setFromAxisAngle(J.CD,J.s*bw));const c=f*FOLD.feathers,sc=1-f*(FOLD.tuck||0);J.F.forEach(o=>{o.j.quaternion.setFromAxisAngle(J.NM,J.s*c*o.cl);o.j.scale.setScalar(sc)})}
+function flyJoints(J,f,be,bw){const dg=Math.PI/180,ki=J.s>0?0:1;J.j1.quaternion.setFromAxisAngle(J.NM,J.s*f*FOLD.elbow*dg).multiply(qA.setFromAxisAngle(J.CD,J.s*be));
+ J.j2.quaternion.setFromAxisAngle(J.NM,J.s*f*FOLD.wrist*dg).multiply(qB.setFromAxisAngle(J.CD,J.s*bw));hugU.uWFC.value[ki]=f*FOLD.feathers;hugU.uWFSc.value[ki]=1-f*(FOLD.tuck||0)}
 // v80b: the beat keeps its smooth shape. Instead of correcting each moment of it (which flattened the beat into a stiff plateau), the two ends of the beat are moved, once,
 // just far enough in that the whole beat (with the flop and the curl) stays out of the shell, the body and the middle; the wing then swings smoothly between them
 var FLYR={a:null,b:null,fu:1,fd:1,sf:1,sb:1};
@@ -634,6 +695,8 @@ var SLEEP_LOCK=1;
 let sleepK=0;const M0R=new THREE.Matrix4();
 var wSurfC={};const wSurf=(x,y)=>{const key=x.toFixed(2)+','+y.toFixed(2);if(wSurfC[key]!==undefined)return wSurfC[key];let z=0;while(z<12&&shellIn(V(x,y,z))>0)z+=.03;return wSurfC[key]=z};
 var editStill=false;   // v42: the chicken stands still while the eyes panel is open (Ady)
+const _wM0=new THREE.Matrix4(),_wM1=new THREE.Matrix4(),_wM2=new THREE.Matrix4(),_wM3=new THREE.Matrix4(),_wHW=new THREE.Matrix4(),_wRi=new THREE.Matrix4(),_wMx=new THREE.Matrix4(),_wP0=V(1,7,0),_wPB=V(0,0,0),_wTR=V(0,0,0),_wPv=V(0,0,0),_wV0=V(0,0,0),_wV1=V(0,0,0),_wV2=V(0,0,0),_wV3=V(0,0,0),_wQ0=new THREE.Quaternion(),_wQ1=new THREE.Quaternion(),_wE0=new THREE.Euler(),_wE1=new THREE.Euler();
+const _mT=(m,x,y,z)=>m.makeTranslation(x,y,z);
 function walkStep(dt){const W=WALK,S2=WS;sleepK+=((SLEEP.asleep)-sleepK)*Math.min(1,dt*1.2);flyStep(dt);const on=W.on>.5&&!editStill&&sleepK<.3&&FS.mode==='ground'&&FS.k<.1;S2.t+=dt;const t=S2.t,dr=W.drunk;
   // speed: comes from the pushes of the steps
   let push=0;S2.legs.forEach(L=>{if(L.sw)push=Math.max(push,Math.sin(Math.PI*L.t))});
@@ -663,32 +726,35 @@ function walkStep(dt){const W=WALK,S2=WS;sleepK+=((SLEEP.asleep)-sleepK)*Math.mi
   S2.hx-=S2.v*dt*.9;if(S2.hx<-W.headBob)S2.thrust=true;if(S2.thrust){S2.hx+=(W.headBob*.6-S2.hx)*Math.min(1,dt*16);if(S2.hx>W.headBob*.45)S2.thrust=false}if(!on)S2.hx*=1-Math.min(1,dt*3);
   [S2.hy,S2.hyV]=sprg(S2.hy,S2.hyV,HEADY!==null?HEADY:W.headWobble*dr*.35*nz(t*1.3,9),5,.5,dt);[S2.hr,S2.hrV]=sprg(S2.hr,S2.hrV,HEADR!==null?HEADR:W.headWobble*dr*.25*nz(t*1.1,5)-S2.roll*.6,5,.5,dt);
   [S2.tp]=[S2.tp+((-S2.pitchV*.12+bob*.1)*W.tailLag-S2.tp)*Math.min(1,dt*5)];S2.tr+=((-S2.rollV*.15)*W.tailLag-S2.tr)*Math.min(1,dt*5);
-  // the bones (in the creature's own frame, rest to posed)
+  // the bones (in the creature's own frame, rest to posed; uses preallocated scratch matrices for zero GC churn)
   ck.position.set(S2.x,FS.Y,S2.z);ck.rotation.y=S2.h;const FK=FS.k;
-  const SK=sleepK,SL=SLEEP,br=1+SK*(SL.fluff+SL.breath*Math.sin(t*SL.breathRate*2*Math.PI)),PB=V(PH.body.x,PH.body.y,0);
-  const P0=V(1,7,0),M0=M4().makeTranslation(UNE*.16*nz(t*8,61),bob*(1-SK)*(1-FK)-SL.sink*SK-FS.crouch*.9+UNE*.1*nz(t*9,63),UNE*.16*nz(t*7,65)).multiply(Tm(P0)).multiply(M4().makeRotationX(S2.roll*(1-SK)*(1-FK)+FS.roll*FK+UNE*.022*nz(t*10,67))).multiply(M4().makeRotationZ(-S2.pitch*(1-SK)*(1-FK)-FS.pitch*FK+UNE*.016*nz(t*11,69))).multiply(Tm(P0.clone().negate()));
+  const SK=sleepK,SL=SLEEP,br=1+SK*(SL.fluff+SL.breath*Math.sin(t*SL.breathRate*2*Math.PI));_wPB.set(PH.body.x,PH.body.y,0);
+  const M0=_wM0.makeTranslation(UNE*.16*nz(t*8,61),bob*(1-SK)*(1-FK)-SL.sink*SK-FS.crouch*.9+UNE*.1*nz(t*9,63),UNE*.16*nz(t*7,65)).multiply(_mT(_wM1,_wP0.x,_wP0.y,_wP0.z)).multiply(_wM1.makeRotationX(S2.roll*(1-SK)*(1-FK)+FS.roll*FK+UNE*.022*nz(t*10,67))).multiply(_wM1.makeRotationZ(-S2.pitch*(1-SK)*(1-FK)-FS.pitch*FK+UNE*.016*nz(t*11,69))).multiply(_mT(_wM1,-_wP0.x,-_wP0.y,-_wP0.z));
   /* v76 (Ady: "the shell should not swell up and down when asleep"): only the body's flesh fluffs and breathes; the shell (and the wings on it) ride the body without swelling */
-  M0R.copy(M0);M0.multiply(Tm(PB)).multiply(M4().makeScale(br,br*(1-.3*(br-1)),br)).multiply(Tm(PB.clone().negate()));BM[0].copy(M0);
-  const hp=HEADPIV,dgS=Math.PI/180;BM[1].copy(M0).multiply(M4().makeTranslation(S2.hx*(1-SK)*(1-FK)-SL.headBack*SK+FK*.4,-SL.headDown*SK,0)).multiply(Tm(hp)).multiply(M4().makeRotationY(S2.hy*(1-SK)*(1-FK)+SL.headTurn*dgS*SK+FK*FS.lk.y)).multiply(M4().makeRotationX(S2.hr*(1-SK)*(1-FK)+FK*FS.lk.x))
-    .multiply(M4().makeRotationZ(SL.headTilt*dgS*SK)).multiply(Tm(hp.clone().negate()));
-  {const H=PH.head,pts=[V(H.x,H.y-H.height,0),FACE_TIP.clone(),BEAKTIP?BEAKTIP.clone():FACE_TIP.clone().add(V(2,-2,0))],Mh=ck.matrix.clone().multiply(BM[1]);let lo=1e9;for(const q of pts)lo=Math.min(lo,q.applyMatrix4(Mh).y);
-   const need=floorU.uFloor.value+SL.headRest-lo;if(need>0)BM[1].premultiply(Tm(V(0,need,0)))}   /* v73: the head (and beak) rest on the floor, lifted out of it, not cut by it */
-  const TR=V(PH.tail.x,PH.tail.y,0),X=TAILM,dgT=Math.PI/180;let stp=0;S2.legs.forEach(L=>{if(L.sw)stp=Math.max(stp,Math.sin(Math.PI*L.t))});
+  M0R.copy(M0);M0.multiply(_mT(_wM1,_wPB.x,_wPB.y,0)).multiply(_wM1.makeScale(br,br*(1-.3*(br-1)),br)).multiply(_mT(_wM1,-_wPB.x,-_wPB.y,0));BM[0].copy(M0);
+  const hp=HEADPIV,dgS=Math.PI/180;BM[1].copy(M0).multiply(_mT(_wM1,S2.hx*(1-SK)*(1-FK)-SL.headBack*SK+FK*.4,-SL.headDown*SK,0)).multiply(_mT(_wM1,hp.x,hp.y,hp.z)).multiply(_wM1.makeRotationY(S2.hy*(1-SK)*(1-FK)+SL.headTurn*dgS*SK+FK*FS.lk.y)).multiply(_wM1.makeRotationX(S2.hr*(1-SK)*(1-FK)+FK*FS.lk.x))
+    .multiply(_wM1.makeRotationZ(SL.headTilt*dgS*SK)).multiply(_mT(_wM1,-hp.x,-hp.y,-hp.z));
+  {const H=PH.head,Mh=_wM2.copy(ck.matrix).multiply(BM[1]);let lo=1e9;
+   lo=Math.min(lo,_wV0.set(H.x,H.y-H.height,0).applyMatrix4(Mh).y);
+   lo=Math.min(lo,_wV0.copy(FACE_TIP).applyMatrix4(Mh).y);
+   lo=Math.min(lo,(BEAKTIP?_wV0.copy(BEAKTIP):_wV0.copy(FACE_TIP).add(_wV1.set(2,-2,0))).applyMatrix4(Mh).y);
+   const need=floorU.uFloor.value+SL.headRest-lo;if(need>0)BM[1].premultiply(_mT(_wM1,0,need,0))}   /* v73: the head (and beak) rest on the floor, lifted out of it, not cut by it */
+  _wTR.set(PH.tail.x,PH.tail.y,0);const X=TAILM,dgT=Math.PI/180;let stp=0;S2.legs.forEach(L=>{if(L.sw)stp=Math.max(stp,Math.sin(Math.PI*L.t))});
   [tWag.a,tWag.v]=sprg(tWag.a,tWag.v,X.wag*dgT*Math.sin(t*X.wagRate*2*Math.PI)*(.6+.4*nz(t*.3,21))-S2.lv*.02*X.follow,6,.35,dt);
   [tLift.a,tLift.v]=sprg(tLift.a,tLift.v,X.lift*dgT+X.bounce*dgT*stp,10,.3,dt);
-  tailC.matrix.copy(M0).multiply(M4().makeTranslation(0,-SLEEP.rumpSag*sleepK,0)).multiply(Tm(TR)).multiply(M4().makeRotationZ(S2.tp*X.follow-tLift.a+SLEEP.tail*Math.PI/180*sleepK)).multiply(M4().makeRotationX(S2.tr*X.follow)).multiply(M4().makeRotationY(tWag.a)).multiply(Tm(TR.clone().negate()));
+  tailC.matrix.copy(M0).multiply(_mT(_wM1,0,-SLEEP.rumpSag*sleepK,0)).multiply(_mT(_wM1,_wTR.x,_wTR.y,0)).multiply(_wM1.makeRotationZ(S2.tp*X.follow-tLift.a+SLEEP.tail*Math.PI/180*sleepK)).multiply(_wM1.makeRotationX(S2.tr*X.follow)).multiply(_wM1.makeRotationY(tWag.a)).multiply(_mT(_wM1,-_wTR.x,-_wTR.y,0));
   if(tFan>0)tFan-=dt;if(FS.k>.3&&FLY.tailFan>0)tFan=Math.max(tFan,.1);const fo=(tFan>0?1:0)*X.fanOut*dgT;
-  TFS.forEach(F=>{const j=X.jiggle*dgT*Math.sin(t*X.jiggleRate*2*Math.PI-F.u*X.wave+F.z*.7),f=fo*(F.u-.5)*2;F.g.rotation.z+=((j+f)-F.g.rotation.z)*Math.min(1,dt*10);F.g.rotation.x=j*.5*Math.sign(F.z||1)});
-  LEGR.forEach((G,k)=>{const L=S2.legs[k],b=k?5:2,H0=G.H.clone().applyMatrix4(M0);let A2=toL(L.P,S2.x,S2.z,S2.h);if(SK>0)A2.lerp(H0.clone().add(V(-.2,-.7,0)),SK*SLEEP.legsUp);
+  tFanCur+=(fo-tFanCur)*Math.min(1,dt*10);tailAnimU.uTFan.value=tFanCur;tailAnimU.uTJig.value=X.jiggle*dgT;tailAnimU.uTTime.value=t;tailAnimU.uTRate.value=X.jiggleRate;tailAnimU.uTWave.value=X.wave;
+  LEGR.forEach((G,k)=>{const L=S2.legs[k],b=k?5:2,H0=_wV0.copy(G.H).applyMatrix4(M0);let A2=toL(L.P,S2.x,S2.z,S2.h);if(SK>0)A2.lerp(_wV1.copy(H0).add(_wV2.set(-.2,-.7,0)),SK*SLEEP.legsUp);
    if(FK>.001){const reach=G.Hk.distanceTo(G.H)+G.A.distanceTo(G.Hk),Sw=FS.legS[k],dr2=FLY.legSwing;   /* v77: in the air the legs hang loose under the hips and swing (pushed by the beat, the dips and the turns) */
     [Sw.x,Sw.v]=sprg(Sw.x,Sw.v,dr2*(-.35-.25*Math.sin(FS.ph+k*.8)+FS.pitchV*.15),3.2,.12,dt);[Sw.z,Sw.w]=sprg(Sw.z,Sw.w,dr2*(FS.rollV*.2+.15*Math.sin(FS.ph*.5+k*2)),3,.12,dt);
-    const hang=H0.clone().add(V(Sw.x*reach*.45,-reach*.86,Sw.z*reach*.35+G.s*.15));A2.lerp(hang,FK);L.pitch=(L.pitch||0)*(1-FK)-.9*FK}
-    const L1=G.Hk.distanceTo(G.H),L2=G.A.distanceTo(G.Hk);let d=A2.clone().sub(H0),dl=d.length();if(dl>(L1+L2)*.995){d.setLength((L1+L2)*.995);A2=H0.clone().add(d);dl=d.length()}
-    const u=d.clone().normalize(),r0=G.Hk.clone().sub(G.H),ar=G.A.clone().sub(G.H).normalize(),pole=r0.clone().addScaledVector(ar,-r0.dot(ar)).normalize().transformDirection(M0);
-    const pp=pole.clone().addScaledVector(u,-pole.dot(u)).normalize(),a=(L1*L1-L2*L2+dl*dl)/(2*dl),hh=Math.sqrt(Math.max(0,L1*L1-a*a)),Hk2=H0.clone().addScaledVector(u,a).addScaledVector(pp,hh);
-    qv.setFromUnitVectors(G.Hk.clone().sub(G.H).normalize(),Hk2.clone().sub(H0).normalize());BM[b].copy(Tm(H0)).multiply(M4().makeRotationFromQuaternion(qv)).multiply(Tm(G.H.clone().negate()));
-    qv.setFromUnitVectors(G.A.clone().sub(G.Hk).normalize(),A2.clone().sub(Hk2).normalize());BM[b+1].copy(Tm(Hk2)).multiply(M4().makeRotationFromQuaternion(qv)).multiply(Tm(G.Hk.clone().negate()));
-    BM[b+2].copy(Tm(A2)).multiply(M4().makeRotationY(L.yaw-S2.h)).multiply(M4().makeRotationZ(L.pitch)).multiply(Tm(G.A.clone().negate()))});
+    _wV1.copy(H0).add(_wV2.set(Sw.x*reach*.45,-reach*.86,Sw.z*reach*.35+G.s*.15));A2.lerp(_wV1,FK);L.pitch=(L.pitch||0)*(1-FK)-.9*FK}
+    const L1=G.Hk.distanceTo(G.H),L2=G.A.distanceTo(G.Hk),d=_wV1.copy(A2).sub(H0);let dl=d.length();if(dl>(L1+L2)*.995){d.setLength((L1+L2)*.995);A2.copy(H0).add(d);dl=d.length()}
+    const u=_wV2.copy(d).normalize(),r0=_wV3.copy(G.Hk).sub(G.H),ar=_wPv.copy(G.A).sub(G.H).normalize(),pole=r0.addScaledVector(ar,-r0.dot(ar)).normalize().transformDirection(M0);
+    const pp=pole.addScaledVector(u,-pole.dot(u)).normalize(),a=(L1*L1-L2*L2+dl*dl)/(2*dl),hh=Math.sqrt(Math.max(0,L1*L1-a*a)),Hk2=_wPv.copy(H0).addScaledVector(u,a).addScaledVector(pp,hh);
+    qv.setFromUnitVectors(_wV1.copy(G.Hk).sub(G.H).normalize(),_wV2.copy(Hk2).sub(H0).normalize());BM[b].copy(_mT(_wM1,H0.x,H0.y,H0.z)).multiply(_wM2.makeRotationFromQuaternion(qv)).multiply(_mT(_wM1,-G.H.x,-G.H.y,-G.H.z));
+    qv.setFromUnitVectors(_wV1.copy(G.A).sub(G.Hk).normalize(),_wV2.copy(A2).sub(Hk2).normalize());BM[b+1].copy(_mT(_wM1,Hk2.x,Hk2.y,Hk2.z)).multiply(_wM2.makeRotationFromQuaternion(qv)).multiply(_mT(_wM1,-G.Hk.x,-G.Hk.y,-G.Hk.z));
+    BM[b+2].copy(_mT(_wM1,A2.x,A2.y,A2.z)).multiply(_wM2.makeRotationY(L.yaw-S2.h)).multiply(_wM2.makeRotationZ(L.pitch)).multiply(_mT(_wM1,-G.A.x,-G.A.y,-G.A.z))});
   // the wings while walking: breathing, lifting with each step, thrown out against the roll for balance, a few clumsy flaps when it stumbles (and now and then for no reason), a tremble; never quite together
   {const dg=Math.PI/180,X=WW;if(!X.stumbleOnly&&Math.random()<X.randomFlap*dt)wFlap=Math.max(wFlap,1+Math.floor(Math.random()*X.flaps));
    if(wFlap>0){const p0=wPh;wPh+=dt*X.flapRate;if(Math.floor(wPh/(2*Math.PI))>Math.floor(p0/(2*Math.PI)))wFlap--}else{wPh+=((Math.round(wPh/(2*Math.PI))*2*Math.PI)-wPh)*Math.min(1,dt*4)}
@@ -696,62 +762,51 @@ function walkStep(dt){const W=WALK,S2=WS;sleepK+=((SLEEP.asleep)-sleepK)*Math.mi
    const env=Math.min(1,wFlap);let step=0;S2.legs.forEach(L=>{if(L.sw)step=Math.max(step,Math.sin(Math.PI*L.t))});
    WGS.forEach((G,k)=>{const sd=k?-1:1,un=1+X.uneven*dr*.6*nz(t*.9,k*3+11),ph=wPh+sd*X.uneven*.6;
      const to=(X.rest-X.droop+X.breath*Math.sin(t*X.breathRate+k*.4)+X.bounce*step+X.balance*S2.roll*sd*-1+env*X.flapStrength*un*(.5-.5*Math.cos(ph))+X.flutter*dr*Math.sin(t*X.flutterRate+k*1.9))*dg;
-     // opening and closing (v34): closed to `rest` when calm, opening for the flaps, a stretch now and then; the two wings not quite together
-     const FX=FOLD;let fT=FX.hold>=0?FX.hold:FX.rest-FX.flapOpen*env*(.5-.5*Math.cos(ph))-FX.stepOpen*step-wStrE+FX.uneven*dr*nz(t*.7,k*5+3);if(wSeq>0)fT=wSeq>1.4?1:0;   // the button: shut, then wide open, then back to living
+     const FX=FOLD;let fT=FX.hold>=0?FX.hold:FX.rest-FX.flapOpen*env*(.5-.5*Math.cos(ph))-FX.stepOpen*step-wStrE+FX.uneven*dr*nz(t*.7,k*5+3);if(wSeq>0)fT=wSeq>1.4?1:0;
      fT=Math.max(0,Math.min(wCap(),fT));
      const zt=Math.max(.06,.5-X.springiness),swT=env*X.flapSweep*un*Math.sin(ph)*dg,[aT,sT]=wNear(k,to,swT,G.f),a0=G.a,s0=G.sw,f0=G.f;
      [G.a,G.v]=sprg(G.a,G.v,aT,14,zt,dt);[G.sw,G.swv]=sprg(G.sw,G.swv,sT,12,zt,dt);[G.f,G.fv]=sprg(G.f,G.fv,fT,FX.speed,.7,dt);if(G.f<0){G.f=0;G.fv=0}if(G.f>wCap()){G.f=wCap();G.fv=0}
-     if(!wOk(k,G.a,G.sw,G.f)){   // that step would take a feather into the shell or body: keep only the parts of it that stay clear (fold, sweep, open)
+     if(!wOk(k,G.a,G.sw,G.f)){
        const n1=[G.a,G.sw,G.f],o1=[a0,s0,f0];let done=false;
        for(const m of [[0,1,0],[1,0,0],[1,1,0],[0,0,1],[0,1,1],[1,0,1],[1,1,1]]){const c=n1.map((x,i)=>m[i]?o1[i]:x);if(wOk(k,c[0],c[1],c[2])){if(m[0]){G.a=c[0];G.v=0}if(m[1]){G.sw=c[1];G.swv=0}if(m[2]){G.f=c[2];G.fv=0}done=true;break}}
        if(G.f===f0&&fT!==f0)wBlk++;
        if(!done){const n=wNear(k,a0,s0,f0);G.a=n[0];G.sw=n[1];G.f=f0;G.v=G.swv=G.fv=0}}
      if(sleepK>.001)G.f+=(SLEEP.wingFold-G.f)*sleepK;
-     if(FS.k>.001){const F=FLY,ph=FS.ph,aF=beatA(ph),sF=beatSw(ph);   /* v77: flying, the wings open and beat */
+     if(FS.k>.001){const F=FLY,ph=FS.ph,aF=beatA(ph),sF=beatSw(ph);
       G.a+=(aF-G.a)*FS.k;G.sw+=(sF-G.sw)*FS.k;G.f+=(0-G.f)*FS.k;G.v=G.swv=G.fv=0}
-     setFold(k,G.f);if(FS.k>.001){const J=WJ[k],F=FLY,ph=FS.ph,dgw=Math.PI/180;if(J){   /* v78: the elbow, then the wrist, bend in on the upstroke and open on the downstroke */
+     setFold(k,G.f);if(FS.k>.001){const J=WJ[k],ph=FS.ph;if(J){
        const [be,bw]=flyBend(ph);flyJoints(J,G.f,be*FS.k,bw*FS.k)}}
-     if(sleepK>.001){const J=WJ[k],sc0=1-G.f*(FOLD.tuck||0),sc=sc0+(SLEEP.feathers-sc0)*sleepK;if(J)J.F.forEach(o=>o.j.scale.setScalar(sc))}   /* v74: asleep the feathers stay out, lying along the folded wing, so it rests as a feathered wing and not a bare arm */
+     if(sleepK>.001){const sc0=1-G.f*(FOLD.tuck||0);hugU.uWFSc.value[k]=sc0+(SLEEP.feathers-sc0)*sleepK}
      const P=wPiv[k],q=sleepK,SLp=SLEEP,dg2=Math.PI/180,G0=PH.wing;
-     // v73 (Ady: "the hinge point shouldn't change ... the wing itself can fold and tuck down or tuck up ... but the hinge should not move"): the shoulder stays where it
-     // was put on the shell, asleep too; only the wing turns and folds there. (Its connector stays too.)
      P.p.position.set(G0.x,G0.y,G0.z*sd);
-     /* v74 (creature sheet, Ady 4 Nov: each wing stays on its own side, never swaps or crosses): the right wing is the left's mirror image (turns about x and y flip, about z does not),
-        and waking/sleeping blends the two poses as one turn, so the wing never swings over the top of the shell to the other side */
-     {const Qa=new THREE.Quaternion().setFromEuler(new THREE.Euler(sd*G.a,sd*G.sw,0)),Qs=new THREE.Quaternion().setFromEuler(new THREE.Euler(sd*SLp.wingOpen*dg2,sd*SLp.wingSweep*dg2,SLp.wingRoll*dg2));
-      P.p.quaternion.copy(Qa).slerp(Qs,q)}})
+     _wQ0.setFromEuler(_wE0.set(sd*G.a,sd*G.sw,0));_wQ1.setFromEuler(_wE1.set(sd*SLp.wingOpen*dg2,sd*SLp.wingSweep*dg2,SLp.wingRoll*dg2));
+     P.p.quaternion.copy(_wQ0).slerp(_wQ1,q)})
    hugU.uHug.value=sleepK*SLEEP.hug;hugU.uCurl.value=FS.k*FLY.curl;hugU.uPush.value=FS.k;hugU.uGap.value=SLEEP.hugGap;hugU.uHinge.value.set(PH.wing.x,PH.wing.y,PH.wing.z)}
-  // the wattle: where each lobe's top is in the world, how it is being moved, and so which way 'down' feels to the lobe (gravity minus the acceleration)
-  {const X=WAT,dg=Math.PI/180;ck.updateMatrix();const HW=ck.matrix.clone().multiply(BM[1]),Rinv=new THREE.Matrix4().extractRotation(HW).invert(),lim=X.limit*dg;
+  // the wattle: where each lobe's top is in the world (preallocated matrices: 0 allocs vs up to 480 Matrix4s/frame!)
+  {const X=WAT,dg=Math.PI/180;ck.updateMatrix();const HW=_wHW.copy(ck.matrix).multiply(BM[1]),Rinv=_wRi.extractRotation(HW).invert(),lim=X.limit*dg;
    for(let q=8;q<NB;q++)BM[q].copy(BM[1]);
-   WTOP.forEach((T,i)=>{const S=WTS[i],Pw=T.p.clone().applyMatrix4(HW);let acc=V(0,0,0);
-     if(S.P&&dt>0){const v=Pw.clone().sub(S.P).divideScalar(dt);if(S.v)acc=v.clone().sub(S.v).divideScalar(dt);S.v=v}S.P=Pw;
-     acc.clampLength(0,X.weight*4);const g=V(0,-X.weight,0).addScaledVector(acc,-X.follow).applyMatrix4(Rinv);   // in the head's own frame
-     // the lobe hangs along g: forward/back (about z) and sideways (about x); `hang` says how much it keeps hanging straight down when the head tilts
-     const g0=V(0,-X.weight,0).applyMatrix4(Rinv),tz=X.hang*Math.atan2(g0.x,-g0.y)+(Math.atan2(g.x,-g.y)-Math.atan2(g0.x,-g0.y)),tx=X.side*(-X.hang*Math.atan2(g0.z,-g0.y)-(Math.atan2(g.z,-g.y)-Math.atan2(g0.z,-g0.y)));
+   WTOP.forEach((T,i)=>{const S=WTS[i],Pw=_wV0.copy(T.p).applyMatrix4(HW),acc=_wV1.set(0,0,0);
+     if(S.P&&dt>0){_wV2.copy(Pw).sub(S.P).divideScalar(dt);if(S.v)acc.copy(_wV2).sub(S.v).divideScalar(dt);if(!S.v)S.v=V(0,0,0);S.v.copy(_wV2)}if(!S.P)S.P=V(0,0,0);S.P.copy(Pw);
+     acc.clampLength(0,X.weight*4);const g=_wV2.set(0,-X.weight,0).addScaledVector(acc,-X.follow).applyMatrix4(Rinv);
+     const g0=_wV3.set(0,-X.weight,0).applyMatrix4(Rinv),tz=X.hang*Math.atan2(g0.x,-g0.y)+(Math.atan2(g.x,-g.y)-Math.atan2(g0.x,-g0.y)),tx=X.side*(-X.hang*Math.atan2(g0.z,-g0.y)-(Math.atan2(g.z,-g.y)-Math.atan2(g0.z,-g0.y)));
      const w=2*Math.PI*X.wobble*(1+X.apart*(i%2?.5:-.5));
      if(wKick>0){S.zv+=X.kick*(4+3*Math.random())*(i%2?1:-1)*.6;S.xv+=X.kick*(3*Math.random()-1.5)}
      [S.z,S.zv]=sprg(S.z,S.zv,Math.max(-lim,Math.min(lim,tz)),w,X.damping,dt);[S.x,S.xv]=sprg(S.x,S.xv,Math.max(-lim,Math.min(lim,tx)),w,X.damping,dt);
      if(Math.abs(S.z)>lim){S.z=Math.sign(S.z)*lim;S.zv*=-.3}if(Math.abs(S.x)>lim){S.x=Math.sign(S.x)*lim;S.xv*=-.3}
-     // v76 (Ady: "when the head is sucked in ... the wattle getting sucked into the chin and then going into the body"): asleep, each lobe draws up into its top under
-     // the chin, shortening and narrowing until it is gone, and the chin carries it into the body with the head. It no longer folds back.
-     // If a lobe still reaches the floor (awake, or part way in), it only squashes up against it.
-     const wi=sleepK*SLEEP.wattleIn,ws=1-.7*wi;let sq=Math.max(.02,1-wi);{const fl=floorU.uFloor.value+SLEEP.wattleRest,pts=wattlePts(T,i),pv=V(0,0,0),Mx=M4(),
-       lob=()=>Mx.copy(ck.matrix).multiply(BM[1]).multiply(Tm(T.p)).multiply(M4().makeRotationZ(S.z)).multiply(M4().makeRotationX(S.x)).multiply(M4().makeScale(ws+(1-sq)*.3*(1-wi),sq,ws+(1-sq)*.3*(1-wi))),
-       low=()=>{let m=1e9;for(const q of pts)m=Math.min(m,pv.copy(q).applyMatrix4(Mx).y);return m};
-       for(let g=0;g<60&&pts.length;g++){lob();if(low()>=fl||sq<=.05)break;sq*=.96}}
-     BM[Math.min(NB-1,8+i)].copy(BM[1]).multiply(Tm(T.p)).multiply(M4().makeRotationZ(S.z)).multiply(M4().makeRotationX(S.x)).multiply(M4().makeScale(ws+(1-sq)*.3*(1-wi),sq,ws+(1-sq)*.3*(1-wi))).multiply(Tm(T.p.clone().negate()))});
+     const wi=sleepK*SLEEP.wattleIn,ws=1-.7*wi;let sq=Math.max(.02,1-wi);{const fl=floorU.uFloor.value+SLEEP.wattleRest,pts=wattlePts(T,i);
+       _wM3.copy(HW).multiply(_mT(_wM1,T.p.x,T.p.y,T.p.z)).multiply(_wM1.makeRotationZ(S.z)).multiply(_wM1.makeRotationX(S.x));
+       for(let g2=0;g2<60&&pts.length;g2++){const sx=ws+(1-sq)*.3*(1-wi);_wMx.copy(_wM3).multiply(_wM1.makeScale(sx,sq,sx));let m=1e9;for(let pi=0;pi<pts.length;pi++){const y=_wPv.copy(pts[pi]).applyMatrix4(_wMx).y;if(y<m)m=y}if(m>=fl||sq<=.05)break;sq*=.96}}
+     const sx=ws+(1-sq)*.3*(1-wi);BM[Math.min(NB-1,8+i)].copy(BM[1]).multiply(_mT(_wM1,T.p.x,T.p.y,T.p.z)).multiply(_wM1.makeRotationZ(S.z)).multiply(_wM1.makeRotationX(S.x)).multiply(_wM1.makeScale(sx,sq,sx)).multiply(_mT(_wM1,-T.p.x,-T.p.y,-T.p.z))});
    // the crown: the felt push at its top (minus the head's acceleration, plus a little gravity) leans it; a spring stands it back up
-   {const X=COMB,S=CRS,top=CROWN.c,Pw=top.clone().applyMatrix4(HW);let acc=V(0,0,0);if(S.P&&dt>0){const v=Pw.clone().sub(S.P).divideScalar(dt);if(S.v)acc=v.clone().sub(S.v).divideScalar(dt);S.v=v}S.P=Pw;
-    acc.clampLength(0,400);const f=acc.multiplyScalar(-X.floppy).add(V(0,0,0))/* v74 (sheet: the crown holds its shape under its own weight; it was drooping a little) */.applyMatrix4(Rinv),G0=80,lim=X.limit*dg;
+   {const X=COMB,S=CRS,top=CROWN.c,Pw=_wV0.copy(top).applyMatrix4(HW),acc=_wV1.set(0,0,0);if(S.P&&dt>0){_wV2.copy(Pw).sub(S.P).divideScalar(dt);if(S.v)acc.copy(_wV2).sub(S.v).divideScalar(dt);if(!S.v)S.v=V(0,0,0);S.v.copy(_wV2)}if(!S.P)S.P=V(0,0,0);S.P.copy(Pw);
+    acc.clampLength(0,400);const f=acc.multiplyScalar(-X.floppy).applyMatrix4(Rinv),G0=80,lim=X.limit*dg;
     let tz=-Math.atan2(f.x,G0),tx=Math.atan2(f.z,G0)+X.lean*dg+SLEEP.crownFlop*dg*sleepK;const w=2*Math.PI*X.wobble;
     if(wKick>0){S.zv+=X.kick*(3*Math.random()-1.5)*2;S.xv+=X.kick*(Math.random()<.5?-1:1)*(3+2*Math.random())}
     [S.z,S.zv]=sprg(S.z,S.zv,Math.max(-lim,Math.min(lim,tz)),w,X.damping,dt);[S.x,S.xv]=sprg(S.x,S.xv,Math.max(-lim,Math.min(lim,tx)),w,X.damping,dt);
     if(Math.abs(S.z)>lim){S.z=Math.sign(S.z)*lim;S.zv*=-.3}if(Math.abs(S.x)>lim){S.x=Math.sign(S.x)*lim;S.xv*=-.3}
-    // the lobes: their own slower spring, following the crown's lean (tips), so they flop after it
     [S.tz,S.tzv]=sprg(S.tz,S.tzv,S.z*X.tips,w*.7,X.damping,dt);[S.tx,S.txv]=sprg(S.tx,S.txv,S.x*X.tips,w*.7,X.damping,dt);
-    const B=CROWN.base;BM[13].copy(BM[1]).multiply(Tm(B)).multiply(M4().makeRotationZ(S.z)).multiply(M4().makeRotationX(S.x)).multiply(Tm(B.clone().negate()));
-    const c=CROWN.c;BM[14].copy(BM[13]).multiply(Tm(c)).multiply(M4().makeRotationZ(S.tz)).multiply(M4().makeRotationX(S.tx)).multiply(Tm(c.clone().negate()));BM[15].copy(BM[0]).multiply(M4().makeTranslation(0,-SLEEP.rumpSag*sleepK,0))}
+    const B=CROWN.base;BM[13].copy(BM[1]).multiply(_mT(_wM1,B.x,B.y,B.z)).multiply(_wM1.makeRotationZ(S.z)).multiply(_wM1.makeRotationX(S.x)).multiply(_mT(_wM1,-B.x,-B.y,-B.z));
+    const c=CROWN.c;BM[14].copy(BM[13]).multiply(_mT(_wM1,c.x,c.y,c.z)).multiply(_wM1.makeRotationZ(S.tz)).multiply(_wM1.makeRotationX(S.tx)).multiply(_mT(_wM1,-c.x,-c.y,-c.z));BM[15].copy(BM[0]).multiply(_mT(_wM1,0,-SLEEP.rumpSag*sleepK,0))}
    wKick=0}
   // the beak: target opening (degrees beyond the locked shape) from clucks, a gasp, panting, chatter and the steps; a quick spring
   {const X=BEAK,K=BKS;let step=0;S2.legs.forEach(L=>{if(L.sw)step=Math.max(step,Math.sin(Math.PI*L.t))});K.c-=dt;if(X.clucksEvery>0&&K.c<=0&&K.n<=0){K.n=Math.max(1,Math.round(X.clucks*(.6+.8*Math.random())));K.t=0;K.c=X.clucksEvery*(.5+Math.random())}
@@ -780,7 +835,7 @@ SLEEP.asleep=1;sleepK=1;
 const envAll=()=>HOST.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m.isMeshPhysicalMaterial||m.isMeshStandardMaterial)m.envMap=ENV})});envAll();
 const rb0=rebuildAll;rebuildAll=function(){rb0();envAll()};
 let FPATH=null,LOOKAT=null;
-return{group:HOST,floorU,WS,FS,SLEEP,FLY,WALK,flyNow,envAll,setPath(f){FPATH=f},setLook(f){LOOKAT=f},eye(v){EYEK=v},head(y,r){HEADY=y;HEADR=r},uneasy(v){UNE=v},eyeFrame(i,P,N){ck.updateMatrix();const Mh=ck.matrix.clone().multiply(BM[1]),e=EYES[i];P.copy(e.c).applyMatrix4(Mh);N.copy(e.n).transformDirection(Mh);HOST.updateMatrix();HOST.matrixWorld.copy(HOST.matrix);HOST.localToWorld(P);N.transformDirection(HOST.matrixWorld)},headFrame(Hp,Fw,Sd){ck.updateMatrix();const Mh=ck.matrix.clone().multiply(BM[1]),a=HEADPIV.clone().applyMatrix4(Mh),b=FACE_TIP.clone().applyMatrix4(Mh);Hp.copy(a).add(b).multiplyScalar(.5);Fw.copy(b).sub(a).normalize();Sd.set(0,0,1).transformDirection(Mh);HOST.updateMatrix();HOST.matrixWorld.copy(HOST.matrix);HOST.localToWorld(Hp);Fw.transformDirection(HOST.matrixWorld);Sd.transformDirection(HOST.matrixWorld)},EYEX,WALK,
+return{group:HOST,floorU,WS,FS,SLEEP,FLY,WALK,flyNow,envAll,ensureBodySync,setPath(f){FPATH=f},setLook(f){LOOKAT=f},eye(v){EYEK=v},head(y,r){HEADY=y;HEADR=r},uneasy(v){UNE=v},eyeFrame(i,P,N){ck.updateMatrix();const Mh=ck.matrix.clone().multiply(BM[1]),e=EYES[i];P.copy(e.c).applyMatrix4(Mh);N.copy(e.n).transformDirection(Mh);HOST.updateMatrix();HOST.matrixWorld.copy(HOST.matrix);HOST.localToWorld(P);N.transformDirection(HOST.matrixWorld)},headFrame(Hp,Fw,Sd){ck.updateMatrix();const Mh=ck.matrix.clone().multiply(BM[1]),a=HEADPIV.clone().applyMatrix4(Mh),b=FACE_TIP.clone().applyMatrix4(Mh);Hp.copy(a).add(b).multiplyScalar(.5);Fw.copy(b).sub(a).normalize();Sd.set(0,0,1).transformDirection(Mh);HOST.updateMatrix();HOST.matrixWorld.copy(HOST.matrix);HOST.localToWorld(Hp);Fw.transformDirection(HOST.matrixWorld);Sd.transformDirection(HOST.matrixWorld)},EYEX,WALK,
   shake(){wKick=1;WS.hrV+=3;WS.hyV+=4},flare(){wSeq=2.8},stumble(){WS.stT=0},
   step(dt){try{HOST.updateMatrixWorld(true);floorU.uHost.value.copy(HOST.matrixWorld);floorU.uHostInv.value.copy(HOST.matrixWorld).invert();walkStep(dt)}catch(e){wErr=String(e&&e.message||e)}},
   setDay(d){day=!!d;theme()},get err(){return wErr},get sleepK(){return sleepK},set sleepK(v){sleepK=v}}

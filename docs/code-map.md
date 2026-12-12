@@ -12,8 +12,11 @@ The page loads ten classic scripts in order. They share one global scope, exactl
 | `06-boat-and-parts.js` | the boat: the hull zones, loading `assets/boat.glb`, per-part colour, sparkles (`SPECKS`) |
 | `07-customiser.js` | the customiser screen and its camera |
 | `08-theme-input-and-oars.js` | day and night, keyboard and touch input, handling (`TUNE`), the oars (`rowStep`) |
-| `09-school-of-ships.js` | the school: seven rainbow glass ships (`spawnFleet`, `fleetMat`, `updateFleet`) |
-| `10-wake-and-main-loop.js` | the wake rings, the lat/long readout, the main loop `frame()` |
+| `09-school-of-ships.js` | the school: seven rainbow glass ships (`spawnFleet`, `fleetMat`, `updateFleet`, pooled with runtime LOD1 hull) |
+| `10-wake-and-main-loop.js` | the wake rings, the lat/long readout, the main loop `frame()`, opt-in `?perf=1` readout |
+| `src/workers/island-worker.js` | off-thread builder for indexed 4×4 island chunks, cave mouth, roof and floor |
+| `src/workers/boat-worker.js` | off-thread hull zone split, numeric-hash crease normals, mast/box/oar splits, and ~5.6k-tri LOD1 hull |
+| `src/workers/chimera-worker.js` | off-thread chimera SDF voxelization, Surface Nets, vertex colour and skin-weight painter |
 
 `03-chimera-model.js` is the largest file (about 110 KB) and has very long lines: it came from a separate lab page. Edit it with care and keep changes small, so two people working at once do not collide.
 

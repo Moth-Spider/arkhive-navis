@@ -1,13 +1,23 @@
 const CHIP={x:0,z:0,s:.1,yaw:Math.PI/2,dz:45};   // dz: how far behind the water's end (zW) it sleeps, on the mound; s: scale (the boat is about 20 long); yaw: +PI/2 faces the tunnel
-const chiHost=new THREE.Group();S.add(chiHost);chiHost.scale.setScalar(CHIP.s);
-const CHI=makeChimera(R,chiHost);
+const chiHost=new THREE.Group();chiHost.visible=false;S.add(chiHost);chiHost.scale.setScalar(CHIP.s);
+let CHI=null,chiMound=null;
+function ensureChimera(syncBody){
+  if(!CHI){CHI=makeChimera(R,chiHost,!!syncBody);if(typeof LIGHT!=='undefined'&&LIGHT)try{CHI.setDay(true)}catch(e){}}
+  else if(syncBody&&CHI.ensureBodySync){CHI.ensureBodySync()}
+  return CHI}
 const chiQ=new THREE.Quaternion(),chiQy=new THREE.Quaternion(),chiN=new THREE.Vector3(),chiUp=new THREE.Vector3(0,1,0);let chiY=null;
 function chiStep(dt){
-  const lx=CHIP.x,lz=zW+CHIP.dz,e=.9,h0=floorH(lx,lz),hx=floorH(lx+e,lz)-floorH(lx-e,lz),hz=floorH(lx,lz+e)-floorH(lx,lz-e);
-  const y=(h0+floorH(lx+e,lz)+floorH(lx-e,lz)+floorH(lx,lz+e)+floorH(lx,lz-e))/5;
-  chiN.set(-hx/(2*e),1,-hz/(2*e)).normalize();chiQ.setFromUnitVectors(chiUp,chiN);chiQy.setFromAxisAngle(chiUp,CHIP.yaw);
-  chiHost.position.set(ISL.x+lx,y,ISL.z+lz);chiHost.quaternion.copy(chiQ).multiply(chiQy);chiHost.scale.setScalar(CHIP.s);
-  chiLogic(dt);CHI.step(dt)}
+  const lx=CHIP.x,lz=zW+CHIP.dz;
+  if(!chiMound||chiMound.lx!==lx||chiMound.lz!==lz||chiMound.yaw!==CHIP.yaw||chiMound.ix!==ISL.x||chiMound.iz!==ISL.z){
+    const e=.9,h0=floorH(lx,lz),hpX=floorH(lx+e,lz),hmX=floorH(lx-e,lz),hpZ=floorH(lx,lz+e),hmZ=floorH(lx,lz-e);
+    const y=(h0+hpX+hmX+hpZ+hmZ)/5;
+    chiN.set(-(hpX-hmX)/(2*e),1,-(hpZ-hmZ)/(2*e)).normalize();chiQ.setFromUnitVectors(chiUp,chiN);chiQy.setFromAxisAngle(chiUp,CHIP.yaw);
+    chiHost.position.set(ISL.x+lx,y,ISL.z+lz);chiHost.quaternion.copy(chiQ).multiply(chiQy);chiHost.scale.setScalar(CHIP.s);
+    chiMound={lx,lz,yaw:CHIP.yaw,ix:ISL.x,iz:ISL.z}}
+  const p=chiHost.position;CHIS.dist=Math.hypot(state.x-p.x,state.z-p.z);
+  if(!CHI){chiHost.visible=false;if(CHIS.dist<1400)ensureChimera(false);return}
+  if(CHIS.dist>650&&!CUT.on&&CHIS.mode==='sleep'){chiHost.visible=false;return}
+  chiHost.visible=true;chiLogic(dt);CHI.step(dt)}
 // the story: it sleeps until the boat comes within CHIP.wake, wakes angry (head shakes, wings flare), then stumbles about agitated while she is near;
 // if she goes further than CHIP.calm for CHIP.settle seconds it falls asleep again
 Object.assign(CHIP,{wake:100,calm:260,settle:6});
@@ -128,7 +138,7 @@ function chiLookCam(nx,ny,nz,dt,camT){const k=CUT.k;chiBars(k);if(k<.002){if(cam
   const wc=CUT.on&&!CUT.camOff?1:k;
   cam.position.copy(chiPn).lerp(CUT.Pf,wc);chiAim.set(nx+(chiAim.x-nx)*wc,ny+(chiAim.y-ny)*wc,nz+(chiAim.z-nz)*wc);cam.lookAt(chiAim)}
 // jump straight to a scene: the boat is put 95 from the chimera, the story is run on (no drawing) up to that scene, then it plays on from there
-function chiSeek(kind,v){state.x=0;state.z=chiHost.position.z-95;state.h=Math.PI/2;state.camH=Math.PI/2;state.v=0;state.yv=0;
+function chiSeek(kind,v){if(!chiMound)chiStep(0);ensureChimera(true);chiHost.visible=true;state.x=0;state.z=chiHost.position.z-95;state.h=Math.PI/2;state.camH=Math.PI/2;state.v=0;state.yv=0;
   CHI.setPath(null);CHI.setLook(null);CHIS.mode='sleep';CHI.SLEEP.asleep=CHI.sleepK=1;CHI.eye(-1);CHI.EYEX.mood=5;CHI.WALK.on=1;CHI.head(null,null);CHI.uneasy(0);CHI.FS.mode='ground';CHI.FS.k=0;CHI.FS.y=0;CHI.FS.Y=0;CUT.kr=0;
   chiCutStart();let g=0;const ok=()=>kind==='t'?CUT.t>=v:(CUT.flown&&CUT.p>=v);
   while(!ok()&&g<30000&&CHIS.mode==='cut'){chiStep(1/30);g++}CUT.have=false;CUT.kr=1;CUT.k=1;
