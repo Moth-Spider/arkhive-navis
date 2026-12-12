@@ -1,7 +1,9 @@
 // Session islands (draft, round 1, front end only). One island for each session of the media club, gathered in an archipelago that sits apart from Yanartas.
-// The boat starts at the archipelago, at the mouth of the first session's river; Yanartas is about three minutes' sail to the south (Yanartas itself is not moved).
-// The islands spiral out from the first session in date order.
-// Each island is crossed by a river from its south mouth to its north mouth; every item brought to that session stands on the banks as a black slab, so by the far side the boat has passed them all.
+// The boat starts at the archipelago, at the mouth of the first session's passage; Yanartas is about three minutes' sail to the south (Yanartas itself is not moved).
+// The islands spiral out from the first session in date order. They are made of the same glass as Yanartas (its material, islM, is shared, not copied).
+// Each island has one glowing black box. A passage of water leads from the south shore to it; when the boat comes close the lid opens and the session's items rise out of it.
+// How the passage meets the box is the island's "encounter". Three simple ones for now, all just the lie of the land: an open pool, a rocky pool, a gorge.
+// Later each new session gets its own encounter, proposed and approved by the Mothers; until then an island falls back to one of these three.
 // The sessions come from data/sessions.js (read from the club's sheet). The look and the layout are a first draft to push against.
 // Dev panel: key I. Names kept inside this file except SESS (the settings and data) and sessHit (called from the main loop).
 const SESS={
@@ -10,90 +12,156 @@ const SESS={
   gap:500,        // open sea between neighbouring islands
   r0:220,         // radius of an island with no items
   rPer:28,        // extra radius for each item
-  plateau:9,      // height of the land above the sea
+  plateau:14,     // height of the land above the sea
   cliff:60,       // width of the slope from shore to plateau
-  riverW:48,      // river width
-  meander:.18,    // how much the river bends, as a share of the radius
-  slab:3,         // slab size: thickness 1, width 4, height 9 times this (the 1:4:9 monolith)
-  setback:14,     // slab distance from the river bank
-  land:'#3a3d3a', slabCol:'#050505',
-  data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
+  riverW:48,      // passage width
+  meander:.16,    // how much the passage bends, as a share of the radius
+  pool:70,        // radius of the pool the box stands in or beside
+  gorgeH:55,      // how high the gorge walls rise above the land
+  box:1,          // size of the box (1 = 12 x 7 x 7 units)
+  openAt:90,      // the lid opens when the boat is this close to the box
+  itemScale:6,    // items are at their real size times this (at real size a book is too small to read from the boat)
+  glow:'#ffe7b3',
+  encounters:['pool','rocks','gorge'],
+  data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,enc:s.enc||null,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
 };
 (function(){
   const G=new THREE.Group();G.name='session-islands';S.add(G);
-  const landMat=new THREE.MeshStandardMaterial({color:SESS.land,roughness:.95,metalness:0,flatShading:true});
-  const slabMat=new THREE.MeshStandardMaterial({color:SESS.slabCol,roughness:.35,metalness:.1});
-  let isl=[];   // built islands: {cx,cz,R,s,seed}
+  const boxMat=new THREE.MeshStandardMaterial({color:0x020202,roughness:.3,metalness:.2});
+  const glowMat=new THREE.LineBasicMaterial({color:SESS.glow,transparent:true,opacity:.9});
+  const itemMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.6,metalness:0});
+  const bottleMat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transmission:1,thickness:2,ior:1.4});
+  // a soft halo: one radial-gradient sprite texture shared by every box
+  const haloTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.35,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+  const haloMat=new THREE.SpriteMaterial({map:haloTex,color:SESS.glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const lamp=new THREE.PointLight(SESS.glow,0,260,1.6);S.add(lamp);   // one light, moved to whichever box is nearest
+  let isl=[];
   const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
-  // the river's centre line in island space: u runs south (+R) to north (-R), x is east
+  // the passage's centre line in island space: u runs south (+R) to north (-R), x is east
   const riv=(I,u)=>SESS.meander*I.R*Math.sin(Math.PI*(u/I.R)+I.seed)*Math.cos(Math.PI*.5*u/I.R);
-  // land height at a point in island space (x east, u along the river)
+  // where the passage ends and the box stands, per encounter
+  function plan(I){
+    const e=I.enc,pu=e==='gorge'?-.3*I.R:-.05*I.R,px=riv(I,pu),P=Math.min(SESS.pool,I.R*.4);
+    I.pu=pu;I.px=px;I.P=P;I.rocks=[];I.islet=0;
+    if(e==='pool'){I.bx=px;I.bu=pu;I.islet=16}                        // the box stands on a low islet in the middle of an open pool
+    else if(e==='rocks'){I.bx=px;I.bu=pu-P*.78;                       // a ring of glass rocks round the pool, open to the south; the box sits on the far rock
+      const r=n=>{const t=Math.sin(I.seed*91.7+n*12.9898)*43758.5453;return t-Math.floor(t)};
+      for(let k=0;k<11;k++){const a=-Math.PI*.5+(k/10-.5)*Math.PI*1.55,rr=P*(.95+.15*r(k));I.rocks.push({x:px+Math.cos(a)*rr,u:pu+Math.sin(a)*rr,r:9+9*r(k+20),h:8+14*r(k+40)})}
+      I.rocks.push({x:I.bx,u:I.bu,r:14,h:6})}
+    else {I.bx=px;I.bu=pu-P*.62}                                         // gorge: high walls either side of the passage, the box on a ledge at the end of the pool
+  }
+  // land height at a point in island space (x east, u along the passage)
   function hAt(I,x,u){
     const d=Math.hypot(x,u),a=Math.atan2(u,x),rr=I.R*(1+.07*Math.sin(3*a+I.seed*5)+.04*Math.sin(7*a+I.seed*11));
     let h=-14+(SESS.plateau+14)*ss(rr,rr-SESS.cliff,d);
-    h+=d<rr?1.5*Math.sin(x*.02+I.seed)*Math.sin(u*.017-I.seed):0;
-    const c=ss(SESS.riverW*.5,SESS.riverW*.5-14,Math.abs(x-riv(I,u)));   // carve the river, open at both mouths
-    return h*(1-c)+(-8)*c;
+    h+=d<rr?2*Math.sin(x*.02+I.seed)*Math.sin(u*.017-I.seed):0;
+    const off=Math.abs(x-riv(I,u)),w=SESS.riverW*.5;
+    if(I.enc==='gorge'&&u>I.pu-I.P*1.4)h+=SESS.gorgeH*ss(w,w+50,off)*(1-ss(w+90,w+200,off))*ss(rr-SESS.cliff*.5,rr-SESS.cliff*1.5,d);   // the walls
+    let c=u>I.pu?ss(w,w-14,off):0;                                      // the passage, from the south shore to the pool
+    c=Math.max(c,ss(I.P,I.P-18,Math.hypot(x-I.px,u-I.pu)));             // the pool
+    h=h*(1-c)+(-8)*c;
+    const db=Math.hypot(x-I.bx,u-I.bu);
+    if(I.islet)h=Math.max(h,9.5*ss(I.islet+6,I.islet-4,db)-8);
+    for(const k of I.rocks)h=Math.max(h,(k.h+6)*ss(k.r,k.r*.4,Math.hypot(x-k.x,u-k.u))-6);
+    if(I.enc==='gorge')h=Math.max(h,11*ss(16,8,db)-8);                 // the ledge
+    return h;
+  }
+  // the physical forms, in metres (one metre = 4 units, then times itemScale). Media words from the sheet are matched loosely.
+  const FORMS=[
+    [/cd|album|soundtrack|song/,'disc',[.142,.125,.01]],
+    [/vinyl/,'disc',[.31,.31,.004]],
+    [/film|documentary|tv|anime|cartoon|video/,'case',[.135,.19,.014]],
+    [/poem|telephone|radio|podcast|speech|watched/,'bottle',[.05,.26,.05]],   // spoken or passing things: an empty bottle, as the brief says
+    [/painting|artwork|tarot/,'panel',[.3,.4,.02]],
+    [/object|fossil|found|toy|sculpture|game/,'object',[.09,.09,.09]],
+    [/./,'paper',[.13,.2,.03]]];                                          // books, scripts, essays, manga, magazines, pdfs, reviews
+  const formOf=m=>{const s=String(m||'').toLowerCase();return FORMS.find(f=>f[0].test(s))};
+  function itemMesh(it){const f=formOf(it.media),[w,h,d]=f[2].map(v=>v*4*SESS.itemScale);
+    if(f[1]==='bottle')return new THREE.Mesh(new THREE.CylinderGeometry(w*.5,w*.5,h,16),bottleMat);
+    return new THREE.Mesh(f[1]==='object'?new THREE.DodecahedronGeometry(w*.6,0):new THREE.BoxGeometry(w,h,d),itemMat)}
+  function makeBox(I){
+    const k=SESS.box,W=12*k,H=7*k,D=7*k,grp=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(W,H*.7,D),boxMat);body.position.y=H*.35;grp.add(body);
+    body.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry),glowMat));
+    const hinge=new THREE.Group();hinge.position.set(0,H*.7,-D/2);grp.add(hinge);   // the lid turns on its back edge
+    const lid=new THREE.Mesh(new THREE.BoxGeometry(W,H*.3,D),boxMat);lid.position.set(0,H*.15,D/2);hinge.add(lid);
+    lid.add(new THREE.LineSegments(new THREE.EdgesGeometry(lid.geometry),glowMat));
+    const halo=new THREE.Sprite(haloMat);halo.scale.set(W*4,W*4,1);halo.position.y=H*.5;grp.add(halo);
+    const items=new THREE.Group();grp.add(items);
+    I.s.items.forEach(it=>{const m=itemMesh(it);m.userData.it=it;m.visible=false;items.add(m)});
+    grp.position.set(I.cx+I.bx,Math.max(0,hAt(I,I.bx,I.bu)),I.cz+I.bu);
+    grp.rotation.y=Math.atan2(I.px-I.bx,I.pu-I.bu);   // the front (+z) faces the pool
+    I.box={grp,hinge,items,open:0,H};
   }
   function build(){
-    G.children.slice().forEach(o=>{G.remove(o);o.geometry&&o.geometry.dispose()});isl=[];
-    const R1=SESS.r0+SESS.rPer*SESS.data[0].items.length,ox=ISL.x,oz=0;   // laid out round the first island, then moved into place below
-    let th=0;
+    G.children.slice().forEach(o=>{G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())});isl=[];
+    const R1=SESS.r0+SESS.rPer*SESS.data[0].items.length;let th=0;
     SESS.data.forEach((s,i)=>{
       const R=SESS.r0+SESS.rPer*s.items.length,seed=(i*1.37)%6.28;
       // walk out along a spiral: keep each island clear of every one already placed
-      let cx=ox,cz=oz;if(i){for(let k=0;k<4000;k++){th+=.03;const rr=(R1+R+SESS.gap)*.55*th/Math.PI+ (R1+R+SESS.gap)*.6;cx=ox+rr*Math.sin(th);cz=oz-rr*Math.cos(th);if(isl.every(J=>Math.hypot(J.cx-cx,J.cz-cz)>J.R*1.1+R*1.1+SESS.gap))break}}
-      isl.push({cx,cz,R,s,seed,slabs:[]});
+      let cx=0,cz=0;if(i){for(let k=0;k<4000;k++){th+=.03;const g=R1+R+SESS.gap,rr=g*.55*th/Math.PI+g*.6;cx=rr*Math.sin(th);cz=-rr*Math.cos(th);if(isl.every(J=>Math.hypot(J.cx-cx,J.cz-cz)>J.R*1.1+R*1.1+SESS.gap))break}}
+      isl.push({cx,cz,R,s,seed,enc:s.enc||SESS.encounters[i%SESS.encounters.length]});
     });
-    // move the whole archipelago north so its nearest shore is toYan seconds at top speed (MAXV) from Yanartas' shore
-    const dz=(ISL.z-ISL.R-SESS.toYan*MAXV)-Math.max(...isl.map(J=>J.cz+J.R*1.1));isl.forEach(J=>J.cz+=dz);
-    isl.forEach(I=>{const s=I.s;
-      // terrain
-      const W=I.R*2.5,seg=Math.min(140,Math.round(W/16)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
+    // move the whole archipelago so its nearest shore is toYan seconds at top speed (MAXV) north of Yanartas' shore
+    const dz=(ISL.z-ISL.R-SESS.toYan*MAXV)-Math.max(...isl.map(J=>J.cz+J.R*1.1));isl.forEach(J=>{J.cz+=dz;J.cx+=ISL.x});
+    isl.forEach(I=>{
+      plan(I);
+      const W=I.R*2.5,seg=Math.min(180,Math.round(W/12)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
       const p=g.attributes.position,keep=new Uint8Array(p.count);
-      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-3||(Math.hypot(x,u)<I.R*.95&&Math.abs(x-riv(I,u))<SESS.riverW)?1:0}
+      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-3||Math.hypot(x,u)<I.R*.95?1:0}
       const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop the sea floor round the island: the sea is see-through
-      g.computeVertexNormals();const m=new THREE.Mesh(g,landMat);m.position.set(I.cx,0,I.cz);G.add(m);
-      // slabs: alternate banks, evenly along the river inside the shore, each turned to face the water
-      const n=s.items.length,u0=I.R*.72,sz=SESS.slab,sg=new THREE.BoxGeometry(sz*4,sz*9,sz);
-      s.items.forEach((it,j)=>{
-        const u=u0-(2*u0)*(j+.5)/n,side=j%2?1:-1,x=riv(I,u)+side*(SESS.riverW*.5+SESS.setback),
-              du=-(riv(I,u-1)-riv(I,u+1))/2,ang=Math.atan2(du,1);
-        const b=new THREE.Mesh(sg,slabMat);b.position.set(I.cx+x,Math.max(0,hAt(I,x,u))+sz*4.5-.5,I.cz+u);b.rotation.y=ang;
-        b.userData={session:s.n,item:j};I.slabs.push(b);G.add(b)});
+      g.computeVertexNormals();const m=new THREE.Mesh(g,islM);m.position.set(I.cx,0,I.cz);G.add(m);
+      makeBox(I);G.add(I.box.grp);
     });
   }
   build();
-  // start at the archipelago: just outside the mouth of the first session's river, facing in (north)
+  // start at the archipelago: just outside the mouth of the first session's passage, facing in (north)
   {const I=isl[0];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=state.camH=-Math.PI/2}
-  // the main loop calls this after each move: land is solid, the river and the open sea are not
-  let near=null;
+  // the main loop calls this after each move: land is solid, the passage and the open sea are not. It also opens and closes the boxes
+  let near=null,lastT=0;
   window.sessHit=function(s,px,pz,h0){
+    const dt=Math.min(.1,Math.max(0,s.t-lastT));lastT=s.t;
     near=null;for(const I of isl){const dx=s.x-I.cx,dz=s.z-I.cz;if(dx*dx+dz*dz<(I.R*1.3)**2){near=I;break}}
-    let it=null;if(near){let bd=(SESS.riverW+SESS.setback*2)**2;near.slabs.forEach(b=>{const d=(b.position.x-s.x)**2+(b.position.z-s.z)**2;if(d<bd){bd=d;it=near.s.items[b.userData.item]}})}
-    hud(it);if(!near)return;
-    const land=(x,z)=>hAt(near,x-near.cx,z-near.cz)>-1.5;
-    if(land(s.x,s.z)){s.x=px;s.z=pz;s.h=h0;s.v=0;s.vb=0;s.yv=0}
+    let bd=1e9;
+    isl.forEach(I=>{const b=I.box,d=Math.hypot(s.x-b.grp.position.x,s.z-b.grp.position.z),want=d<SESS.openAt?1:0;
+      if(I===near)bd=d;
+      if(b.open===0&&!want)return;
+      b.open+=(want-b.open)*Math.min(1,dt*1.6);if(Math.abs(b.open-want)<.002)b.open=want;
+      b.hinge.rotation.x=-1.9*b.open;
+      // the items rise out of the box into a slow ring above it, each turning on itself
+      const n=b.items.children.length,ring=Math.max(10,n*3.2),e=ss(.15,1,b.open);
+      b.items.children.forEach((m,j)=>{m.visible=b.open>.05;const a=j/n*Math.PI*2+s.t*.12;
+        m.position.set(Math.cos(a)*ring*e,b.H*.5+(14+Math.sin(s.t*.9+j)*1.2)*e,Math.sin(a)*ring*e);m.rotation.y=s.t*.5+j;m.scale.setScalar(.2+.8*e)})});
+    if(near){lamp.position.copy(near.box.grp.position);lamp.position.y+=near.box.H;lamp.intensity=1.2+.6*near.box.open}else lamp.intensity=0;
+    hud(!!near&&bd<SESS.openAt*1.2);if(!near)return;
+    if(hAt(near,s.x-near.cx,s.z-near.cz)>-1.5){s.x=px;s.z=pz;s.h=h0;s.v=0;s.vb=0;s.yv=0}
   };
-  // a quiet line at the top while inside an island's waters
-  const tag=document.createElement('div');tag.className='hud';tag.style.cssText='top:calc(60px + env(safe-area-inset-top,0px));text-align:center;color:var(--mute);font-family:var(--font)';document.body.appendChild(tag);
-  let last=null;function hud(it){const key=near?near.s.n+'/'+(it?it.title:''):'';if(key===last)return;last=key;
-    if(!near){tag.textContent='';return}const s=near.s;
-    tag.innerHTML='';const l1=document.createElement('div');l1.textContent='island of '+s.date+(s.theme?' · '+s.theme:'')+' · '+s.loc+' · '+s.items.length+(s.items.length===1?' item':' items');tag.appendChild(l1);
-    if(it){const l2=document.createElement('div');l2.style.cssText='color:var(--ink);margin-top:6px;text-transform:none;letter-spacing:.03em;font-size:13px';l2.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();tag.appendChild(l2)}}
-  // dev panel (key I): the layout dials, a jump to any island, copy values
-  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['riverW',24,160,2],['meander',0,.4,.01],['slab',.5,10,.1],['setback',0,80,1]];
+  // a quiet line at the top while inside an island's waters; when the box is open, the list of what is in it
+  const tag=document.createElement('div');tag.className='hud';tag.setAttribute('aria-live','polite');tag.style.cssText='top:calc(60px + env(safe-area-inset-top,0px));text-align:center;color:var(--mute);font-family:var(--font)';document.body.appendChild(tag);
+  let last=null;function hud(open){const key=near?near.s.n+'/'+open:'';if(key===last)return;last=key;
+    tag.innerHTML='';if(!near)return;const s=near.s;
+    const l1=document.createElement('div');l1.textContent='island of '+s.date+(s.theme?' · '+s.theme:'')+' · '+s.loc+' · '+s.items.length+(s.items.length===1?' item':' items');tag.appendChild(l1);
+    if(open){const ul=document.createElement('ul');ul.style.cssText='list-style:none;margin:10px 0 0;padding:0;color:var(--ink);text-transform:none;letter-spacing:.03em;font-size:12px;line-height:1.7';
+      if(!s.items.length){const li=document.createElement('li');li.textContent=s.theme==='Ephemera'?'everything offered at this session was spoken aloud; nothing was brought to keep':'the box is empty';ul.appendChild(li)}
+      s.items.forEach(it=>{const li=document.createElement('li');li.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();ul.appendChild(li)});tag.appendChild(ul)}}
+  // dev panel (key I): the dials, which encounter an island has, a jump to any island, copy values
+  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['riverW',24,160,2],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5]];
+  const sel=(attr,opts)=>'<select '+attr+' style="font:inherit;background:transparent;color:var(--ink)">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
-    pan.innerHTML='<h2>session islands · draft</h2>'+dials.map(([k,a,b,st])=>'<label class=trow><span>'+k+'</span><output>'+SESS[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+SESS[k]+' data-k='+k+'></label>').join('')+
-      '<div class=prow><span>land</span><input type=color data-c=land value='+SESS.land+'><span></span></div><div class=prow><span>slabs</span><input type=color data-c=slabCol value='+SESS.slabCol+'><span></span></div>'+
-      '<div class=prow><span>go to session</span><select data-go style="font:inherit;background:transparent;color:var(--ink)">'+SESS.data.map(s=>'<option>'+s.n+'</option>').join('')+'</select><button data-goB>go</button></div>'+
+    pan.innerHTML='<h2>session islands · draft</h2>'+
+      '<div class=prow><span>go to session</span>'+sel('data-go',SESS.data.map(s=>s.n))+'<button data-goB>go</button></div>'+
+      '<div class=prow><span>its encounter</span>'+sel('data-enc',SESS.encounters)+'<span></span></div>'+
+      dials.map(([k,a,b,st])=>'<label class=trow><span>'+k+'</span><output>'+SESS[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+SESS[k]+' data-k='+k+'></label>').join('')+
+      '<div class=prow><span>glow</span><input type=color data-c=glow value='+SESS.glow+'><span></span></div>'+
       '<div class=pfoot><button data-copy>copy values</button></div>';
-    document.body.appendChild(pan);let tm=0;
-    pan.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){SESS[k]=+e.target.value;e.target.previousElementSibling.textContent=SESS[k];clearTimeout(tm);tm=setTimeout(build,120)}
-      const c=e.target.dataset.c;if(c){SESS[c]=e.target.value;(c==='land'?landMat:slabMat).color.set(e.target.value)}});
+    document.body.appendChild(pan);let tm=0;const goSel=pan.querySelector('[data-go]'),encSel=pan.querySelector('[data-enc]');
+    const syncEnc=()=>{encSel.value=isl[goSel.selectedIndex].enc};syncEnc();goSel.addEventListener('change',syncEnc);
+    pan.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){SESS[k]=+e.target.value;e.target.previousElementSibling.textContent=SESS[k];clearTimeout(tm);tm=setTimeout(build,150)}
+      if(e.target.dataset.c){SESS.glow=e.target.value;glowMat.color.set(SESS.glow);haloMat.color.set(SESS.glow);lamp.color.set(SESS.glow)}});
+    encSel.addEventListener('change',()=>{SESS.data[goSel.selectedIndex].enc=encSel.value;build()});
     pan.addEventListener('click',e=>{
-      if(e.target.dataset.gob!==undefined){const I=isl[pan.querySelector('[data-go]').selectedIndex];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=-Math.PI/2;state.camH=state.h;state.v=0}
-      if(e.target.dataset.copy!==undefined){const o={};dials.forEach(([k])=>o[k]=SESS[k]);o.land=SESS.land;o.slabCol=SESS.slabCol;const t=JSON.stringify(o);navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});e.target.textContent='copied';setTimeout(()=>e.target.textContent='copy values',1200);console.log('SESS',t)}});
+      if(e.target.dataset.gob!==undefined){const I=isl[goSel.selectedIndex];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=-Math.PI/2;state.camH=state.h;state.v=0}
+      if(e.target.dataset.copy!==undefined){const o={};dials.forEach(([k])=>o[k]=SESS[k]);o.glow=SESS.glow;o.enc=SESS.data.filter(s=>s.enc).map(s=>[s.n,s.enc]);const t=JSON.stringify(o);navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});e.target.textContent='copied';setTimeout(()=>e.target.textContent='copy values',1200);console.log('SESS',t)}});
   }
   addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')){if(!pan)mk();else pan.style.display=pan.style.display==='none'?'block':'none'}});
 })();
