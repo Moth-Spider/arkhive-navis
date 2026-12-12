@@ -21,7 +21,7 @@ The page loads its classic scripts in order. They share one global scope, exactl
 `03-chimera-model.js` is the largest file (about 110 KB) and has very long lines: it came from a separate lab page. Edit it with care and keep changes small, so two people working at once do not collide.
 
 ## Saved in the browser
-`localStorage` keys: `safina-parts` (the player's boat colours), `safina-theme` (day or night), `navis-ledger` and `navis-library` (item ids `session:index`, see `12-ledger.js`), `navis-visited` (session islands this browser has sailed to; a stand-in until the archive keeps it). The key prefix is from the boat's earlier name (al-safina).
+`localStorage` keys: `safina-parts` (the player's boat colours), `safina-theme` (day or night), `navis-looked` (items you have clicked, which turn black), `navis-ledger` and `navis-library` (item ids `session:index`, see `12-ledger.js`), `navis-visited` (session islands this browser has sailed to; a stand-in until the archive keeps it). The key prefix is from the boat's earlier name (al-safina).
 
 ## For the shared sea
 The ghost ships should reuse the "school of ships" renderer (`09-school-of-ships.js`): each ghost is one cloned boat with its own material from `fleetMat`.
