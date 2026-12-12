@@ -149,8 +149,9 @@ const SESS={
       b.hinge.rotation.x=-1.9*b.open;
       // the items rise out of the box into a slow ring above it, each turning on itself
       const n=b.items.children.length,ring=Math.max(10,n*3.2),e=ss(.15,1,b.open);
-      b.items.children.forEach((m,j)=>{m.visible=b.open>.05;const a=j/n*Math.PI*2+s.t*.12;
+      b.items.children.forEach((m,j)=>{m.visible=b.open>.05;if(focus&&focus.m===m)return;const a=j/n*Math.PI*2+s.t*.12;
         m.position.set(Math.cos(a)*ring*e,b.H*.5+(14+Math.sin(s.t*.9+j)*1.2)*e,Math.sin(a)*ring*e);m.rotation.y=s.t*.5+j;m.scale.setScalar(.2+.8*e)})});
+    focusStep(dt);
     if(near){lamp.position.copy(near.box.grp.position);lamp.position.y+=near.box.H;lamp.intensity=1.2+.6*near.box.open}else lamp.intensity=0;
     hud(!!near&&bd<SESS.openAt*1.2);if(!near)return;
     if(hAt(near,s.x-near.cx,s.z-near.cz)>-1.5){s.x=px;s.z=pz;s.h=h0;s.v=0;s.vb=0;s.yv=0}
@@ -162,7 +163,47 @@ const SESS={
     const l1=document.createElement('div');l1.textContent='island of '+s.date+(s.theme?' · '+s.theme:'')+' · '+s.loc+' · '+s.items.length+(s.items.length===1?' item':' items');tag.appendChild(l1);
     if(open){const ul=document.createElement('ul');ul.style.cssText='list-style:none;margin:10px 0 0;padding:0;color:var(--ink);text-transform:none;letter-spacing:.03em;font-size:12px;line-height:1.7';
       if(!s.items.length){const li=document.createElement('li');li.textContent=s.theme==='Ephemera'?'everything offered at this session was spoken aloud; nothing was brought to keep':'the box is empty';ul.appendChild(li)}
-      s.items.forEach(it=>{const li=document.createElement('li');li.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();ul.appendChild(li)});tag.appendChild(ul)}}
+      ul.style.pointerEvents='auto';const I=near;
+      s.items.forEach((it,j)=>{const li=document.createElement('li'),bt=document.createElement('button');bt.type='button';bt.style.cssText='font:inherit;color:inherit;background:none;border:0;padding:2px 6px;cursor:pointer;text-align:center';
+        bt.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();bt.addEventListener('click',()=>focusOn(I,j));li.appendChild(bt);ul.appendChild(li)});tag.appendChild(ul)}}
+  // ---- an item in focus: click it (or its line in the list) and it comes to the front, cover facing you, with what we know about it. Esc or "back" puts it back
+  let focus=null;
+  const card=document.createElement('div');card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','item');
+  card.style.cssText='position:fixed;z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 32px));padding:14px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-family:var(--font);font-size:13px;line-height:1.5';
+  document.body.appendChild(card);
+  // until real covers come from the archive, a plain typeset cover: the title and author on the item's face
+  function coverTex(it,w,h){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle='#f2efe8';x.fillRect(0,0,c.width,c.height);
+    x.fillStyle='#111';const pad=44;let y=pad+40;const wrap=(txt,size,wt)=>{x.font=wt+' '+size+'px "DM Sans",Helvetica,Arial,sans-serif';let line='';for(const wd of String(txt).split(/\s+/)){const tr=line?line+' '+wd:wd;if(x.measureText(tr).width>c.width-pad*2&&line){x.fillText(line,pad,y);y+=size*1.15;line=wd}else line=tr}if(line){x.fillText(line,pad,y);y+=size*1.15}};
+    wrap(it.title,Math.max(26,Math.min(46,900/Math.sqrt(String(it.title).length+20))),'500');y+=16;if(it.author)wrap(it.author,24,'400');
+    const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx}
+  function focusOn(I,j){const b=I.box,m=b.items.children[j];if(!m||b.open<.5)return;
+    if(focus&&focus.m!==m)unfocus();
+    const it=m.userData.it,g=m.geometry.parameters||{};
+    if(!m.userData.cov&&m.geometry.type==='BoxGeometry'){const cm=itemMat.clone();cm.map=coverTex(it,g.width,g.height);m.userData.mat0=m.material;m.material=[itemMat,itemMat,itemMat,itemMat,cm,itemMat];m.userData.cov=cm}
+    focus={I,m,home:m.position.clone(),s0:m.scale.x};
+    const row=(k,v)=>v?'<div style="color:var(--mute)">'+k+' <span style="color:var(--ink)"></span></div>':'';
+    card.innerHTML='<div style="font-size:16px;font-weight:500;margin-bottom:4px"></div><div data-a></div>'+row('media','x')+row('in the library','x')+(it.re?row('responding to','x'):'')+'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button type=button data-back class=tg>back</button></div>';
+    card.firstChild.textContent=it.title;card.querySelector('[data-a]').textContent=it.author||'';
+    const sp=card.querySelectorAll('div>span');[String(it.media||'').toLowerCase(),String(it.status||'').toLowerCase(),it.re].forEach((v,k)=>{if(sp[k])sp[k].textContent=v||''});
+    card.querySelector('[data-back]').onclick=unfocus;card.hidden=false;tag.style.visibility='hidden';   // the list steps aside while one item is in focus
+    card.querySelector('[data-back]').focus({preventScroll:true})}
+  function unfocus(){if(!focus)return;focus=null;card.hidden=true;tag.style.visibility=''}
+  const _t=new THREE.Vector3(),_q=new THREE.Quaternion(),_d=new THREE.Vector3();
+  function focusStep(dt){if(!focus)return;const {I,m}=focus,b=I.box;
+    if(b.open<.5||near!==I){unfocus();return}
+    // a point in front of the camera, a little to the right of the card, in the box's own space
+    const D=40;cam.getWorldDirection(_d);_t.copy(cam.position).addScaledVector(_d,D);
+    const right=new THREE.Vector3().crossVectors(_d,cam.up).normalize();_t.addScaledVector(right,D*.12);
+    b.items.worldToLocal(_t);const k=Math.min(1,dt*4);m.position.lerp(_t,k);
+    b.items.getWorldQuaternion(_q).invert().multiply(cam.quaternion);m.quaternion.slerp(_q,k);
+    const g=m.geometry.parameters||{},hh=g.height||(g.radius||1)*2,visH=2*D*Math.tan(cam.fov*Math.PI/360),sc=.5*visH/hh;m.scale.setScalar(m.scale.x+(sc-m.scale.x)*k)}
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&focus){unfocus();e.stopPropagation()}});
+  // a click that is not a drag picks the item under the pointer
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let pd=null;
+  cv.addEventListener('pointerdown',e=>{pd=[e.clientX,e.clientY]});
+  cv.addEventListener('pointerup',e=>{if(!pd||Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>6||!near||near.box.open<.5)return;pd=null;
+    const rc=cv.getBoundingClientRect();ndc.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(ndc,cam);
+    const hit=ray.intersectObjects(near.box.items.children.filter(o=>o.visible),false)[0];if(hit)focusOn(near,near.box.items.children.indexOf(hit.object));else if(focus)unfocus()});
   // dev panel (key I): the dials, which encounter an island has, a jump to any island, copy values
   let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5]];
   const sel=(attr,opts)=>'<select '+attr+' style="font:inherit;background:transparent;color:var(--ink)">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
