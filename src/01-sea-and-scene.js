@@ -10,17 +10,20 @@ const cam=new THREE.PerspectiveCamera(48,1,0.5,42000);
 const CAMD={el:.68,yaw:0,dist:80,look:14,fov:73,lead:20},DEPTH=.8;   // chosen in the dev panel: opening camera, and how deep she sits
 cam.fov=CAMD.fov;
 const ENV={};
-{const pm=new THREE.PMREMGenerator(R);
- const mk=(light)=>{const E=new THREE.Scene();E.background=new THREE.Color(light?0xffffff:0x04110c);
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
+{const cache={};
+ const mk=(light)=>{const pm=new THREE.PMREMGenerator(R);const E=new THREE.Scene();E.background=new THREE.Color(light?0xffffff:0x04110c);
+  const flGeo=new THREE.PlaneGeometry(400,400),flMat=new THREE.ShaderMaterial({extensions:{derivatives:true},side:THREE.DoubleSide,
     uniforms:{bg:{value:new THREE.Color(light?0xffffff:0x04110c)},ln:{value:new THREE.Color(light?0x9a97a6:0xbfb2ff)}},
     vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:'varying vec3 w;uniform vec3 bg,ln;void main(){vec2 c=w.xz/3.;vec2 d=abs(fract(c-.5)-.5)/fwidth(c);float l=1.-min(min(d.x,d.y),1.);gl_FragColor=vec4(mix(bg,ln,l*.85),1.);}'}));
-  fl.rotation.x=-Math.PI/2;fl.position.y=-5;E.add(fl);
-  const pan=new THREE.MeshBasicMaterial({color:light?0xffffff:0xb7a2ee,side:THREE.DoubleSide});
-  [[0,30,0,20,20],[-40,12,10,6,24],[40,10,-14,6,20],[0,8,-50,30,6]].forEach(([x,y,z,w,h])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),pan);m.position.set(x,y,z);m.lookAt(0,0,0);E.add(m)});
-  return pm.fromScene(E,0.02).texture};
- ENV.dark=mk(false);ENV.light=mk(true);}
+    fragmentShader:'varying vec3 w;uniform vec3 bg,ln;void main(){vec2 c=w.xz/3.;vec2 d=abs(fract(c-.5)-.5)/fwidth(c);float l=1.-min(min(d.x,d.y),1.);gl_FragColor=vec4(mix(bg,ln,l*.85),1.);}'});
+  const fl=new THREE.Mesh(flGeo,flMat);fl.rotation.x=-Math.PI/2;fl.position.y=-5;E.add(fl);
+  const pan=new THREE.MeshBasicMaterial({color:light?0xffffff:0xb7a2ee,side:THREE.DoubleSide}),pGeos=[];
+  [[0,30,0,20,20],[-40,12,10,6,24],[40,10,-14,6,20],[0,8,-50,30,6]].forEach(([x,y,z,w,h])=>{const pg=new THREE.PlaneGeometry(w,h);pGeos.push(pg);const m=new THREE.Mesh(pg,pan);m.position.set(x,y,z);m.lookAt(0,0,0);E.add(m)});
+  const tex=pm.fromScene(E,0.02).texture;
+  flGeo.dispose();flMat.dispose();pan.dispose();pGeos.forEach(g=>g.dispose());pm.dispose();
+  return tex};
+ Object.defineProperty(ENV,'dark',{get(){return cache.dark||(cache.dark=mk(false))},enumerable:true});
+ Object.defineProperty(ENV,'light',{get(){return cache.light||(cache.light=mk(true))},enumerable:true});}
 const hemi=new THREE.HemisphereLight(0xffffff,0xffffff,0.15);S.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,0.95);sun.position.set(120,220,160);sun.intensity=.7;S.add(sun);
 
@@ -44,18 +47,92 @@ const puFade=()=>{const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};r
 const puAt=(x,z)=>{if(!PU.on)return 0;const rx=x-PU.ox,rz=z-PU.oz,a=rx*PU.dx+rz*PU.dz-PU.pos,l=-rx*PU.dz+rz*PU.dx;return SEA.fHeight*puFade()*Math.exp(-a*a/(SEA.fLength*SEA.fLength))*Math.exp(-l*l/(SEA.fWidth*SEA.fWidth))};
 const swH=(x,z,t)=>{let h=0;for(let i=0;i<6;i++){const w=swW[i];if(w.w!==0)h+=w.w*Math.sin(w.z*(w.x*x+w.y*z)-swOm[i]*t+i*1.7)}return h+puAt(x,z)};
 const swP0=new THREE.Vector4(),swP1=new THREE.Vector4(0,0,70,500);
-const surf=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000,360,360),new THREE.ShaderMaterial({
+// non-uniform sea grid: fine (12.5u) near the boat, geometrically widening toward the 4500u horizon (~12k tris vs 259k)
+function mkSeaGeo(){
+  const pos=[0];let p=0;while(p<4500-1e-3){const st=p<150?12.5:Math.max(12.5,(p-100)*.18);p=Math.min(4500,p+st);pos.push(p)}
+  const ax=pos.slice(1).reverse().map(v=>-v).concat(pos),N=ax.length,V=new Float32Array(N*N*3),I=new Uint32Array((N-1)*(N-1)*6);
+  let k=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){V[k++]=ax[i];V[k++]=ax[j];V[k++]=0}
+  k=0;for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i,b=a+1,c=a+N,d=c+1;I[k++]=a;I[k++]=b;I[k++]=c;I[k++]=b;I[k++]=d;I[k++]=c}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(V,3));g.setIndex(new THREE.BufferAttribute(I,1));return g}
+// O(1) wake displacement RT: stamps active ripples once into a 512x512 HalfFloat RT (falls back to bbox-culled loop if float FBO unsupported)
+const _wakeExt=R.capabilities.isWebGL2&&(R.extensions.get('EXT_color_buffer_float')||R.extensions.get('EXT_color_buffer_half_float'));
+const _wakeRT=_wakeExt?new THREE.WebGLRenderTarget(512,512,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,wrapS:THREE.ClampToEdgeWrapping,wrapT:THREE.ClampToEdgeWrapping}):null;
+let _wakeOK=!!_wakeRT,_wakeChecked=false;
+const _wakeBox=new THREE.Vector4(0,0,1,0),_wakeRipArr=new Float32Array(RN*4);
+const _wakeAttr=new THREE.InstancedBufferAttribute(_wakeRipArr,4);_wakeAttr.setUsage(THREE.DynamicDrawUsage);
+const _wakeGeo=(()=>{const g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(2,2);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('aRip',_wakeAttr);g.instanceCount=0;return g})();
+const _wakeMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
+  uniforms:{uT:{value:0},uBox:{value:_wakeBox}},
+  vertexShader:`attribute vec4 aRip;uniform float uT;uniform vec4 uBox;varying vec2 vWp;varying vec4 vRip;
+    void main(){float age=uT-aRip.z;float rad=age*9.5+11.5;vec2 wp=aRip.xy+position.xy*rad;vWp=wp;vRip=aRip;
+      gl_Position=vec4((wp-uBox.xy)/max(uBox.z,1.),0.,1.);}`,
+  fragmentShader:`uniform float uT;varying vec2 vWp;varying vec4 vRip;
+    void main(){float age=uT-vRip.z;vec2 dv=vWp-vRip.xy;float d=length(dv);float x=d-age*9.5-1.;
+      if(abs(x)>10.5)discard;float env=exp(-x*x/9.)*(1.-age/${RLIFE.toFixed(1)})*vRip.w/(1.+d*.12);
+      vec2 wv=dv/max(d,.3)*cos(x*1.3)*env*.85;gl_FragColor=vec4(wv,0.,1.);}`});
+const _wakeScene=new THREE.Scene(),_wakeCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+{const m=new THREE.Mesh(_wakeGeo,_wakeMat);m.frustumCulled=false;_wakeScene.add(m)}
+const _wakeClr=new THREE.Color();
+function wakeRTUpdate(t){
+  let cnt=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+  for(let i=0;i<RN;i++){const r=RIP[i],age=t-r.z;if(age<0||age>RLIFE||r.w<=0)continue;
+    const rad=age*9.5+11.5;if(r.x-rad<x0)x0=r.x-rad;if(r.x+rad>x1)x1=r.x+rad;if(r.y-rad<z0)z0=r.y-rad;if(r.y+rad>z1)z1=r.y+rad;
+    const o=cnt*4;_wakeRipArr[o]=r.x;_wakeRipArr[o+1]=r.y;_wakeRipArr[o+2]=r.z;_wakeRipArr[o+3]=r.w;cnt++}
+  if(!cnt){_wakeBox.set(0,0,1,0);return}
+  const cx=(x0+x1)*.5,cz=(z0+z1)*.5,hf=Math.max(40,(x1-x0)*.5,(z1-z0)*.5)+6;
+  _wakeBox.set(cx,cz,hf,_wakeOK?1:2);
+  if(!_wakeOK)return;
+  _wakeGeo.instanceCount=cnt;_wakeAttr.updateRange.offset=0;_wakeAttr.updateRange.count=cnt*4;_wakeAttr.needsUpdate=true;
+  _wakeMat.uniforms.uT.value=t;
+  const prevT=R.getRenderTarget(),prevAC=R.autoClear,prevA=R.getClearAlpha();R.getClearColor(_wakeClr);
+  R.setRenderTarget(_wakeRT);
+  if(!_wakeChecked){_wakeChecked=true;const gl=R.getContext();if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){_wakeOK=false;_wakeBox.w=2;R.setRenderTarget(prevT);return}}
+  R.autoClear=false;R.setClearColor(0,0);R.clear(true,false,false);
+  R.render(_wakeScene,_wakeCam);
+  R.setRenderTarget(prevT);R.autoClear=prevAC;R.setClearColor(_wakeClr,prevA);
+}
+// pooled dynamic point lights: 2 real PointLights in the scene serve all 5 virtual lights (cave, tunnel, crater, chimera orb) with zero shader recompiles
+const _plReal=[0,1].map(()=>{const l=new THREE.PointLight(0xffffff,0,1,1);S.add(l);return l});
+const _plVirt=[],_plV=new THREE.Vector3();
+function vLight(color,intensity,distance,decay,parent){
+  const o=new THREE.Object3D();o.color=new THREE.Color(color);o.intensity=intensity;o.distance=distance;o.decay=decay;
+  if(parent)parent.add(o);_plVirt.push(o);return o}
+function updateLights(rx,ry,rz,cx,cy,cz){
+  let b0=null,s0=0,b1=null,s1=0;
+  for(let i=0;i<_plVirt.length;i++){
+    const l=_plVirt[i];if(!l.visible||l.intensity<=0)continue;
+    let vis=true;for(let p=l.parent;p;p=p.parent)if(!p.visible){vis=false;break}if(!vis)continue;
+    l.getWorldPosition(_plV);
+    const d1=Math.hypot(_plV.x-rx,_plV.y-ry,_plV.z-rz),d2=Math.hypot(_plV.x-cx,_plV.y-cy,_plV.z-cz),d=d1<d2?d1:d2;
+    if(l.distance>0&&d>l.distance*1.35)continue;
+    const sc=l.intensity/(1+Math.pow(d/Math.max(1,(l.distance||100)*.35),l.decay||1));
+    if(sc>s0){b1=b0;s1=s0;b0=l;s0=sc}else if(sc>s1){b1=l;s1=sc}
+  }
+  const picks=[b0,b1];
+  for(let k=0;k<2;k++){const r=_plReal[k],v=picks[k];if(v){v.getWorldPosition(r.position);r.color.copy(v.color);r.intensity=v.intensity;r.distance=v.distance;r.decay=v.decay}else r.intensity=0}
+}
+const surf=new THREE.Mesh(mkSeaGeo(),new THREE.ShaderMaterial({
   extensions:{derivatives:true},transparent:true,depthWrite:false,side:THREE.DoubleSide,
-  uniforms:Object.assign(surfU,{uW:{value:swW},uOm:{value:swOm},uP0:{value:swP0},uP1:{value:swP1}}),
+  uniforms:Object.assign(surfU,{uW:{value:swW},uOm:{value:swOm},uP0:{value:swP0},uP1:{value:swP1},uWakeTex:{value:_wakeRT?_wakeRT.texture:null},uWakeBox:{value:_wakeBox}}),
   vertexShader:'varying vec3 w;varying float vH;uniform vec4 uW[6];uniform float uOm[6];uniform vec4 uP0,uP1;uniform float uT;'+
-   'float swH(vec2 p){float h=0.;for(int i=0;i<6;i++){h+=uW[i].w*sin(uW[i].z*dot(uW[i].xy,p)-uOm[i]*uT+float(i)*1.7);}vec2 r=p-uP0.xy;float a=dot(r,uP0.zw)-uP1.x;float l=-r.x*uP0.w+r.y*uP0.z;return h+uP1.y*exp(-a*a/(uP1.z*uP1.z))*exp(-l*l/(uP1.w*uP1.w));}'+
+   'float swH(vec2 p){float h=0.;for(int i=0;i<6;i++){if(uW[i].w!=0.)h+=uW[i].w*sin(uW[i].z*dot(uW[i].xy,p)-uOm[i]*uT+float(i)*1.7);}if(uP1.y>0.0001){vec2 r=p-uP0.xy;float a=dot(r,uP0.zw)-uP1.x;float l=-r.x*uP0.w+r.y*uP0.z;h+=uP1.y*exp(-a*a/(uP1.z*uP1.z))*exp(-l*l/(uP1.w*uP1.w));}return h;}'+
    'void main(){vec4 p=modelMatrix*vec4(position,1.);float h=swH(p.xz);p.y+=h;vH=h;w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader:GL+`varying float vH;uniform vec3 uBase,uLine,uBG;uniform float uAl,uT;uniform vec4 uRip[${RN}];void main(){float dist=distance(w.xz,cam.xz);
-   // wake: every ripple is a ring that spreads and fades; it bends the grid lines and lights a faint crest
-   vec2 wp=w.xz,wv=vec2(0.);float gl=0.;
-   for(int i=0;i<${RN};i++){vec4 r=uRip[i];float age=uT-r.z;if(age<0.||age>${RLIFE.toFixed(1)}||r.w<=0.)continue;
-     vec2 dv=wp-r.xy;float d=length(dv);float x=d-age*9.5-1.;float env=exp(-x*x/9.)*(1.-age/${RLIFE.toFixed(1)})*r.w/(1.+d*.12);
-     float ph=cos(x*1.3);wv+=dv/max(d,.3)*ph*env*.85;gl+=env*(.5+.5*ph);}
+  fragmentShader:GL+`varying float vH;uniform vec3 uBase,uLine,uBG;uniform float uAl,uT;uniform vec4 uRip[${RN}];uniform sampler2D uWakeTex;uniform vec4 uWakeBox;void main(){float dist=distance(w.xz,cam.xz);
+   // wake: O(1) texture lookup from stamped ripple RT (bbox-culled analytic loop fallback if float FBO unavailable)
+   vec2 wp=w.xz,wv=vec2(0.);
+   if(uWakeBox.w>0.5&&dist<1620.){
+     vec2 wuv=(wp-uWakeBox.xy)/(2.*uWakeBox.z)+.5;
+     if(uWakeBox.w<1.5){
+       float inW=step(.002,wuv.x)*step(wuv.x,.998)*step(.002,wuv.y)*step(wuv.y,.998);
+       wv=texture2D(uWakeTex,clamp(wuv,0.,1.)).xy*inW;
+     }else if(abs(wp.x-uWakeBox.x)<uWakeBox.z&&abs(wp.y-uWakeBox.y)<uWakeBox.z){
+       for(int i=0;i<${RN};i++){vec4 r=uRip[i];float age=uT-r.z;if(age<0.||age>${RLIFE.toFixed(1)}||r.w<=0.)continue;
+         vec2 dv=wp-r.xy;float maxR=age*9.5+11.5;if(dot(dv,dv)>maxR*maxR)continue;
+         float d=length(dv);float x=d-age*9.5-1.;if(abs(x)>10.5)continue;
+         float env=exp(-x*x/9.)*(1.-age/${RLIFE.toFixed(1)})*r.w/(1.+d*.12);
+         wv+=dv/max(d,.3)*cos(x*1.3)*env*.85;}
+     }
+   }
    vec2 cw=wp+wv;
    float a=(ln(cw/10.)*.6+ln(cw/100.)*.4)*(1.-smoothstep(150.,1600.,dist));
    vec3 col=mix(uBase,uLine,a);col+=(uLine-uBase)*.1*clamp(vH/3.,-1.,1.);
