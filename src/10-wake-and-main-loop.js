@@ -101,8 +101,9 @@ function frame(){
   const zk=Math.max(0,Math.min(1,(zoom-.22)/.78)),LK=boat.position.y+9.6+(CAMD.look-9.6)*zk*zk*(3-2*zk);   // zooming in closes on the top of the box, not the mast head; the target rides the swell with her
   const ox=s.x+(rx*CU+fx2*CV)*mc,oz=s.z+(rz*CU+fz2*CV)*mc;
   camT.set(ox+hx*Math.cos(el)*dist,LK+.5+Math.sin(el)*dist,oz+hz*Math.cos(el)*dist);
+  if(typeof sessCam==='function')sessCam(ox,LK,oz,camT);   // the session islands: the camera is held short of rock (11-session-islands.js)
   if(!czCam(dt,asp,tanV,ox+tmp.x*lead,LK,oz+tmp.z*lead,camT)){
-  if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)))}
+  if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)));if(typeof sessCam==='function')sessCam(ox,LK,oz,cam.position)}
   chiLookCam(ox+tmp.x*lead,LK,oz+tmp.z*lead,dt,camT);
   }
   surf.position.set(Math.round(s.x/25)*25,0,Math.round(s.z/25)*25);bed.position.set(s.x,-60,s.z);surf.material.uniforms.cam.value.copy(cam.position);bed.material.uniforms.cam.value.copy(cam.position);starMat.uniforms.t.value=s.t;

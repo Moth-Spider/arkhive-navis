@@ -23,6 +23,7 @@ const SESS={
   riverW:64,      // passage width: wide enough for the oars' full reach with room to steer (the boat spans about 23 with its oars)
   floor:-22,      // depth of the passages and pools: deep enough that the oar blades never come near the rock
   skirt:140,      // the land runs on under the water from the shore down to the sea bed (y -60), as Yanartas does
+  camGap:4,       // the camera keeps at least this far above any rock or land
   draft:10,       // the boat is stopped wherever rock under its footprint (hull and oars, HITP) is shallower than this: the oar blades reach down to about -7.3, so 10 keeps them 2.5 clear
   meander:.16,    // how much the passage bends, as a share of the radius
   pool:70,        // radius of the pool the box stands in or beside
@@ -42,6 +43,7 @@ const SESS={
 };
 (function(){
   const G=new THREE.Group();G.name='session-islands';S.add(G);
+  const islW=islM.clone();islW.transmission=0;   // the islands' glass-rock under the water: no refraction, so it holds still (kept in step with the day/night theme in sessHit)
   // the box is the same black glass as the boat's own box (06, B_box), with a faint glow of its own
   const boxMat=new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:.05,transmission:.35,thickness:9,ior:1.55,attenuationColor:new THREE.Color(0x000000),attenuationDistance:1.2,specularIntensity:.6,envMapIntensity:.3,clearcoat:.4,clearcoatRoughness:.03,flatShading:true,emissive:new THREE.Color(SESS.glow),emissiveIntensity:.03});
   const glowMat=new THREE.LineBasicMaterial({color:SESS.glow,transparent:true,opacity:.9});
@@ -182,8 +184,10 @@ const SESS={
       const W=2*(I.R*(1+SESS.coast+.05)+SESS.skirt+30),seg=Math.min(200,Math.round(W/12)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
       const p=g.attributes.position,keep=new Uint8Array(p.count);
       for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-60?1:0}
-      const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop what lies flat on the sea bed: the bed has its own grid
-      g.computeVertexNormals();const m=new THREE.Mesh(g,islM);m.position.set(I.cx,0,I.cz);G.add(m);
+      // drop what lies flat on the sea bed (the bed has its own grid). What is under the water is the same black glass without its see-through pass (islW): the see-through glass, refracting the moving sea and the bed grid behind it, made the land under the water seem to shake
+      const ix=g.index.array,up=[],dn=[];for(let k=0;k<ix.length;k+=3){const A=ix[k],B=ix[k+1],C=ix[k+2];if(!(keep[A]||keep[B]||keep[C]))continue;(Math.max(p.getY(A),p.getY(B),p.getY(C))<-2?dn:up).push(A,B,C)}
+      g.setIndex(up.concat(dn));g.clearGroups();g.addGroup(0,up.length,0);g.addGroup(up.length,dn.length,1);
+      g.computeVertexNormals();const m=new THREE.Mesh(g,[islM,islW]);m.position.set(I.cx,0,I.cz);G.add(m);
       makeBox(I);G.add(I.box.grp);G.add(makeFog(I));
       const ft=makeFeature(I);if(ft.children.length)G.add(ft);
       I.drop=0;if(I.enc==='bridge')I.box.grp.position.y=I.hang;
@@ -197,7 +201,12 @@ const SESS={
   let near=null,lastT=0;
   // the ground under the water at a world point, for the oars (08 lifts each blade clear of it); -60 (the sea bed) away from the islands
   window.sessGround=function(x,z){for(const I of isl){const dx=x-I.cx,dz=z-I.cz;if(dx*dx+dz*dz<(I.R*(1+SESS.coast+.05)+SESS.skirt)**2)return Math.max(-60,hAt(I,dx,dz))}return -60};
+  // the camera never goes inside rock: walking from what it looks at out to where it wants to be, it stops at the first point that would come within SESS.camGap of the ground, and it is never below the ground plus that gap
+  window.sessCam=function(tx,ty,tz,p){const g=SESS.camGap,N=32;
+    for(let k=1;k<=N;k++){const t=k/N,x=tx+(p.x-tx)*t,y=ty+(p.y-ty)*t,z=tz+(p.z-tz)*t;if(sessGround(x,z)+g>y){const b=(k-1)/N;p.set(tx+(p.x-tx)*b,ty+(p.y-ty)*b,tz+(p.z-tz)*b);break}}
+    const gy=sessGround(p.x,p.z)+g;if(p.y<gy)p.y=gy};
   window.sessHit=function(s,px,pz,h0){
+    if(islW.envMap!==islM.envMap){islW.envMap=islM.envMap;islW.attenuationColor.copy(islM.attenuationColor);islW.needsUpdate=true}
     const dt=Math.min(.1,Math.max(0,s.t-lastT));lastT=s.t;
     near=null;for(const I of isl){const dx=s.x-I.cx,dz=s.z-I.cz;if(dx*dx+dz*dz<(I.R*1.3)**2){near=I;break}}
     if(near&&!visited.has(near.s.n)){visited.add(near.s.n);saveVisited()}   // sailing into an island's waters is a visit
