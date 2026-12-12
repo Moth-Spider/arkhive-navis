@@ -79,11 +79,12 @@ function rowStep(r,dt,v,want,t,brk,tn){
     Q1.setFromAxisAngle(AX,sg*lf);Q2.setFromAxisAngle(AZ,sw);Q3.setFromAxisAngle(AY,sg*tw);Q4.setFromAxisAngle(o.userData.ax,sg*rl);
     o.quaternion.copy(Q1).multiply(Q2).multiply(Q3).multiply(Q4)};
   setO(r.oarS,1,pose(r.phase,dS));setO(r.oarP,-1,pose(r.ph2,dP));
-  if(r===MR&&typeof islGround==='function'&&Math.abs(state.z-ISL.z)<ISL.R*1.6){   // shallow water: each oar lifts until its blade clears the rock by a margin
+  const nY=typeof islGround==='function'&&Math.abs(state.z-ISL.z)<ISL.R*1.6,nS=typeof sessGround==='function';   /* Yanartas, and the session islands (11) */
+  if(r===MR&&(nY||nS)){   // shallow water: each oar lifts until its blade clears the rock by a margin
     boat.updateMatrixWorld(true);
     [[r.oarS,1,pose(r.phase,dS)],[r.oarP,-1,pose(r.ph2,dP)]].forEach(([o,sg,ps])=>{if(!o.userData.tip)o.userData.tip=tipOf(o);
       // how much extra lift the blade needs right now (found in small steps, then refined), against a smoothed ground so pebbles in the floor do not jerk it
-      const gAt=(x,z)=>{const g=Math.min(-1,islGround(x,z));return g};
+      const gAt=(x,z)=>Math.min(-1,Math.max(nY?islGround(x,z):-60,nS?sessGround(x,z):-60));
       const clr=l=>{setO(o,sg,[ps[0],ps[1]+l,ps[2],ps[3]]);o.updateMatrixWorld(true);_ot.copy(o.userData.tip);o.localToWorld(_ot);return _ot.y-(gAt(_ot.x,_ot.z)+2.5)};
       let need=0;if(clr(0)<0){let lo=0,hi=1.4;if(clr(hi)<0)need=hi;else{for(let k=0;k<10;k++){const m=(lo+hi)/2;if(clr(m)<0)lo=m;else hi=m}need=hi}}
       // ease into it: lifts quickly when the floor rises, settles back slowly, so the stroke stays smooth
