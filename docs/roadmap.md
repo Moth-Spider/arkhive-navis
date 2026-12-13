@@ -17,6 +17,8 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 14 Dec 2026, Ady's Claude: glass before stone (#39, Ady 13 Dec): an island you have not reached is clear glass (its far stand-in pale and shiny), and turns to stone over 2.6 s as you sail into it; remembered in `navis-stone`; sessions you attended start as stone. Dials `SESS.glassFirst`, `stoneR`, `stoneSecs`.
+- 13 Dec 2026, Ady's Claude: row 1.34, smooth island feet (`17` hRaw/FOOT, finer proxies in `11`).
 - 14 Dec 2026, Ady's Claude: currents between kin islands (#38, Ady approved 13 Dec): opened by the player's own library, optional to ride. New `src/30-currents.js`.
 - 14 Dec 2026, Ady's Claude: kinship layout (#36, Ady 13 Dec: islands by kinship, never a date line; bonds: responding to > shared author > shared media kinds). New `src/28-kinship.js`.
 - 14 Dec 2026, Ady's Claude: game pass 1 (#34). An autopilot sailed every session passage to its box with the real boat physics. 19 of 24 clean; fixed 7 (hidden underwater shelves beside the bars), 14 (a maze arm that ended in a near-closed gap at the coast; arms now stop short of the coast, so the maze is a little smaller) and 22 (cove head widened). Note for the Lab: `TERRA.testSailPath` reports pinches on islands that sail fine (spiral, maze, bars, rivers), because it walks the centre line with the mouth's heading.
