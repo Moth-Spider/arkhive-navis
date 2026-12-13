@@ -159,7 +159,7 @@
     I.straight = false; I.through = false; I.noPass = 0; I.sub = 0; I.smooth = 0;
     I.lag = 0; I.lag2 = 0; I.sq = 0; I.spB = 0; I.spEnd = 0; I.lobe = 0; I.lobeO = 0;
     I.ponds = null; I.segs = null; I.delta = 0; I.rim = 0; I.cliffs = 0; I.terr = 0;
-    I.steps = 0; I.roof = null; I.arcs = null; I.ring = 0; I.ribbon = 0; I.au = null;
+    I.steps = 0; I.roof = null; I.arcs = null; I.mound = null; I.ring = 0; I.ribbon = 0; I.au = null;
     I.barTop = 0; I.mean = null; I.fallsFeature = false; I.fallsPos = null; I.fallsCount = 520;
     I.ribbonH = 0; I.ribbonW = 26; I.waypoints = null;
 
@@ -270,9 +270,11 @@
     if (f === 'arches') { I.arcs = [0.72, 0.56, 0.42].map((k) => I.R * k).filter((u) => u > I.pu + I.P + 20); }
     if (f === 'arcring') {
       I.enc = 'pool'; I.noPass = 1; I.sub = 2; I.pu = 0; I.px = 0; I.P = 0; I.rocks = []; I.islet = 0; I.bx = 0; I.bu = 0; I.barTop = 1;
-      const n = 6, rr = I.R * 0.85;
-      I.stk = [...Array(n)].map((_, k) => { const a = k / n * Math.PI * 2 + Math.PI / n; return { x: Math.cos(a) * rr, u: Math.sin(a) * rr, r: 15, h: 22 }; });
+      const n = 6, rr = I.R * 0.85, pr = Math.max(15, rr * 0.06), ph = Math.max(22, rr * 0.07);
+      I.stk = [...Array(n)].map((_, k) => { const a = k / n * Math.PI * 2 + Math.PI / n; return { x: Math.cos(a) * rr, u: Math.sin(a) * rr, r: pr, h: ph }; });
       I.ring = rr;
+      // a large ring (a spoken-only session) holds a grassy mound to the north of the box, where a herd grazes (29)
+      if (I.R >= 300) I.mound = { x: 0, u: -I.R * 0.36, r: I.R * 0.3, h: 12 };
     }
     if (f === 'ribbon') { I.enc = 'pool'; I.pu = -I.R * 0.38; I.px = riv(I, I.pu); I.P = Math.max(60, I.R * 0.15); I.bx = I.px + I.P * 0.35; I.bu = I.pu - I.P * 0.2; I.islet = 16; I.rocks = []; I.ribbon = 1; }
     if (f === 'cut') { I.enc = 'cut'; I.bu = -I.R * 0.45; I.pu = I.bu; I.px = 0; I.P = 0; I.rocks = []; I.islet = 0; I.bx = cfg.riverW * 0.5 + 22; }
@@ -640,6 +642,11 @@
     if (I.enc === 'ledge') { const q = ss(30, 18, db); h = h * (1 - q) + 1.5 * q; }
     if (I.boxRestMode === 'rock') rise(5.5, ss(15, 6, db));
     if (I.barTop || I.boxRestMode === 'bar') rise(4, ss(30, 14, db));
+    if (I.mound) {   // steep shore (no wide hidden shelf), then a soft grassy dome
+      const dm = Math.hypot(x - I.mound.x, u - I.mound.u);
+      rise(-1, ss(I.mound.r, I.mound.r * 0.86, dm));
+      rise(I.mound.h + 2 * (fbm(x * 0.02 + sd, u * 0.02) - 0.5), ss(I.mound.r * 0.9, 0, dm));
+    }
     // Universal guarantee: box ALWAYS rests on solid ground above water
     if (db < 14) rise(1.4, ss(14, 7, db));
 
@@ -950,7 +957,7 @@
       ponds: I.ponds, segs: I.segs, delta: I.delta, rim: I.rim,
       cliffs: I.cliffs, terr: I.terr, steps: I.steps, roof: I.roof,
       barTop: I.barTop, mean: I.mean, fallsFeature: I.fallsFeature,
-      pu: I.pu, px: I.px, P: I.P, bx: I.bx, bu: I.bu,
+      pu: I.pu, px: I.px, P: I.P, bx: I.bx, bu: I.bu, mound: I.mound,
       islet: I.islet, boxRestMode: I.boxRestMode,
       rocks: I.rocks, stk: I.stk, stamps: I.stamps, waypoints: I.waypoints,
       maxSpan: I.maxSpan, cfg: I.cfg,
