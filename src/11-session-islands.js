@@ -225,8 +225,8 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   }
 
   function requestWorkerProxy(I, pEntry) {
-    const seg = I.tiny ? 20 : 30;
-    const minY = -10;
+    const seg = I.tiny ? 28 : 48; /* finer, and down to the soft feet, so far islands have no long spikes (Ady, 13 Dec) */
+    const minY = undefined;
     if (!worker) {
       const d = TERRA.buildGeometryData(I, seg, minY);
       const g = buildThreeGeoFromBuffers(d);
