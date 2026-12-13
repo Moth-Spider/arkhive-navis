@@ -34,11 +34,11 @@ cv.addEventListener('pointerdown',()=>cv.focus());
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);});
 cv.focus();
 function zmax(){return schoolOn?1:2.2}
-addEventListener('wheel',e=>{e.preventDefault();if(cine.on)return;const f=Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0042);if(cz.on){cz.zm=Math.min(2.2,Math.max(.45,cz.zm*f));return}zoomT=Math.min(zmax(),Math.max(.22,zoomT*f))},{passive:false});
+addEventListener('wheel',e=>{if(window.ISLAND_LAB&&ISLAND_LAB.godMode)return;e.preventDefault();if(cine.on)return;const f=Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0042);if(cz.on){cz.zm=Math.min(2.2,Math.max(.45,cz.zm*f));return}zoomT=Math.min(zmax(),Math.max(.22,zoomT*f))},{passive:false});
 const ptr=new Map();let pd=0;
-cv.addEventListener('dblclick',()=>{if(cz.on){cz.dAz=cz.dEl=0;cz.zm=1;return}uYaw=CAMD.yaw;uEl=CAMD.el;zoomT=1});
-cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY])});
-cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);if(ptr.size==1&&!cine.on&&cz.on){cz.dAz+=(e.clientX-o[0])*.0065;cz.dEl=Math.min(1.2,Math.max(-.5,cz.dEl+(e.clientY-o[1])*.005))}else if(ptr.size==1&&!cine.on){uYaw-=(e.clientX-o[0])*.0065;uEl=Math.min(1.45,Math.max(-.3,uEl+(e.clientY-o[1])*.005))}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoomT=Math.min(zmax(),Math.max(.22,zoomT*pd/d));pd=d}});
+cv.addEventListener('dblclick',()=>{if(window.ISLAND_LAB&&ISLAND_LAB.godMode)return;if(cz.on){cz.dAz=cz.dEl=0;cz.zm=1;return}uYaw=CAMD.yaw;uEl=CAMD.el;zoomT=1});
+cv.addEventListener('pointerdown',e=>{if(window.ISLAND_LAB&&ISLAND_LAB.godMode)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY])});
+cv.addEventListener('pointermove',e=>{if(window.ISLAND_LAB&&ISLAND_LAB.godMode)return;if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);if(ptr.size==1&&!cine.on&&cz.on){cz.dAz+=(e.clientX-o[0])*.0065;cz.dEl=Math.min(1.2,Math.max(-.5,cz.dEl+(e.clientY-o[1])*.005))}else if(ptr.size==1&&!cine.on){uYaw-=(e.clientX-o[0])*.0065;uEl=Math.min(1.45,Math.max(-.3,uEl+(e.clientY-o[1])*.005))}ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoomT=Math.min(zmax(),Math.max(.22,zoomT*pd/d));pd=d}});
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{ptr.delete(e.pointerId);pd=0}));
 
 let rw=0,rh=0;

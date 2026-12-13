@@ -80,9 +80,9 @@ const smkM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
    'vec4 mv=modelViewMatrix*vec4(c,1.);mv.xy+=position.xy*sz;gl_Position=projectionMatrix*mv;vUv=position.xy+.5;vAge=age;vSeed=aSeed;}',
   fragmentShader:'varying vec2 vUv;varying float vAge,vSeed;uniform vec3 uCol;uniform float uAl;void main(){float r=length(vUv-.5)*2.;float soft=smoothstep(1.,0.,r);soft*=soft;'+
    'float fade=smoothstep(0.,.06,vAge)*(1.-smoothstep(.82,1.,vAge));float v=.65+.35*sin(vSeed*91.+vAge*3.);vec3 col=mix(uCol,vec3(.95,.38,.1),(1.-smoothstep(0.,.22,vAge))*.7);gl_FragColor=vec4(col,soft*fade*v*uAl);}'});
-const smkGeo=bbGeo();
+const smkGeo=bbGeo();let smkMesh=null;
 {const g=smkGeo,a=new Float32Array(2000);for(let i=0;i<2000;i++){let x=0,f=.5,k=i;while(k){if(k&1)x+=f;f*=.5;k>>=1}a[i]=x*.9996+.0002+.0002*vh(i,1)}g.setAttribute('aSeed',new THREE.InstancedBufferAttribute(a,1));g.instanceCount=SMK.n;
- const m=new THREE.Mesh(g,smkM);m.frustumCulled=false;m.renderOrder=2;islG.add(m)}
+ smkMesh=new THREE.Mesh(g,smkM);smkMesh.frustumCulled=false;smkMesh.renderOrder=2;islG.add(smkMesh)}
 function islFire(){crF=islandH(0,0);lakeY=crF+6;lakeMesh.geometry.dispose();lakeMesh.geometry=new THREE.CircleGeometry(ISL.craterR*.6,48).rotateX(-Math.PI/2);lakeMesh.position.y=lakeY;
  const hgt=Math.max(20,lakeY-60);shaftMesh.geometry.dispose();shaftMesh.geometry=new THREE.CylinderGeometry(ISL.craterR*.42,ISL.craterR*.62,hgt,32,1,true);shaftMesh.position.y=lakeY-hgt/2;shaftM.uniforms.y0.value=lakeY-hgt;shaftM.uniforms.y1.value=lakeY;
  crL.position.set(0,lakeY+100,0);glowNear.position.y=glowFar.position.y=lakeY+120;smkM.uniforms.uY0.value=lakeY+20;SMK.r=ISL.craterR*.4;smkM.uniforms.uR.value=SMK.r}
@@ -91,9 +91,13 @@ const islRebuild=()=>{islDerive();islBuild();islFire();islLamps()};
 function islTheme(light){smkM.uniforms.uCol.value.set(light?0x201d2a:0x5a5470);islM.color.set(0x000000);islM.transmission=light?.35:1;islM.attenuationColor.set(light?0x000000:0x4a12a0);islM.envMap=light?ENV.light:ENV.dark;islM.needsUpdate=true;islU.envMap=light?ENV.light:ENV.dark;if(light){islU.color.set(0x6a6a6a);islU.metalness=0;islU.roughness=.85;islU.envMapIntensity=.6;islU.specularIntensity=.3}else{islU.color.set(UND.color);islU.metalness=UND.metalness;islU.roughness=UND.roughness;islU.envMapIntensity=UND.reflections;islU.specularIntensity=UND.specular}islU.needsUpdate=true;
   [glowNear,glowFar].forEach(g=>{g.material.blending=light?THREE.NormalBlending:THREE.AdditiveBlending;g.material.needsUpdate=true})}
 function islStep(t){
-  lakeM.uniforms.t.value=t;shaftM.uniforms.t.value=t;smkM.uniforms.uT.value=t;
   islW.set(ISL.x,lakeY+120,ISL.z);const d=cam.position.distanceTo(islW),k=ISL.glow;
+  const nearYan=d<ISL.R*3.8;   /* hibernate Yanartas' heavy meshes & smoke while sailing far north in the archipelago; keep horizon beacon */
+  for(let i=0;i<islMeshes.length;i++)islMeshes[i].visible=nearYan;
+  lakeMesh.visible=shaftMesh.visible=nearYan;if(smkMesh)smkMesh.visible=nearYan;glowNear.visible=nearYan;
   glowFar.scale.setScalar(Math.max(900,Math.min(9000,d*.11)));glowFar.material.opacity=sm01((d-7000)/20000)*.95*k;           // seen from far away: a red glow on the horizon
+  if(!nearYan){crL.intensity=0;return}
+  lakeM.uniforms.t.value=t;shaftM.uniforms.t.value=t;smkM.uniforms.uT.value=t;
   glowNear.scale.setScalar(900);glowNear.material.opacity=(1-sm01((d-3000)/14000))*.9*k;crL.intensity=2.4*k*(.9+.1*Math.sin(t*1.7))}
 
 const islSolid=(x,z)=>{const lx=x-ISL.x,lz=z-ISL.z;if(Math.abs(lx)>ISL.R*1.45||Math.abs(lz)>ISL.R*1.45)return false;

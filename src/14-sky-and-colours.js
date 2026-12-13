@@ -14,7 +14,7 @@ const SKY={clouds:36,height:[420,980],size:[700,1600],drift:6,reflect:true,every
   for(let k=0;k<SKY.clouds;k++){const sp=new THREE.Sprite(cloudMat),s=SKY.size[0]+Math.random()*(SKY.size[1]-SKY.size[0]);
     sp.userData={ox:Math.random()*SPAN,oz:Math.random()*SPAN,y:SKY.height[0]+Math.random()*(SKY.height[1]-SKY.height[0])};sp.scale.set(s,s*.42,1);sp.renderOrder=-1;CL.add(sp)}
   let wind=0;
-  const cloudStep=dt=>{wind+=dt*SKY.drift;const cx=cam.position.x,cz=cam.position.z,w=(v,c)=>c+((v-c)%SPAN+SPAN*1.5)%SPAN-SPAN/2;
+  const cloudStep=dt=>{CL.visible=!(window.ISLAND_LAB&&ISLAND_LAB.godMode);if(!CL.visible)return;wind+=dt*SKY.drift;const cx=cam.position.x,cz=cam.position.z,w=(v,c)=>c+((v-c)%SPAN+SPAN*1.5)%SPAN-SPAN/2;
     CL.children.forEach(sp=>{const u=sp.userData;sp.position.set(w(u.ox+wind,cx),u.y,w(u.oz+wind*.4,cz))})};
 
   // ---- 2. the boat's glass reflects what is round her
@@ -22,8 +22,13 @@ const SKY={clouds:36,height:[420,980],size:[700,1600],drift:6,reflect:true,every
   const glass=()=>[].concat(typeof hullM!=='undefined'?hullM:[],typeof ropeM!=='undefined'?ropeM:[],typeof boxMs!=='undefined'?boxMs:[]);
   const useCube=()=>{const on=SKY.reflect;glass().forEach(m=>{const e=on?rt.texture:(LIGHT?ENV.light:ENV.dark);if(m.envMap!==e){m.envMap=e;m.needsUpdate=true}})};
   let fr=0;
-  const reflectStep=()=>{if(!SKY.reflect||typeof boat==='undefined'||!boat)return;if(++fr%SKY.every)return;
-    const v=boat.visible;boat.visible=false;cc.position.set(boat.position.x,boat.position.y+4,boat.position.z);cc.update(R,S);boat.visible=v};
+  const reflectStep=()=>{if(!SKY.reflect||typeof boat==='undefined'||!boat)return;if(window.ISLAND_LAB&&ISLAND_LAB.godMode)return;if(++fr%SKY.every)return;
+    const v=boat.visible;boat.visible=false;
+    const sg=typeof SESS!=='undefined'&&SESS._groups?SESS._groups:null,pVis=sg?sg.proxyLayer.visible:false,hVis=sg?sg.hotLayer.visible:false;
+    if(sg){sg.proxyLayer.visible=false;sg.hotLayer.visible=false}   /* avoid 6x transmissive terrain re-render inside boat CubeCamera */
+    cc.position.set(boat.position.x,boat.position.y+4,boat.position.z);cc.update(R,S);
+    if(sg){sg.proxyLayer.visible=pVis;sg.hotLayer.visible=hVis}
+    boat.visible=v};
 
   // ---- 3. colours for night and day
   const DEF={

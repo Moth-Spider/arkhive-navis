@@ -31,7 +31,7 @@ function frame(){
   const dt=Math.min(clk.getDelta(),.05),s=state;s.t+=dt;
   chiStep(dt);
   // speed
-  const KK=cine.on||cz.on||(CUT.on&&!CUT.camOff)?{}:K;
+  const KK=cine.on||cz.on||(CUT.on&&!CUT.camOff)||(window.ISLAND_LAB&&ISLAND_LAB.godMode)?{}:K;
   const thr=(KK.u?1:0)-(KK.d?1:0);
   if(KK.u) s.v+=ACC*dt*(1-Math.max(s.v,0)/MAXV);
   if(KK.d){ if(s.v>0) s.v=Math.max(0,s.v-BRAKE*dt); else s.v=Math.max(-TUNE.rev,s.v-ACC*.7*dt); }
@@ -102,11 +102,12 @@ function frame(){
   const ox=s.x+(rx*CU+fx2*CV)*mc,oz=s.z+(rz*CU+fz2*CV)*mc;
   camT.set(ox+hx*Math.cos(el)*dist,LK+.5+Math.sin(el)*dist,oz+hz*Math.cos(el)*dist);
   if(typeof sessCam==='function')sessCam(ox,LK,oz,camT);   // the session islands: the camera is held short of rock (11-session-islands.js)
-  if(!czCam(dt,asp,tanV,ox+tmp.x*lead,LK,oz+tmp.z*lead,camT)){
+  if(!(window.ISLAND_LAB&&ISLAND_LAB.camStep(dt))&&!czCam(dt,asp,tanV,ox+tmp.x*lead,LK,oz+tmp.z*lead,camT)){
   if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)));if(typeof sessCam==='function')sessCam(ox,LK,oz,cam.position)}
   chiLookCam(ox+tmp.x*lead,LK,oz+tmp.z*lead,dt,camT);
   }
-  surf.position.set(Math.round(s.x/25)*25,0,Math.round(s.z/25)*25);bed.position.set(s.x,-60,s.z);surf.material.uniforms.cam.value.copy(cam.position);bed.material.uniforms.cam.value.copy(cam.position);starMat.uniforms.t.value=s.t;
+  const seaX=window.ISLAND_LAB&&ISLAND_LAB.godMode?ISLAND_LAB.tx:s.x,seaZ=window.ISLAND_LAB&&ISLAND_LAB.godMode?ISLAND_LAB.tz:s.z;
+  surf.position.set(Math.round(seaX/25)*25,0,Math.round(seaZ/25)*25);bed.position.set(seaX,-60,seaZ);bed.visible=!(typeof SESS!=='undefined'&&SESS.bedOff);surf.material.uniforms.cam.value.copy(cam.position);bed.material.uniforms.cam.value.copy(cam.position);starMat.uniforms.t.value=s.t;
   updateFleet(dt,s);
   spdEl.textContent=(Math.abs(s.v)*.5).toFixed(1)+' kn';llStep(s,dt);
   R.render(S,cam);
