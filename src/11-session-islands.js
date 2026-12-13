@@ -281,7 +281,7 @@ const SESS={
             I.box.home=I.box.grp.position.clone();I.box.homeR=I.box.grp.rotation.y;
     });
   }
-  build();
+  build();SESS.rebuild=build;   // so 15-live-sessions.js can rebuild the islands once the live sessions arrive
   // start at the archipelago: just outside the mouth of the first session's passage, facing in (north)
   {const I=isl[0];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=state.camH=-Math.PI/2}
   // the main loop calls this after each move: land is solid, the passage and the open sea are not. It also opens and closes the boxes
@@ -335,11 +335,14 @@ const SESS={
   const card=document.createElement('div');card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','item');
   card.style.cssText='position:fixed;z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 32px));padding:14px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-family:var(--font);font-size:13px;line-height:1.5';
   document.body.appendChild(card);
-  // until real covers come from the archive, a plain typeset cover: the title and author on the item's face
+  // a plain typeset cover: the title and author on the item's face (a real cover is drawn over it when there is one)
   function coverTex(it,w,h){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle='#f2efe8';x.fillRect(0,0,c.width,c.height);
     x.fillStyle='#111';const pad=44;let y=pad+40;const wrap=(txt,size,wt)=>{x.font=wt+' '+size+'px "DM Sans",Helvetica,Arial,sans-serif';let line='';for(const wd of String(txt).split(/\s+/)){const tr=line?line+' '+wd:wd;if(x.measureText(tr).width>c.width-pad*2&&line){x.fillText(line,pad,y);y+=size*1.15;line=wd}else line=tr}if(line){x.fillText(line,pad,y);y+=size*1.15}};
     wrap(it.title,Math.max(26,Math.min(46,900/Math.sqrt(String(it.title).length+20))),'500');y+=16;if(it.author)wrap(it.author,24,'400');
-    const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx}
+    const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;
+    /* a real cover when there is one (15-live-sessions.js: the archive's own, or Open Library): drawn over the typeset one when it arrives; if it fails the typeset cover stays */
+    if(it.cover){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(!im.naturalWidth)return;const k=Math.max(c.width/im.naturalWidth,c.height/im.naturalHeight),w2=im.naturalWidth*k,h2=im.naturalHeight*k;x.drawImage(im,(c.width-w2)/2,(c.height-h2)/2,w2,h2);tx.needsUpdate=true};im.src=it.cover}
+    return tx}
   function focusOn(I,j){const b=I.box,m=b.items.children[j];if(!m||b.open<.5)return;
     if(focus&&focus.m!==m)unfocus();
     const it=m.userData.it,g=m.geometry.parameters||{};
