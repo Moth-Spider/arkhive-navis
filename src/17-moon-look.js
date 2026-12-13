@@ -3,11 +3,13 @@
 // 1. glassy water: translucent, mirror-like (a reflection of the scene, the boat included), with the N / A glyphs of 13 laid over it as a faint layer (key N switches the glyphs off and on)
 // 2. land as dark, grainy, matte rock (Yanartas and the session islands swap material; their shapes, collisions and the oars are untouched)
 // 3. white lines on every silhouette and ridge (drawn after the scene, from its depth)
-// 4. a giant pale sun low on the horizon, with its glow; the loose clouds stay
+// 4. a giant pale sun low on the horizon, with its glow
+// Second round (Ady, 13 Dec): lines on the islands only (not the boat); the water near land goes calm and dark instead of showing the rock under it
+// (that also ends the flashing where the swell crossed the rock); waterfalls as tiny dots; no sky clouds and no cloud over unvisited islands while it is on.
 // Only the aesthetic cues of Ady's reference picture are taken, none of its figures or objects.
 const MOON={on:false,
-  sky:'#1d2030',sunCol:'#eef0e6',sunAz:180,sunEl:8,sunSize:52,sunSides:28,sunGlow:.55,clouds:'#c9ccd2',cloudAlpha:.12,
-  water:'#3c404e',waterAlpha:.35,mirror:.8,ripple:.012,glyphs:true,glyphAlpha:.16,glyphCol:'#ffffff',bed:.12,
+  sky:'#1d2030',sunCol:'#eef0e6',sunAz:180,sunEl:8,sunSize:52,sunSides:28,sunGlow:.55,skyClouds:false,islandMist:false,
+  water:'#3c404e',waterAlpha:.35,mirror:.8,ripple:.012,glyphs:true,glyphAlpha:.16,glyphCol:'#ffffff',bed:.12,shore:'#15171f',shoreFade:40,shoreLine:.2,dots:'#e8ecef',dotSize:2,
   rock:'#22242e',rockTop:'#3b3e4b',speck:'#8e9099',speckAmt:.4,speckSize:.22,grain:.18,rim:.35,deep:'#1a1c26',
   line:'#f4f5f0',lineW:1.4,lineSil:.035,lineRidge:.012,lineAmt:1,film:.06,vignette:.35,res:.5};
 (function(){
@@ -19,6 +21,8 @@ const MOON={on:false,
   const mkRT=(depth)=>{const t=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});t.texture.encoding=THREE.sRGBEncoding;t.isXRRenderTarget=true;
     if(depth){t.depthTexture=new THREE.DepthTexture(4,4);t.depthTexture.type=THREE.UnsignedIntType}return t};
   const rtMain=mkRT(true),rtRefl=mkRT(false);
+  const rtLand=new THREE.WebGLRenderTarget(4,4);rtLand.depthTexture=new THREE.DepthTexture(4,4);rtLand.depthTexture.type=THREE.UnsignedIntType;   // the land alone, for its depth: where the lines go, and how far below the water the land is
+  const LAND=7;   // the layer the land is drawn on in that pass
 
   // ---- 4. the sun: a many-sided disc with a soft glow, drawn first so everything stands in front of it; it follows the camera like the sky
   const sunMat=new THREE.ShaderMaterial({transparent:false,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
@@ -46,8 +50,9 @@ const MOON={on:false,
      void main(){vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 V=normalize(uCamP-w);if(dot(n,V)<0.)n=-n;
       float up=clamp(n.y,0.,1.);
       vec3 col=mix(uBase,uTop,smoothstep(.55,.98,up)*.8);
-      float sp=fb(w*uSpS);float s=smoothstep(.56,.64,sp)*uSpA*(.35+.65*up);col=mix(col,uSpeck,s);   // pale blotches, mostly on the flatter tops
-      col*=1.-uGrain*.5+uGrain*h3(floor(w*2.7));   // fine grain
+      float px=length(fwidth(w));   // how much ground one pixel covers: grain finer than a pixel fades to its average, so it does not shimmer
+      float sp=fb(w*uSpS);float s=smoothstep(.56,.64,sp)*uSpA*(.35+.65*up)*(1.-smoothstep(.6,2.4,px*uSpS*4.));col=mix(col,uSpeck,s);   // pale blotches, mostly on the flatter tops
+      col*=1.+uGrain*(h3(floor(w*2.7))-.5)*(1.-smoothstep(.15,.5,px*2.7));   // fine grain
       col*=.85+.3*max(dot(n,uSun),0.);
       float rim=pow(1.-max(dot(n,V),0.),4.)*uRim;col+=rim*vec3(.9);
       col=mix(col,uDeep,smoothstep(0.,-40.,w.y));   // darker under the water
@@ -56,9 +61,9 @@ const MOON={on:false,
   const isLand=(m,inSess)=>m===islM||m===islU||(inSess&&m&&m.isMeshPhysicalMaterial&&m.attenuationDistance===150);
   const swapLand=()=>{S.traverse(o=>{if(!o.isMesh||SWAP.has(o))return;let p=o,inS=false;while(p){if(p.name==='session-islands'){inS=true;break}p=p.parent}
     const m=o.material;
-    if(Array.isArray(m)){if(m.some(x=>isLand(x,inS))){SWAP.set(o,m);o.material=m.map(x=>isLand(x,inS)?rockM:x)}}   // the session islands carry a list of materials
-    else if(isLand(m,inS)){SWAP.set(o,m);o.material=rockM}})};
-  const giveBack=()=>{SWAP.forEach((m,o)=>{const c=o.material;if(c===rockM||(Array.isArray(c)&&c.includes(rockM)))o.material=m});SWAP.clear()};
+    if(Array.isArray(m)){if(m.some(x=>isLand(x,inS))){SWAP.set(o,m);o.material=m.map(x=>isLand(x,inS)?rockM:x);o.layers.enable(LAND)}}   // the session islands carry a list of materials
+    else if(isLand(m,inS)){SWAP.set(o,m);o.material=rockM;o.layers.enable(LAND)}})};
+  const giveBack=()=>{SWAP.forEach((m,o)=>{const c=o.material;if(c===rockM||(Array.isArray(c)&&c.includes(rockM)))o.material=m;o.layers.disable(LAND)});SWAP.clear()};
 
   // ---- 1. the water: its own fragment shader for surf (the swell and the wake rings are the same as before)
   const chars=['N','/','A'],gc=64,gcv=document.createElement('canvas');gcv.width=gc*3;gcv.height=gc;
@@ -66,9 +71,11 @@ const MOON={on:false,
   const gTex=new THREE.CanvasTexture(gcv);gTex.minFilter=gTex.magFilter=THREE.LinearFilter;
   const M=surf.material,U=M.uniforms;
   Object.assign(U,{tRefl:{value:rtRefl.texture},uTexM:{value:new THREE.Matrix4()},uUseRefl:{value:1},uMirror:{value:MOON.mirror},uRipple:{value:MOON.ripple},
-    uWater:{value:C(MOON.water)},uWAl:{value:MOON.waterAlpha},uGlyA:{value:MOON.glyphAlpha},uGlyC:{value:C(MOON.glyphCol)},tMoonG:{value:gTex},uMoonPh:{value:0}});
+    uWater:{value:C(MOON.water)},uWAl:{value:MOON.waterAlpha},uGlyA:{value:MOON.glyphAlpha},uGlyC:{value:C(MOON.glyphCol)},tMoonG:{value:gTex},uMoonPh:{value:0},
+    tLandD:{value:rtLand.depthTexture},uShoreOn:{value:0},uRes:{value:new THREE.Vector2(1,1)},uNF2:{value:new THREE.Vector2(cam.near,cam.far)},uShore:{value:C(MOON.shore)},uShoreF:{value:MOON.shoreFade},uShoreL:{value:MOON.shoreLine}});
   if(!U.uCell)U.uCell={value:2.75};
-  const moonFrag=GL+`varying float vH;uniform vec3 uBG,uWater,uGlyC;uniform float uT,uCell,uMoonPh,uUseRefl,uMirror,uRipple,uWAl,uGlyA;uniform sampler2D tRefl,tMoonG;uniform mat4 uTexM;uniform vec4 uRip[${RN}];
+  const moonFrag=GL+`varying float vH;uniform vec3 uBG,uWater,uGlyC;uniform float uT,uCell,uMoonPh,uUseRefl,uMirror,uRipple,uWAl,uGlyA;uniform sampler2D tRefl,tMoonG,tLandD;uniform mat4 uTexM;uniform float uShoreOn,uShoreF,uShoreL;uniform vec2 uRes,uNF2;uniform vec3 uShore;
+   float lin(float d){return uNF2.x*uNF2.y/(uNF2.y-d*(uNF2.y-uNF2.x));}uniform vec4 uRip[${RN}];
    float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
    float wv(vec2 p){float w=sin(p.x*.05+uMoonPh)*cos(p.y*.05+uMoonPh*.8);w+=sin((p.x-p.y)*.03-uMoonPh*1.2)*.5;w+=cos((p.x+p.y)*.07+uMoonPh*.5)*.25;return clamp(w*.6,-1.,1.);}
    void main(){float dist=distance(w.xz,cam.xz);
@@ -88,6 +95,11 @@ const MOON={on:false,
     float a=t*(.25+k*.75)*uGlyA*(1.-smoothstep(200.,900.,dist));
     col=mix(col,uGlyC,a);
     float al=clamp(mix(uWAl,1.,m)+a,0.,1.);
+    // near land: the water goes calm and dark (no rock seen through it, no swell flickering over it), with a thin pale line where it meets the rock
+    if(uShoreOn>.5){float dl=texture2D(tLandD,gl_FragCoord.xy/uRes).r;
+      if(dl<.99999){float gap=lin(dl)-lin(gl_FragCoord.z);
+        float k=1.-smoothstep(0.,uShoreF,gap);col=mix(col,mix(uShore,refl,m*.35),k);al=mix(al,1.,k);
+        col=mix(col,vec3(.92),uShoreL*(1.-smoothstep(.0,.8,gap))*step(-.5,gap));}}
     gl_FragColor=vec4(col,al);}`;
   let otherFrag=null;   // whatever 13 left there (glyphs or grid), restored on switching back
   const useMoonWater=on=>{if(on){if(M.fragmentShader!==moonFrag){otherFrag=M.fragmentShader;M.fragmentShader=moonFrag;M.needsUpdate=true}M.depthWrite=true}
@@ -108,27 +120,30 @@ const MOON={on:false,
     TM.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);TM.multiply(mir.projectionMatrix).multiply(mir.matrixWorldInverse);return true};
 
   // ---- 3. lines and the finish: the scene is drawn into rtMain, then onto the screen with white lines where the depth breaks (silhouettes) or bends sharply (ridges)
-  const postU={tCol:{value:rtMain.texture},tDep:{value:rtMain.depthTexture},uPx:{value:new THREE.Vector2()},uNF:{value:new THREE.Vector2(cam.near,cam.far)},
+  const postU={tCol:{value:rtMain.texture},tDep:{value:rtMain.depthTexture},tLand:{value:rtLand.depthTexture},uPx:{value:new THREE.Vector2()},uNF:{value:new THREE.Vector2(cam.near,cam.far)},
     uLine:{value:C(MOON.line)},uLW:{value:MOON.lineW},uSil:{value:MOON.lineSil},uRid:{value:MOON.lineRidge},uLA:{value:MOON.lineAmt},uFilm:{value:MOON.film},uVig:{value:MOON.vignette},uT:{value:0}};
   const post=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:postU,depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:`varying vec2 vU;uniform sampler2D tCol,tDep;uniform vec2 uPx,uNF;uniform vec3 uLine;uniform float uLW,uSil,uRid,uLA,uFilm,uVig,uT;
-     float lz(vec2 u){float d=texture2D(tDep,u).r;return log(uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)));}
+    fragmentShader:`varying vec2 vU;uniform sampler2D tCol,tDep,tLand;uniform vec2 uPx,uNF;uniform vec3 uLine;uniform float uLW,uSil,uRid,uLA,uFilm,uVig,uT;
+     float lg(float d){return log(uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)));}
+     float lz(vec2 u){return lg(texture2D(tLand,u).r);}
+     float seen(vec2 u){float l=texture2D(tLand,u).r;return step(l,.99999)*step(lg(l)-.002,lg(texture2D(tDep,u).r));}   // land here, and nothing (the boat, an item) in front of it
      float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
      void main(){vec3 col=texture2D(tCol,vU).rgb;
       vec2 o=uPx*uLW;float c=lz(vU),l=lz(vU-vec2(o.x,0.)),r=lz(vU+vec2(o.x,0.)),d=lz(vU-vec2(0.,o.y)),u=lz(vU+vec2(0.,o.y));
-      float far=step(.9999,texture2D(tDep,vU).r);
+      // the nearest of the five samples decides: a line shows only if that land is in view
+      vec2 nu=vU;float nz=c;if(l<nz){nz=l;nu=vU-vec2(o.x,0.);}if(r<nz){nz=r;nu=vU+vec2(o.x,0.);}if(d<nz){nz=d;nu=vU-vec2(0.,o.y);}if(u<nz){nz=u;nu=vU+vec2(0.,o.y);}
       float sil=max(max(abs(c-l),abs(c-r)),max(abs(c-d),abs(c-u)));
-      float rid=max(abs(l+r-2.*c),abs(d+u-2.*c));
-      float e=max(smoothstep(uSil,uSil*1.6,sil),smoothstep(uRid,uRid*1.8,rid)*(1.-smoothstep(uSil,uSil*3.,sil)*.0));
-      e*=1.-far*0.;e*=1.-smoothstep(8.5,10.3,c);   // no lines on the far horizon
+      float rid=max(abs(l+r-2.*c),abs(d+u-2.*c))*step(sil,uSil);
+      float e=max(smoothstep(uSil,uSil*1.6,sil)*seen(nu),smoothstep(uRid,uRid*1.8,rid)*seen(vU));
+      e*=1.-smoothstep(8.5,10.3,nz);   // no lines on the far horizon
       col=mix(col,uLine,clamp(e*uLA,0.,1.));
       col+=(hs(vU*913.+fract(uT)*37.)-.5)*uFilm;
       vec2 q=vU-.5;col*=1.-uVig*dot(q,q)*1.6;
       gl_FragColor=vec4(col,1.);}`}));
   post.frustumCulled=false;const postS=new THREE.Scene();postS.add(post);const postC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   const sz=new THREE.Vector2();
-  const sizeRTs=()=>{R.getDrawingBufferSize(sz);if(rtMain.width!==sz.x||rtMain.height!==sz.y){rtMain.setSize(sz.x,sz.y);postU.uPx.value.set(1/sz.x,1/sz.y)}
+  const sizeRTs=()=>{R.getDrawingBufferSize(sz);if(rtMain.width!==sz.x||rtMain.height!==sz.y){rtMain.setSize(sz.x,sz.y);rtLand.setSize(sz.x,sz.y);postU.uPx.value.set(1/sz.x,1/sz.y);U.uRes.value.set(sz.x,sz.y)}
     const rw=Math.max(64,Math.round(sz.x*MOON.res)),rh=Math.max(64,Math.round(sz.y*MOON.res));if(rtRefl.width!==rw||rtRefl.height!==rh)rtRefl.setSize(rw,rh)};
 
   // the one place the scene is drawn (10, frame) goes through here: only the main camera, and only when the moon look is on, takes the longer way
@@ -138,7 +153,8 @@ const MOON={on:false,
     if(camera!==cam){U.uUseRefl.value=0;const r=_render(scene,camera);U.uUseRefl.value=1;return r}   // the boat's cube camera: her glass sees the glyph water, not a second reflection
     busy=true;const prevRT=R.getRenderTarget();sizeRTs();sunStep();
     if(mirStep()){const sv=surf.visible;surf.visible=false;R.clippingPlanes=clip;R.setRenderTarget(rtRefl);R.clear();_render(scene,mir);R.clippingPlanes=[];surf.visible=sv;U.uUseRefl.value=1}else U.uUseRefl.value=0;
-    R.setRenderTarget(rtMain);R.clear();_render(scene,camera);
+    const lm=camera.layers.mask;camera.layers.set(LAND);R.setRenderTarget(rtLand);R.clear();_render(scene,camera);camera.layers.mask=lm;U.uNF2.value.set(camera.near,camera.far);
+    U.uShoreOn.value=1;R.setRenderTarget(rtMain);R.clear();_render(scene,camera);U.uShoreOn.value=0;
     postU.uT.value+=.016;postU.uNF.value.set(camera.near,camera.far);R.setRenderTarget(prevRT);_render(postS,postC);busy=false};
 
   // ---- switching between the two looks
@@ -149,23 +165,39 @@ const MOON={on:false,
     sunMat.uniforms.uCol.value.set(MOON.sunCol);discMat.color.set(MOON.sunCol);sunMat.uniforms.uGlow.value=MOON.sunGlow;
     rockU.uBase.value.set(MOON.rock);rockU.uTop.value.set(MOON.rockTop);rockU.uSpeck.value.set(MOON.speck);rockU.uDeep.value.set(MOON.deep);rockU.uSpA.value=MOON.speckAmt;rockU.uSpS.value=MOON.speckSize;rockU.uGrain.value=MOON.grain;rockU.uRim.value=MOON.rim;
     postU.uLine.value.set(MOON.line);postU.uLW.value=MOON.lineW;postU.uSil.value=MOON.lineSil;postU.uRid.value=MOON.lineRidge;postU.uLA.value=MOON.lineAmt;postU.uFilm.value=MOON.film;postU.uVig.value=MOON.vignette;
-    S.traverse(o=>{if(o.isSprite&&o.parent&&o.parent.name==='sky-clouds'){o.material.color.set(MOON.clouds);o.material.opacity=MOON.cloudAlpha}})};
+    const cl=S.getObjectByName('sky-clouds');if(cl)cl.visible=!!MOON.skyClouds;   // Ady (13 Dec): no clouds in the sky for now, in this look
+    if(typeof SESS!=='undefined'&&saved)SESS.hide=MOON.islandMist?saved.hide:false;   // the cloud over unvisited islands (11): off in this look unless asked for
+    dotMat.color.set(MOON.dots);dotMat.size=MOON.dotSize;
+    mistStep();U.uShore.value.set(MOON.shore);U.uShoreF.value=MOON.shoreFade;U.uShoreL.value=MOON.shoreLine};
+  // waterfalls as tiny dots: each falls' crystals (11, an instanced mesh) are hidden and a dot drawn where each crystal is
+  const dotMat=new THREE.PointsMaterial({color:C(MOON.dots),size:MOON.dotSize,sizeAttenuation:false,fog:false,depthWrite:false,transparent:true});
+  const DOTS=new Map();const _m=new THREE.Matrix4(),_p=new THREE.Vector3();
+  const isFalls=o=>o.isInstancedMesh&&o.geometry&&o.geometry.type==='OctahedronGeometry';
+  const dotsFind=()=>S.traverse(o=>{if(isFalls(o)&&!DOTS.has(o)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(o.count*3),3));
+      const pt=new THREE.Points(g,dotMat);pt.frustumCulled=false;S.add(pt);DOTS.set(o,{pt})}});
+  const dotsStep=()=>{DOTS.forEach((d,o)=>{if(!o.parent){S.remove(d.pt);d.pt.geometry.dispose();DOTS.delete(o);return}
+      o.visible=false;
+      const a=d.pt.geometry.attributes.position;for(let i=0;i<o.count;i++){o.getMatrixAt(i,_m);_p.setFromMatrixPosition(_m).applyMatrix4(o.matrixWorld);a.setXYZ(i,_p.x,_p.y,_p.z)}a.needsUpdate=true})};
+  // the cloud over unvisited islands (11, soft sprites) fades slowly; in this look it is hidden at once, sprite by sprite, and shown again on switching back
+  const MIST=new Set();
+  const mistStep=()=>{const g=S.getObjectByName('session-islands');if(!g)return;g.traverse(o=>{if(o.isSprite&&o.material.blending!==THREE.AdditiveBlending){if(!MOON.islandMist){if(o.visible){o.visible=false;MIST.add(o)}}else if(MIST.has(o)){o.visible=true;MIST.delete(o)}}})};
+  const mistOff=()=>{MIST.forEach(o=>o.visible=true);MIST.clear()};
+  const dotsOff=()=>{DOTS.forEach((d,o)=>{o.visible=true;S.remove(d.pt);d.pt.geometry.dispose()});DOTS.clear()};
   const setLook=on=>{if(on===MOON.on)return;
-    if(on){saved={bg:S.background.clone(),uBG:surfU.uBG.value.clone(),ls:bedU.uLs.value,filter:cv.style.filter,cloud:null};
-      S.traverse(o=>{if(!saved.cloud&&o.isSprite&&o.parent&&o.parent.name==='sky-clouds')saved.cloud={c:o.material.color.clone(),a:o.material.opacity}});
+    if(on){saved={bg:S.background.clone(),uBG:surfU.uBG.value.clone(),ls:bedU.uLs.value,filter:cv.style.filter,hide:typeof SESS!=='undefined'?SESS.hide:true};
       MOON.on=true;SUN.visible=true;swapLand();useMoonWater(true);cv.style.filter='';apply()}
-    else{MOON.on=false;SUN.visible=false;giveBack();useMoonWater(false);U.uUseRefl.value=1;
+    else{MOON.on=false;SUN.visible=false;giveBack();useMoonWater(false);dotsOff();mistOff();U.uUseRefl.value=1;{const cl=S.getObjectByName('sky-clouds');if(cl)cl.visible=true}if(typeof SESS!=='undefined'&&saved)SESS.hide=saved.hide;
       if(typeof applyTheme==='function')applyTheme(LIGHT);else if(saved){S.background.copy(saved.bg);surfU.uBG.value.copy(saved.uBG);bedU.uLs.value=saved.ls;cv.style.filter=saved.filter}}
     document.documentElement.dataset.look=on?'moon':'';if(!pan.hidden)draw()};
   // the theme switch (day/night) and the colour panel set their own colours; while the moon look is on, ours win
   if(typeof applyTheme==='function'){const _t=applyTheme;applyTheme=function(l){_t(l);if(MOON.on){cv.style.filter='';apply()}}}
   (function step(){requestAnimationFrame(step);if(!MOON.on)return;U.uMoonPh.value=U.uPh?U.uPh.value:U.uMoonPh.value+.016;
-    if(M.fragmentShader!==moonFrag)useMoonWater(true);if(++tick%60===0)swapLand();   // islands rebuilt from a dev panel get the rock too
+    if(M.fragmentShader!==moonFrag)useMoonWater(true);if(tick++%60===0){swapLand();dotsFind();mistStep()}dotsStep();   // islands rebuilt from a dev panel get the rock too
     rockU.uCamP.value=cam.position})();
 
   // ---- the panel (key J): every value, "copy values" to lock them later, as with the other panels
-  const F=[['look',null,'h','sky and sun'],['sky','sky','color'],['sunCol','sun','color'],['sunAz','sun direction (degrees)','range',0,360,1],['sunEl','sun height (degrees)','range',-5,40,.5],['sunSize','sun size (degrees across)','range',4,70,.5],['sunSides','sun sides','range',6,96,1],['sunGlow','sun glow','range',0,2,.01],['clouds','clouds','color'],['cloudAlpha','cloud opacity','range',0,1,.01],
-    ['water',null,'h','water'],['water','water colour','color'],['waterAlpha','see-through (low is clearer)','range',0,1,.01],['mirror','mirror','range',0,1,.01],['ripple','ripple in the reflection','range',0,.06,.001],['glyphs','N / A letters (key N)','check'],['glyphAlpha','letters strength','range',0,1,.01],['glyphCol','letters colour','color'],['bed','sea-bed grid','range',0,1,.01],['res','reflection sharpness','range',.25,1,.05],
+  const F=[['look',null,'h','sky and sun'],['sky','sky','color'],['sunCol','sun','color'],['sunAz','sun direction (degrees)','range',0,360,1],['sunEl','sun height (degrees)','range',-5,40,.5],['sunSize','sun size (degrees across)','range',4,70,.5],['sunSides','sun sides','range',6,96,1],['sunGlow','sun glow','range',0,2,.01],['skyClouds','clouds in the sky','check'],['islandMist','cloud over unvisited islands','check'],
+    ['water',null,'h','water'],['water','water colour','color'],['waterAlpha','see-through (low is clearer)','range',0,1,.01],['mirror','mirror','range',0,1,.01],['ripple','ripple in the reflection','range',0,.06,.001],['glyphs','N / A letters (key N)','check'],['glyphAlpha','letters strength','range',0,1,.01],['glyphCol','letters colour','color'],['bed','sea-bed grid','range',0,1,.01],['shore','water near land','color'],['shoreFade','calm water reaches (depth)','range',0,150,1],['shoreLine','line where water meets rock','range',0,1,.01],['dots','waterfall dots','color'],['dotSize','waterfall dot size (pixels)','range',1,6,.5],['res','reflection sharpness','range',.25,1,.05],
     ['rock',null,'h','rock'],['rock','rock','color'],['rockTop','rock tops','color'],['speck','pale grain','color'],['speckAmt','pale grain amount','range',0,1,.01],['speckSize','pale grain size','range',.01,.4,.005],['grain','fine grain','range',0,1,.01],['rim','edge light','range',0,1.5,.01],['deep','rock under water','color'],
     ['line',null,'h','lines and finish'],['line','line colour','color'],['lineW','line width','range',.5,4,.1],['lineSil','silhouette lines (low is more)','range',.005,.2,.001],['lineRidge','ridge lines (low is more)','range',.002,.08,.001],['lineAmt','line strength','range',0,1,.01],['film','film grain','range',0,.2,.005],['vignette','dark corners','range',0,1,.01]];
   const pan=document.createElement('div');pan.id='moon-panel';pan.hidden=true;pan.setAttribute('role','dialog');pan.setAttribute('aria-label','moon look panel');
