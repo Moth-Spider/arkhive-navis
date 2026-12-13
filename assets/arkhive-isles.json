@@ -1,0 +1,358 @@
+{
+ "_": "Snapshot of MANGO's sea_isles view, 13 Dec 2026. Used when the live read fails. Refresh with docs/arkhive-data.md.",
+ "isles": [
+  {
+   "number": "1",
+   "date": "2026-01-15",
+   "date_label": "15-Jan-2026",
+   "kind": "standard",
+   "themes": [
+    "N/A"
+   ],
+   "pos_x": -103.24,
+   "pos_z": 94.56,
+   "is_next": false,
+   "record_count": 9
+  },
+  {
+   "number": "2",
+   "date": "2026-01-26",
+   "date_label": "26-Jan-2026",
+   "kind": "standard",
+   "themes": [
+    "N/A"
+   ],
+   "pos_x": 15.75,
+   "pos_z": -179.31,
+   "is_next": false,
+   "record_count": 8
+  },
+  {
+   "number": "3",
+   "date": "2026-02-09",
+   "date_label": "9-Feb-2026",
+   "kind": "standard",
+   "themes": [
+    "N/A"
+   ],
+   "pos_x": 133.84,
+   "pos_z": 174.61,
+   "is_next": false,
+   "record_count": 10
+  },
+  {
+   "number": "3.1",
+   "date": "2026-02-23",
+   "date_label": "23-Feb-2026",
+   "kind": "standard",
+   "themes": [
+    "N/A"
+   ],
+   "pos_x": 158.84,
+   "pos_z": 159.61,
+   "is_next": false,
+   "record_count": 1
+  },
+  {
+   "number": "4",
+   "date": "2026-03-09",
+   "date_label": "9-Mar-2026",
+   "kind": "standard",
+   "themes": [
+    "N/A"
+   ],
+   "pos_x": 253.16,
+   "pos_z": -160.97,
+   "is_next": false,
+   "record_count": 13
+  },
+  {
+   "number": "5",
+   "date": "2026-03-23",
+   "date_label": "23-Mar-2026",
+   "kind": "standard",
+   "themes": [
+    "N/A"
+   ],
+   "pos_x": -88.34,
+   "pos_z": 328.32,
+   "is_next": false,
+   "record_count": 6
+  },
+  {
+   "number": "6",
+   "date": "2026-04-06",
+   "date_label": "6-Apr-2026",
+   "kind": "standard",
+   "themes": [
+    "Collective Consciousness"
+   ],
+   "pos_x": -175.06,
+   "pos_z": -337.28,
+   "is_next": false,
+   "record_count": 7
+  },
+  {
+   "number": "7",
+   "date": "2026-04-20",
+   "date_label": "20-Apr-2026",
+   "kind": "standard",
+   "themes": [
+    "N/A"
+   ],
+   "pos_x": 394.47,
+   "pos_z": 144.19,
+   "is_next": false,
+   "record_count": 12
+  },
+  {
+   "number": "8",
+   "date": "2026-05-04",
+   "date_label": "4-May-2026",
+   "kind": "standard",
+   "themes": [
+    "Memory"
+   ],
+   "pos_x": -425.26,
+   "pos_z": 175.38,
+   "is_next": false,
+   "record_count": 11
+  },
+  {
+   "number": "9",
+   "date": "2026-05-18",
+   "date_label": "18-May-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": 212.09,
+   "pos_z": -452.79,
+   "is_next": false,
+   "record_count": 11
+  },
+  {
+   "number": "10",
+   "date": "2026-06-01",
+   "date_label": "1-Jun-2026",
+   "kind": "standard",
+   "themes": [
+    "Water"
+   ],
+   "pos_x": 161.4,
+   "pos_z": 515.31,
+   "is_next": false,
+   "record_count": 7
+  },
+  {
+   "number": "11",
+   "date": "2026-06-15",
+   "date_label": "15-Jun-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": -501.69,
+   "pos_z": -291.04,
+   "is_next": false,
+   "record_count": 6
+  },
+  {
+   "number": "12",
+   "date": "2026-06-29",
+   "date_label": "29-Jun-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": 605.6,
+   "pos_z": -132.84,
+   "is_next": false,
+   "record_count": 4
+  },
+  {
+   "number": "13",
+   "date": "2026-07-13",
+   "date_label": "13-Jul-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": -379.86,
+   "pos_z": 539.73,
+   "is_next": false,
+   "record_count": 7
+  },
+  {
+   "number": "14",
+   "date": "2026-07-27",
+   "date_label": "27-Jul-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": -89.57,
+   "pos_z": -694.25,
+   "is_next": false,
+   "record_count": 10
+  },
+  {
+   "number": "15",
+   "date": "2026-08-24",
+   "date_label": "24-Aug-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": 565.56,
+   "pos_z": 477.22,
+   "is_next": false,
+   "record_count": 6
+  },
+  {
+   "number": "16",
+   "date": "2026-09-07",
+   "date_label": "7-Sep-2026",
+   "kind": "standard",
+   "themes": [
+    "Animals"
+   ],
+   "pos_x": -779.35,
+   "pos_z": 31.74,
+   "is_next": false,
+   "record_count": 11
+  },
+  {
+   "number": "17",
+   "date": "2026-09-21",
+   "date_label": "21-Sep-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": 581.62,
+   "pos_z": -578.03,
+   "is_next": false,
+   "record_count": 15
+  },
+  {
+   "number": "17.1",
+   "date": "2026-10-04",
+   "date_label": "4-Oct-2026",
+   "kind": "standard",
+   "themes": [
+    "Ephemera"
+   ],
+   "pos_x": 606.62,
+   "pos_z": -593.03,
+   "is_next": false,
+   "record_count": 0
+  },
+  {
+   "number": "18",
+   "date": "2026-10-05",
+   "date_label": "5-Oct-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": -576.13,
+   "pos_z": -691.43,
+   "is_next": false,
+   "record_count": 9
+  },
+  {
+   "number": "19",
+   "date": "2026-10-19",
+   "date_label": "19-Oct-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": 931.51,
+   "pos_z": 126.07,
+   "is_next": false,
+   "record_count": 6
+  },
+  {
+   "number": "20",
+   "date": "2026-11-02",
+   "date_label": "2-Nov-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": -804.89,
+   "pos_z": 559.06,
+   "is_next": false,
+   "record_count": 4
+  },
+  {
+   "number": "21",
+   "date": "2026-11-16",
+   "date_label": "16-Nov-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": 224.71,
+   "pos_z": -994.94,
+   "is_next": false,
+   "record_count": 10
+  },
+  {
+   "number": "22",
+   "date": "2026-12-07",
+   "date_label": "7-Dec-2026",
+   "kind": "standard",
+   "themes": [
+    "Pending"
+   ],
+   "pos_x": 526.2,
+   "pos_z": 920.17,
+   "is_next": false,
+   "record_count": 4
+  },
+  {
+   "number": null,
+   "date": null,
+   "date_label": "Cinema Aux",
+   "kind": "cinema_aux",
+   "themes": [
+    "Film",
+    "Screening",
+    "Upcoming Event"
+   ],
+   "pos_x": -280,
+   "pos_z": 150,
+   "is_next": true,
+   "record_count": 0
+  },
+  {
+   "number": null,
+   "date": null,
+   "date_label": "Yanartas",
+   "kind": "yanartas",
+   "themes": [
+    "Mount Chimaera",
+    "Eternal Flames",
+    "Origin Story"
+   ],
+   "pos_x": 1400,
+   "pos_z": -2200,
+   "is_next": false,
+   "record_count": 0
+  },
+  {
+   "number": null,
+   "date": null,
+   "date_label": "Magnefire",
+   "kind": "magnefire",
+   "themes": [],
+   "pos_x": 960,
+   "pos_z": -980,
+   "is_next": false,
+   "record_count": 0
+  }
+ ]
+}

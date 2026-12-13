@@ -1,6 +1,6 @@
 # Code map
 
-The page loads ten classic scripts in order. They share one global scope, exactly as when it was a single script, so **the order in `index.html` matters** and a name defined in one file is visible in the next. Do not turn them into modules without testing.
+The page loads eleven classic scripts in order. They share one global scope, exactly as when it was a single script, so **the order in `index.html` matters** and a name defined in one file is visible in the next. Do not turn them into modules without testing.
 
 | File | What is in it |
 |---|---|
@@ -14,6 +14,7 @@ The page loads ten classic scripts in order. They share one global scope, exactl
 | `08-theme-input-and-oars.js` | day and night, keyboard and touch input, handling (`TUNE`), the oars (`rowStep`) |
 | `09-school-of-ships.js` | the school: seven rainbow glass ships (`spawnFleet`, `fleetMat`, `updateFleet`) |
 | `10-wake-and-main-loop.js` | the wake rings, the lat/long readout, the main loop `frame()` |
+| `11-arkhive-isles.js` | the Arkhive's isles: sessions read from the MANGO database (or `assets/arkhive-isles.json`) as glass islets (`ARK`, `arkIsles`). See `docs/arkhive-data.md` |
 
 `03-chimera-model.js` is the largest file (about 110 KB) and has very long lines: it came from a separate lab page. Edit it with care and keep changes small, so two people working at once do not collide.
 
