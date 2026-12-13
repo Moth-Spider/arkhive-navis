@@ -122,7 +122,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.24 | Session 10 ribbon of water: arcs overhead now; riding up it would be a much bigger build | undecided | | | Yes |
 | 1.25 | Session 17.1 (spoken only, no items): ring of arches with an empty box for now; or a message in a bottle, or nothing | undecided | | | Yes |
 | 1.26 | Real weather on each session's date | later | | Backend | |
-| 1.34 | Smooth island feet: land curves into the sea bed and runs on just under it, no flat flicker or zigzag edge; far islands built finer | in PR | Ady | | Yes: check it |
+| 1.34 | Smooth island feet (land curves into the sea bed, no flicker or zigzag); far islands drawn smooth and finer in the land look (80 cells, about 285k triangles in all) | in PR #29 | Ady | | Yes: check it; choose how to keep it light (detail by distance, auto quality) |
 
 ## Phase 2: choosing and the private hull
 
