@@ -313,7 +313,7 @@ const SESS={
         m.position.set(Math.cos(a)*ring*e,b.H*.5+(14+Math.sin(s.t*.9+j)*1.2)*e,Math.sin(a)*ring*e);m.rotation.y=s.t*.5+j;m.scale.setScalar(.2+.8*e)})});
     focusStep(dt);
     if(near){lamp.position.copy(near.box.grp.position);lamp.position.y+=near.box.H*4;   /* above the ring of items, not on the glass */lamp.intensity=1.2+.6*near.box.open}else lamp.intensity=0;
-    hud(!!near&&bd<SESS.openAt*1.2);if(!near)return;
+    hud(!!near&&bd<SESS.openAt*1.2);SESS.at=near;   /* the island the boat is at, for the pool view (16-pool-camera.js) */if(!near)return;
     // the boat never enters rock: its hull and its oars' reach (HITP, as at Yanartas) are tested where it would be; if any point is within SESS.draft of rock it stays where it was
     const I=near,sol=(x,z)=>hAt(I,x-I.cx,z-I.cz)>-SESS.draft,hit=(x,z,h)=>{const fx=-Math.cos(h),fz=Math.sin(h);for(const[a,b]of HITP)if(sol(x+fx*a-fz*b,z+fz*a+fx*b))return true;return false};
     if(hit(s.x,s.z,s.h)){if(!hit(px,pz,h0)){s.x=px;s.z=pz;s.h=h0;s.v=0;s.vb=0;s.yv=0}else if(s.v+s.vb>0){s.x=px;s.z=pz;s.v=0;s.vb=0}}
@@ -360,9 +360,10 @@ const SESS={
     // a point in front of the camera, a little to the right of the card, in the box's own space
     const D=40;cam.getWorldDirection(_d);_t.copy(cam.position).addScaledVector(_d,D);
     const right=new THREE.Vector3().crossVectors(_d,cam.up).normalize();_t.addScaledVector(right,D*.12);
+    /* in the pool view (16-pool-camera.js) it comes to the boat's side instead, so the boat, the box and the item are all in view */let Dd=D,fr=.5;if(typeof POOL!=='undefined'&&POOL.k>0){POOL.beside(_t);Dd=_t.distanceTo(cam.position);fr=.5+(POOL.item.frac-.5)*POOL.k}
     b.items.worldToLocal(_t);const k=Math.min(1,dt*4);m.position.lerp(_t,k);
     b.items.getWorldQuaternion(_q).invert().multiply(cam.quaternion);m.quaternion.slerp(_q,k);
-    const g=m.geometry.parameters||{},hh=g.height||(g.radius||1)*2,visH=2*D*Math.tan(cam.fov*Math.PI/360),sc=.5*visH/hh;m.scale.setScalar(m.scale.x+(sc-m.scale.x)*k)}
+    const g=m.geometry.parameters||{},hh=g.height||(g.radius||1)*2,visH=2*Dd*Math.tan(cam.fov*Math.PI/360),sc=fr*visH/hh;m.scale.setScalar(m.scale.x+(sc-m.scale.x)*k)}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&focus){unfocus();e.stopPropagation()}});
   // keys: with the box open, enter brings the first item into focus; while one is in focus the arrows step through them (and do not steer the boat)
   addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
