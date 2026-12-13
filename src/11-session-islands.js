@@ -137,24 +137,34 @@ const SESS={
     I.box={grp,hinge,items,open:0,H};
   }
   // the special encounters' own pieces: a waterfall (a rock lintel and a falling sheet of water) or a bridge with the box on a rope
-  const fallTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');x.fillStyle='rgba(255,255,255,0)';x.fillRect(0,0,64,256);
-    for(let k=0;k<70;k++){x.fillStyle='rgba(235,248,255,'+(.15+Math.random()*.5)+')';x.fillRect(Math.random()*64,Math.random()*256,1+Math.random()*2,20+Math.random()*60)}
-    const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;return tx})();
-  const fallMat=new THREE.MeshBasicMaterial({map:fallTex,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide});
   const ropeMat=new THREE.LineBasicMaterial({color:0x9a9a9a});
+  // a natural arch of rock across the water: rough stones piled along a curve, in the islands' own glass-rock, legs set into the banks
+  function makeArch(cx,cz,span,top,thick,seed){const g=new THREE.Group();let r=seed*9301+49297;const rnd=()=>(r=(r*9301+49297)%233280)/233280;
+    const N=Math.round(span/thick*1.6)+6;
+    for(let k=0;k<=N;k++){const a=Math.PI*k/N,x=-Math.cos(a)*span/2,y=-4+(top+4)*Math.pow(Math.sin(a),.8),s=thick*(.7+.6*rnd())*(1+.5*(1-Math.sin(a)));   // thicker at the feet
+      const m=new THREE.Mesh(new THREE.IcosahedronGeometry(s,0),islM);m.position.set(cx+x+(rnd()-.5)*thick*.5,y+(rnd()-.5)*thick*.4,cz+(rnd()-.5)*thick*.6);
+      m.rotation.set(rnd()*6,rnd()*6,rnd()*6);m.scale.set(1+.5*rnd(),.7+.4*rnd(),1+.4*rnd());g.add(m)}
+    g.userData.under=top-thick*.9;return g}   // the underside of the arch's crown
+  // the falling water: many small crystals that drop from the arch and shimmer as they turn
+  const FALLS=[],crysGeo=new THREE.OctahedronGeometry(.9,0),crysMat=new THREE.MeshBasicMaterial({color:0xdff4ff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}),_cm=new THREE.Matrix4(),_cq=new THREE.Quaternion(),_ce=new THREE.Euler(),_cs=new THREE.Vector3(),_cp=new THREE.Vector3();
+  function makeCrystals(cx,cz,w,top,n){const im=new THREE.InstancedMesh(crysGeo,crysMat,n);im.frustumCulled=false;
+    const P=[];for(let k=0;k<n;k++)P.push({x:(Math.random()-.5)*w,z:(Math.random()-.5)*6,y:Math.random()*top,v:18+Math.random()*14,ph:Math.random()*6.3,s:.5+Math.random()*.9});
+    im.userData={P,top,cx,cz,w};FALLS.push(im);return im}
+  function crystalsStep(dt,t){for(const im of FALLS){const {P,top,cx,cz,w}=im.userData;
+    P.forEach((q,k)=>{q.y-=q.v*dt;if(q.y<-1){q.y=top;q.x=(Math.random()-.5)*w}
+      _ce.set(t*2+q.ph,t*1.3+q.ph,0);_cq.setFromEuler(_ce);const sh=q.s*(.6+.4*Math.sin(t*9+q.ph*3));_cs.set(sh,sh*1.6,sh);_cp.set(cx+q.x,q.y,cz+q.z);_cm.compose(_cp,_cq,_cs);im.setMatrixAt(k,_cm)});
+    im.instanceMatrix.needsUpdate=true}}
   function makeFeature(I){const g=new THREE.Group();
     if(I.enc==='falls'){const u=I.pu+I.P*.98,x=riv(I,u),W=SESS.riverW+60,top=SESS.plateau+SESS.gorgeH*.75;
-      const lin=new THREE.Mesh(new THREE.BoxGeometry(W+40,14,22),islM);lin.position.set(I.cx+x,top,I.cz+u);g.add(lin);
-      const sheet=new THREE.Mesh(new THREE.PlaneGeometry(SESS.riverW+8,top-7,1,1),fallMat);sheet.position.set(I.cx+x,(top-7)/2,I.cz+u);g.add(sheet);
-      fallTex.repeat.set(2,1)}
+      const arch=makeArch(I.cx+x,I.cz+u,W+30,top,11,I.seed+1);g.add(arch);
+      g.add(makeCrystals(I.cx+x,I.cz+u,SESS.riverW+6,arch.userData.under,520))}
     if(I.enc==='bridge'){const u=I.bu,x=I.bx,y=SESS.plateau+16,W=SESS.riverW+90;
-      const deck=new THREE.Mesh(new THREE.BoxGeometry(W,4,14),islM);deck.position.set(I.cx+x,y,I.cz+u);g.add(deck);
-      [-1,1].forEach(sd=>{const ab=new THREE.Mesh(new THREE.BoxGeometry(18,y,18),islM);ab.position.set(I.cx+x+sd*(W/2-9),y/2,I.cz+u);g.add(ab)});
-      I.hang=y-2-7*SESS.box-6;
-      const rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-6,0)]),ropeMat);rope.position.set(I.cx+x,y-2,I.cz+u);g.add(rope);I.rope=rope}
+      const arch=makeArch(I.cx+x,I.cz+u,W,y,7,I.seed+2);g.add(arch);const under=arch.userData.under;
+      I.hang=under-7*SESS.box-6;
+      const rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-6,0)]),ropeMat);rope.position.set(I.cx+x,under,I.cz+u);g.add(rope);I.rope=rope}
     return g}
   function build(){
-    G.children.slice().forEach(o=>{G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())});isl=[];
+    G.children.slice().forEach(o=>{G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())});isl=[];FALLS.length=0;
     const R1=SESS.r0+SESS.rPer*SESS.data[0].items.length;let th=0,main=0;const all=[];
     SESS.data.forEach((s,i)=>{const tiny=s.n%1!==0,seed=(i*1.37)%6.28;
       all.push({cx:0,cz:0,R:tiny?SESS.tinyR:SESS.r0+SESS.rPer*s.items.length,s,seed,tiny,enc:s.enc||SESS.drafts[s.n]||(tiny?'pool':SESS.encounters[main++%SESS.encounters.length])})});
@@ -193,7 +203,7 @@ const SESS={
     if(near&&!visited.has(near.s.n)){visited.add(near.s.n);saveVisited()}   // sailing into an island's waters is a visit
     isl.forEach(I=>{const f=I.fog,want=hidden(I)?1:0;if(f.a!==want){f.a+=(want-f.a)*Math.min(1,dt*1.5);if(Math.abs(f.a-want)<.01)f.a=want}
       f.g.visible=f.a>0;I.box.grp.visible=f.a<.6;if(f.g.visible)f.g.children.forEach(sp=>{sp.material.opacity=SESS.cloud*f.a;sp.position.y+=Math.sin(s.t*.2+sp.userData.ph)*.03})});
-    fallTex.offset.y+=dt*1.4;
+    crystalsStep(dt,s.t);
     // the bridge: pass under the box and it drops into the boat; leave the island's waters and it goes back up
     isl.forEach(I=>{if(I.enc!=='bridge')return;const g=I.box.grp;
       if(I.drop===0&&near===I&&Math.hypot(s.x-g.position.x,s.z-g.position.z)<20){I.drop=1;I.dt=0}
