@@ -20,7 +20,10 @@ const SESS={
   ridgeH:46,      // height of the rocky ridges inland
   crag:1,         // how fine the ridges and crags are
   stacks:5,       // sea stacks: rock pillars standing off the shore
-  riverW:48,      // passage width
+  riverW:64,      // passage width: wide enough for the oars' full reach with room to steer (the boat spans about 23 with its oars)
+  floor:-22,      // depth of the passages and pools: deep enough that the oar blades never come near the rock
+  skirt:140,      // the land runs on under the water from the shore down to the sea bed (y -60), as Yanartas does
+  draft:10,       // the boat is stopped wherever rock under its footprint (hull and oars, HITP) is shallower than this: the oar blades reach down to about -7.3, so 10 keeps them 2.5 clear
   meander:.16,    // how much the passage bends, as a share of the radius
   pool:70,        // radius of the pool the box stands in or beside
   gorgeH:55,      // how high the gorge walls rise above the land
@@ -82,21 +85,24 @@ const SESS={
     // a ragged coast: headlands and bays from noise round the shore
     const rr=I.R*(1+SESS.coast*2*(fbm(ca*1.6+sd,sa*1.6-sd)-.5)+.05*Math.sin(5*a+I.seed*11));
     let h=-14+(SESS.plateau+14)*ss(rr,rr-SESS.cliff,d);
+    if(d>rr)h-=50*ss(rr,rr+SESS.skirt,d);                                 // under the water the slope goes on down to the sea bed: the island stands on the floor, it does not float
     const off=Math.abs(x-riv(I,u)),w=SESS.riverW*.5;
     // rocky ridges: ridged noise (sharp crests where the noise folds), rising inland, kept low beside the passage and round the pool so the coves still read
     if(d<rr){const f=.011*SESS.crag;let rg=0,amp=1,ff=f;for(let o=0;o<3;o++){rg+=amp*(1-Math.abs(2*vn(x*ff+sd*13,u*ff-sd*7)-1))**2;ff*=2.1;amp*=.45}
       const inland=ss(rr-SESS.cliff*.4,rr-SESS.cliff*2.2,d),clear=ss(w+12,w+70,off)*ss(I.P+10,I.P+70,Math.hypot(x-I.px,u-I.pu));
       h+=SESS.ridgeH*rg/1.6*inland*clear+6*(fbm(x*.03+sd,u*.03)-.5)}
     // sea stacks off the shore, none in front of the passage mouth
-    for(const k of I.stk)h=Math.max(h,k.h*ss(k.r,k.r*.35,Math.hypot(x-k.x,u-k.u))-14);
+    // rises (stacks, rocks, islet, ledge) lift the ground toward their peak only where they stand; away from them the ground keeps its own depth, so nothing leaves a flat floor round the island
+    const rise=(peak,q)=>{if(q>0&&peak>h)h+=(peak-h)*q};
+    for(const k of I.stk)rise(k.h-14,ss(k.r,k.r*.35,Math.hypot(x-k.x,u-k.u)));
     if((I.enc==='gorge'||I.enc==='falls')&&u>I.pu-I.P*1.4)h+=SESS.gorgeH*ss(w,w+50,off)*(1-ss(w+90,w+200,off))*ss(rr-SESS.cliff*.5,rr-SESS.cliff*1.5,d);   // the walls
-    let c=u>I.pu?ss(w,w-14,off):0;                                      // the passage, from the south shore to the pool
+    let c=u>I.pu?ss(w,w-10,off):0;                                      // the passage, from the south shore to the pool
     c=Math.max(c,ss(I.P,I.P-18,Math.hypot(x-I.px,u-I.pu)));             // the pool
-    h=h*(1-c)+(-8)*c;
+    h=Math.min(h,h*(1-c)+SESS.floor*c);                                 // cuts only ever deepen: out past the shore the sea bed stays where it is
     const db=Math.hypot(x-I.bx,u-I.bu);
-    if(I.islet)h=Math.max(h,9.5*ss(I.islet+6,I.islet-4,db)-8);
-    for(const k of I.rocks)h=Math.max(h,(k.h+6)*ss(k.r,k.r*.4,Math.hypot(x-k.x,u-k.u))-6);
-    if(I.enc==='gorge'||I.enc==='falls')h=Math.max(h,11*ss(16,8,db)-8);                 // the ledge
+    if(I.islet)rise(1.5,ss(I.islet+6,I.islet-4,db));
+    for(const k of I.rocks)rise(k.h,ss(k.r,k.r*.4,Math.hypot(x-k.x,u-k.u)));
+    if(I.enc==='gorge'||I.enc==='falls')rise(3,ss(16,8,db));                 // the ledge
     return h;
   }
   // the physical forms, in metres (one metre = 4 units, then times itemScale). Media words from the sheet are matched loosely.
@@ -159,10 +165,10 @@ const SESS={
     const dz=(ISL.z-ISL.R-SESS.toYan*MAXV)-Math.max(...isl.map(J=>J.cz+J.R*1.1));isl.forEach(J=>{J.cz+=dz;J.cx+=ISL.x});
     isl.forEach(I=>{
       plan(I);
-      const W=I.R*2.5,seg=Math.min(180,Math.round(W/12)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
+      const W=2*(I.R*(1+SESS.coast+.05)+SESS.skirt+30),seg=Math.min(200,Math.round(W/12)),g=new THREE.PlaneGeometry(W,W,seg,seg);g.rotateX(-Math.PI/2);
       const p=g.attributes.position,keep=new Uint8Array(p.count);
-      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-3||Math.hypot(x,u)<I.R*.95?1:0}
-      const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop the sea floor round the island: the sea is see-through
+      for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-60?1:0}
+      const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop what lies flat on the sea bed: the bed has its own grid
       g.computeVertexNormals();const m=new THREE.Mesh(g,islM);m.position.set(I.cx,0,I.cz);G.add(m);
       makeBox(I);G.add(I.box.grp);G.add(makeFog(I));
       const ft=makeFeature(I);if(ft.children.length)G.add(ft);
@@ -175,6 +181,8 @@ const SESS={
   {const I=isl[0];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=state.camH=-Math.PI/2}
   // the main loop calls this after each move: land is solid, the passage and the open sea are not. It also opens and closes the boxes
   let near=null,lastT=0;
+  // the ground under the water at a world point, for the oars (08 lifts each blade clear of it); -60 (the sea bed) away from the islands
+  window.sessGround=function(x,z){for(const I of isl){const dx=x-I.cx,dz=z-I.cz;if(dx*dx+dz*dz<(I.R*(1+SESS.coast+.05)+SESS.skirt)**2)return Math.max(-60,hAt(I,dx,dz))}return -60};
   window.sessHit=function(s,px,pz,h0){
     const dt=Math.min(.1,Math.max(0,s.t-lastT));lastT=s.t;
     near=null;for(const I of isl){const dx=s.x-I.cx,dz=s.z-I.cz;if(dx*dx+dz*dz<(I.R*1.3)**2){near=I;break}}
@@ -203,7 +211,9 @@ const SESS={
     focusStep(dt);
     if(near){lamp.position.copy(near.box.grp.position);lamp.position.y+=near.box.H;lamp.intensity=1.2+.6*near.box.open}else lamp.intensity=0;
     hud(!!near&&bd<SESS.openAt*1.2);if(!near)return;
-    if(hAt(near,s.x-near.cx,s.z-near.cz)>-1.5){s.x=px;s.z=pz;s.h=h0;s.v=0;s.vb=0;s.yv=0}
+    // the boat never enters rock: its hull and its oars' reach (HITP, as at Yanartas) are tested where it would be; if any point is within SESS.draft of rock it stays where it was
+    const I=near,sol=(x,z)=>hAt(I,x-I.cx,z-I.cz)>-SESS.draft,hit=(x,z,h)=>{const fx=-Math.cos(h),fz=Math.sin(h);for(const[a,b]of HITP)if(sol(x+fx*a-fz*b,z+fz*a+fx*b))return true;return false};
+    if(hit(s.x,s.z,s.h)){if(!hit(px,pz,h0)){s.x=px;s.z=pz;s.h=h0;s.v=0;s.vb=0;s.yv=0}else if(s.v+s.vb>0){s.x=px;s.z=pz;s.v=0;s.vb=0}}
   };
   // a quiet line at the top while inside an island's waters; when the box is open, the list of what is in it
   const tag=document.createElement('div');tag.className='hud';tag.setAttribute('aria-live','polite');tag.style.cssText='top:calc(60px + env(safe-area-inset-top,0px));text-align:center;color:var(--mute);font-family:var(--font)';document.body.appendChild(tag);
@@ -255,7 +265,7 @@ const SESS={
     const rc=cv.getBoundingClientRect();ndc.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(ndc,cam);
     const hit=ray.intersectObjects(near.box.items.children.filter(o=>o.visible),false)[0];if(hit)focusOn(near,near.box.items.children.indexOf(hit.object));else if(focus)unfocus()});
   // dev panel (key I): the dials, which encounter an island has, a jump to any island, copy values
-  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5],['cloud',0,1,.05]];
+  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['floor',-55,-8,1],['skirt',20,300,5],['draft',1,12,.5],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5],['cloud',0,1,.05]];
   const sel=(attr,opts)=>'<select '+attr+' style="font:inherit;background:transparent;color:var(--ink)">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
     pan.innerHTML='<h2>session islands · draft</h2>'+

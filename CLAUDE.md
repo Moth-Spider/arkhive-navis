@@ -19,11 +19,16 @@ Noah's Arkhive: a 3D sea (three.js r147, plain scripts, no build step) with a gl
 - Nothing personal is collected. Any shared-sea data must be anonymous (see `docs/online-plan.md`).
 - Do not change the **locked values** (`docs/locked-values.md`) without Ady's say-so. In particular `ISL.z` stays 2430 for testing until Ady says to restore 27420.
 - Do not remove things Ady removed (towers, tombs, cypress grove, outside flames) or "fix" things Ady likes (the plume, the crater bowl, the mossy green).
+- **Foundations for every island and every update (Ady, 12 Dec 2026):**
+  1. Land reaches the sea bed (y -60): an island's slope runs on under the water down to the floor, as Yanartas does. Nothing floats.
+  2. Every passage is cut deep and wide enough for the oars. The oars never touch rock: each blade lifts clear of the ground under it (`08`, using `islGround` and `sessGround`), as in the Yanartas cave.
+  3. The boat never enters rock or land. It is stopped before any part of it (hull and oars' reach, `HITP`) comes near rock, not pushed out afterwards.
+  Any new island, passage, cave or feature must keep all three. Check them before a pull request.
 - Do not edit `assets/boat.glb` or the chimera look casually; those are Ady's sculptural work.
 
 ## Code conventions
 - Classic scripts loaded in order from `index.html` (`src/01` to `src/12`, with `data/sessions.js` just before `src/11`); they share one global scope. See `docs/code-map.md`. Keep that order.
-- Check a new global name against the existing ones. Names already taken (not exhaustive): `SEA` (not `SW`, which is a swatch list in the customiser), `SWD`, `swDir`, `PU`, `swH`, `swUpdate`, `puAt`, `puFade`, `swW`, `swOm`, `swP0`, `swP1`, `CAVE` (not `CV`), `zCoast`, `zMouth`, `zT`, `zC`, `zW`, `cxz`, `hwE`, `chRad`, `chanTun`, `chanCh`, `chanAll`, `ceilY`, `chanFloor`, `platH`, `floorH`, `caveK`, `islM`, `islGround`, `HITP`, `R` (the renderer), `MR`, `rowStep`, `applyTheme`, `islTheme`, `surf`, `surfU`, `bed`, `zoom`, `zoomT`, `LK`, `CAMD`, `islBuild`, `islFire`, `islRebuild`, `CUT`, `CUTP`, `CAMS`, `CHIP`, `CHIS`, `SESSIONS`, `SESS`, `sessHit`, `LEDGER`.
+- Check a new global name against the existing ones. Names already taken (not exhaustive): `SEA` (not `SW`, which is a swatch list in the customiser), `SWD`, `swDir`, `PU`, `swH`, `swUpdate`, `puAt`, `puFade`, `swW`, `swOm`, `swP0`, `swP1`, `CAVE` (not `CV`), `zCoast`, `zMouth`, `zT`, `zC`, `zW`, `cxz`, `hwE`, `chRad`, `chanTun`, `chanCh`, `chanAll`, `ceilY`, `chanFloor`, `platH`, `floorH`, `caveK`, `islM`, `islGround`, `HITP`, `R` (the renderer), `MR`, `rowStep`, `applyTheme`, `islTheme`, `surf`, `surfU`, `bed`, `zoom`, `zoomT`, `LK`, `CAMD`, `islBuild`, `islFire`, `islRebuild`, `CUT`, `CUTP`, `CAMS`, `CHIP`, `CHIS`, `SESSIONS`, `SESS`, `sessHit`, `sessGround`, `LEDGER`.
 - Use `/* */` comments when inserting into the long one-line statements.
 - The long lines are real. Do not reformat files (it makes every line a conflict). Prefer adding a new file to rewriting a big one.
 
