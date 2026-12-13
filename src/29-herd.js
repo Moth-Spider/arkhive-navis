@@ -3,7 +3,7 @@
 // when the boat sails away they wander back up and graze again. Cows in the chimera's look (dark glass, tiger stripes, a pale rim),
 // not chimeras. No bells (Ady, 13 Dec). They never leave the land: every step is checked against the island's own ground.
 const HERD = (() => {
-  const H = { on: true, count: 7, size: 1, near: 1.7, far: 2.3, run: 34, walk: 5, grazeR: 0.55, show: 3200 };
+  const H = { on: true, count: 7, size: 1.5, near: 1.7, far: 2.3, run: 34, walk: 5, grazeR: 0.55, show: 3200 };
   const cows = [];
   let I = null, grp = null, key = null;
 
@@ -77,6 +77,7 @@ const HERD = (() => {
     if (!H.on || typeof SESS === 'undefined' || !SESS.placed || typeof state === 'undefined') return;
     if (!I || key === null || !SESS.placed.includes(I)) { const J = SESS.placed.find(X => X.mound); if (J !== I) setup(J || null); }
     if (!I || !grp) return;
+    if (mat.userData.light !== LIGHT) { mat.userData.light = LIGHT; mat.color.set(LIGHT ? 0x0b0b0b : 0x8e8e94); }   // as the chimera: dark glass by day, pale by night
     const [mx, mz] = toW(I.mound.x, I.mound.u), bd = Math.hypot(state.x - mx, state.z - mz);
     grp.visible = Math.hypot(state.x - I.cx, state.z - I.cz) < H.show + I.R;
     if (!grp.visible) return;
