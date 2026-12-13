@@ -110,7 +110,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.14 | The 24 island forms as built | waiting | Ady | | Yes: verdict on the forms |
 | 1.15 | Colour panel values for night and day | waiting | Ady | 1.12 | Yes: try it and lock values |
 | 1.16 | Waterfall look (curtain, layers, strands or glass water) | waiting | Ady | | Yes: choose a look. Sessions 2 and 18 depend on it |
-| 1.29 | Session 3 (09/02/2026) cave: organic hill instead of the square walls (which also raised a flat shelf out of the sea on both sides), and a rough rock vault instead of the flat roof. The tunnel (19) gets the same | in PR | Ady | | Yes: does it read as a real cave |
+| 1.29 | Session 3 (09/02/2026) cave: organic hill instead of the square walls (which also raised a flat shelf out of the sea on both sides), and a rough rock vault instead of the flat roof. The tunnel (19) gets the same | in PR #24 | Ady | | Yes: does it read as a real cave |
 
 ### Left
 
