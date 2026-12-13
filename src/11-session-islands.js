@@ -214,7 +214,7 @@ const SESS={
       if(!s.items.length){const li=document.createElement('li');li.textContent=s.theme==='Ephemera'?'everything offered at this session was spoken aloud; nothing was brought to keep':'the box is empty';ul.appendChild(li)}
       ul.style.pointerEvents='auto';const I=near;
       s.items.forEach((it,j)=>{const li=document.createElement('li'),bt=document.createElement('button');bt.type='button';bt.style.cssText='font:inherit;color:inherit;background:none;border:0;padding:2px 6px;cursor:pointer;text-align:center';
-        bt.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();bt.addEventListener('click',()=>focusOn(I,j));li.appendChild(bt);ul.appendChild(li)});tag.appendChild(ul)}}
+        bt.textContent=it.title+(it.author?' · '+it.author:'')+' · '+String(it.media||'').toLowerCase();bt.addEventListener('click',()=>focusOn(I,j));li.appendChild(bt);ul.appendChild(li)});tag.appendChild(ul);if(typeof LEDGER!=='undefined')LEDGER.met(s)}}   /* opening the box is meeting what is in it (12-ledger.js) */
   // ---- an item in focus: click it (or its line in the list) and it comes to the front, cover facing you, with what we know about it. Esc or "back" puts it back
   let focus=null;
   const card=document.createElement('div');card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','item');
@@ -234,7 +234,8 @@ const SESS={
     card.innerHTML='<div style="font-size:16px;font-weight:500;margin-bottom:4px"></div><div data-a></div>'+row('media','x')+row('in the library','x')+(it.re?row('responding to','x'):'')+'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button type=button data-back class=tg>back</button></div>';
     card.firstChild.textContent=it.title;card.querySelector('[data-a]').textContent=it.author||'';
     const sp=card.querySelectorAll('div>span');[String(it.media||'').toLowerCase(),String(it.status||'').toLowerCase(),it.re].forEach((v,k)=>{if(sp[k])sp[k].textContent=v||''});
-    card.querySelector('[data-back]').onclick=unfocus;card.hidden=false;tag.style.visibility='hidden';   // the list steps aside while one item is in focus
+    card.querySelector('[data-back]').onclick=unfocus;if(typeof LEDGER!=='undefined')LEDGER.card(card,I.s,j,it);   /* the keep button (12-ledger.js) */
+    card.hidden=false;tag.style.visibility='hidden';   // the list steps aside while one item is in focus
     card.querySelector('[data-back]').focus({preventScroll:true})}
   function unfocus(){if(!focus)return;focus=null;card.hidden=true;tag.style.visibility=''}
   const _t=new THREE.Vector3(),_q=new THREE.Quaternion(),_d=new THREE.Vector3();
