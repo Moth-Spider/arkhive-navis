@@ -12,6 +12,7 @@ const SESS = {
   rPer: 28,        // extra radius for each item
   tinyR: 110,      // radius of an in-between session's islet (3.1, 17.1)
   tinyGap: 140,
+  kin: true,       // lay islands out by kinship (28), not along the date spiral
   footGap: 60,     // sea bed left bare between two islands' underwater feet
   plateau: 14,     // height of the land above the sea
   cliff: 60,       // width of the slope from shore to plateau
@@ -682,6 +683,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       }
       isl.push(I);
     });
+    if (SESS.kin && typeof KIN !== 'undefined') KIN.layout(isl, apart, SESS.gap, SESS.data);   // islands by kinship, not by date (28)
     all.filter(I => I.tiny).forEach((I) => {
       const P = isl.find(J => !J.tiny && J.s.n === Math.floor(I.s.n)) || isl[0], d = apart(I, P, SESS.tinyGap);
       for (let k = 0; k < 16; k++) {
