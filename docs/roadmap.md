@@ -112,7 +112,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.14 | The 24 island forms as built | waiting | Ady | | Yes: verdict on the forms |
 | 1.15 | Colour panel values for night and day | waiting | Ady | 1.12 | Yes: try it and lock values |
 | 1.16 | Waterfall look (curtain, layers, strands or glass water) | waiting | Ady | | Yes: choose a look. Sessions 2 and 18 depend on it |
-| 1.31 | Light through the day: Ady's land and five mood values locked; colours blend by the device clock; day dial; moon in today's phase (only the lit part, soft glow); stars, hidden in rain; Ady's rain values; opt-in local weather (Open-Meteo); no clouds for now | in PR #26 | Ady | | Yes: rain style; live weather (needs location, see open question) |
+| 1.31 | Light through the day: Ady's land and five mood values locked; colours blend by the device clock; day dial; moon in today's phase (only the lit part, soft glow); stars, hidden in rain; Ady's rain values; opt-in local weather (Open-Meteo); clouds panel with a first look (off until ticked) | in PR #26 | Ady | | Yes: rain style; live weather (needs location, see open question) |
 
 ### Left
 
