@@ -132,7 +132,7 @@ const SAT=(()=>{
     else if(S0.hoverIsl){const i=S0.hoverIsl;tip.innerHTML='<b>'+isleLine(i.I.s)+'</b><span>'+(i.hid?'not yet visited: sail there to see what it holds':(i.stars.length?i.stars.length+' items':'spoken only, no items'))+'</span>'}
     else{tip.hidden=true;return}tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,x+14)+'px';tip.style.top=Math.max(8,y-h-10)+'px'}
   function pin(st,focusCard){S0.pin=st;if(!st){card.hidden=true;return}
-    const n=notesOf(st.id);card.innerHTML='<h2></h2><p>'+esc([st.it.author,KIND[st.k][0]].filter(Boolean).join(' · '))+'</p><p>'+isleLine(st.isle.I.s)+'</p>'+(st.it.re?'<p class="sat-re">responding to “'+esc(st.it.re)+'”</p>':'')+(n?'<p>'+n+(n===1?' note':' notes')+' in the margin</p>':'')+
+    const n=notesOf(st.id);card.innerHTML='<h2></h2><p>'+esc([st.it.author,KIND[st.k][0]].filter(Boolean).join(' · '))+'</p><p>'+isleLine(st.isle.I.s)+'</p>'+(st.it.re?'<p class="sat-re">responding to “'+esc(st.it.re)+'”</p>':'')+(n?'<p>'+n+(n===1?' comment':' comments')+'</p>':'')+
       '<div class="sat-row">'+(cfg.jump?'<button type="button" data-go>carry me there (test)</button>':'')+'<button type="button" data-x>let go</button></div>';
     card.querySelector('h2').textContent=st.it.title;card.hidden=false;
     card.querySelector('[data-x]').onclick=()=>{pin(null);cv2.focus()};const go=card.querySelector('[data-go]');if(go)go.onclick=()=>{if(SESS.teleportTo)SESS.teleportTo(st.isle.n);close()};
