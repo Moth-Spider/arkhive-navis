@@ -376,6 +376,8 @@ const SESS={
     const rc=cv.getBoundingClientRect();ndc.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(ndc,cam);
     const hit=ray.intersectObjects(near.box.items.children.filter(o=>o.visible),false)[0];if(hit)focusOn(near,near.box.items.children.indexOf(hit.object));else if(focus)unfocus()});
   // dev panel (key I): the dials, which encounter an island has, a jump to any island, copy values
+  // hide the sea-bed grid (dev only, not kept): the bed still draws its plain colour and still hides what lies below it; only its lines go. The line strength is zeroed just for the bed's own draw, so the theme and colour panels keep setting it as before
+  let bedOff=false;bed.onBeforeRender=()=>{if(bedOff){bedU.uLs._on=bedU.uLs.value;bedU.uLs.value=0}};bed.onAfterRender=()=>{if(bedU.uLs._on!==undefined){bedU.uLs.value=bedU.uLs._on;bedU.uLs._on=undefined}};
   let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['floor',-55,-8,1],['skirt',20,300,5],['draft',1,12,.5],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5],['cloud',0,1,.05]];
   const sel=(attr,opts)=>'<select '+attr+' style="font:inherit;background:transparent;color:var(--ink)">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
@@ -385,6 +387,7 @@ const SESS={
       dials.map(([k,a,b,st])=>'<label class=trow><span>'+k+'</span><output>'+SESS[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+SESS[k]+' data-k='+k+'></label>').join('')+
       '<div class=prow><span>glow</span><input type=color data-c=glow value='+SESS.glow+'><span></span></div>'+
       '<div class=prow><span>hide unvisited islands</span><input type=checkbox data-hide '+(SESS.hide?'checked':'')+'><button data-forget>forget visits</button></div>'+
+      '<div class=prow><span>hide sea-bed grid</span><input type=checkbox data-bedgrid '+(bedOff?'checked':'')+'><span></span></div>'+
       '<label class=trow><span>sessions attended (e.g. 1, 4, 17.1)</span><span></span><input data-att value="'+SESS.attended.join(', ')+'" style="grid-column:1/3;font:inherit;background:transparent;color:var(--ink);border:1px solid var(--line);padding:4px"></label>'+
       '<div class=pfoot><button data-copy>copy values</button></div>';
     document.body.appendChild(pan);let tm=0;const goSel=pan.querySelector('[data-go]'),encSel=pan.querySelector('[data-enc]');
@@ -393,6 +396,7 @@ const SESS={
       if(e.target.dataset.c){SESS.glow=e.target.value;glowMat.color.set(SESS.glow);haloMat.color.set(SESS.glow);lamp.color.set(SESS.glow)}});
     encSel.addEventListener('change',()=>{SESS.data[goSel.selectedIndex].enc=encSel.value;build()});
     pan.querySelector('[data-hide]').addEventListener('change',e=>{SESS.hide=e.target.checked});
+    pan.querySelector('[data-bedgrid]').addEventListener('change',e=>{bedOff=e.target.checked});
     pan.querySelector('[data-att]').addEventListener('change',e=>{SESS.attended=e.target.value.split(/[ ,]+/).map(Number).filter(v=>v>0)});
     pan.querySelector('[data-forget]').addEventListener('click',()=>{visited.clear();saveVisited()});
     pan.addEventListener('click',e=>{
