@@ -35,6 +35,7 @@ Noah's Arkhive: a 3D sea (three.js r147, plain scripts, no build step) with a gl
 ## Testing
 - Headless Chromium with software GL (Playwright, swiftshader) runs at about 1 to 3 frames a second, so anything timed converges slowly. Swap the three.js CDN urls for a local `three@0.147.0`. `applyTheme(true)` gives day mode. Test collisions statically by stepping `islHit` along a heading.
 - Before a pull request: load the page, check the console has no errors and the boat appears (the "loading the ship" text goes away).
+- If you touch the water, the boat, the sky or any reflection, also run `node tests/mirror-steady.cjs <page url>` (needs Playwright). It fails if the boat's reflection flashes from frame to frame, a bug that kept coming back (Ady, 13 Dec 2026). Rule behind it: anything that redraws a picture a material uses (a cube camera, a render target) must not leave three.js to prepare it in the middle of another pass; see the warm-up in `21`.
 
 ## Where things are
 - `docs/roadmap.md`: the whole plan, stage by stage: what is done, in progress and left, who is on what, and what is free to pick up. Update its row in the same pull request when you start, finish or change an item
