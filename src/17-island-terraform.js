@@ -222,7 +222,7 @@
         const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => rnd() - 0.5);
         for (const [a, b] of ds) {
           const p = i + a, q = j + b;
-          if (Math.abs(p) <= h && Math.abs(q) <= h && Math.hypot(p, q) * c < I.R * 0.8 && !seen.has(key(p, q))) {
+          if (Math.abs(p) <= h && Math.abs(q) <= h && Math.hypot(p, q) * c < I.R * 0.8 && Math.hypot(p, q) * c + cfg.riverW * 0.5 + 40 < I.R * (1 - cfg.coast * 0.6) && !seen.has(key(p, q))) {
             E.push([i, j, p, q]); walk(p, q);
           }
         }
@@ -456,7 +456,7 @@
       ? I.R * 0.8
       : I.R * (1 + (I.lobe ? 0.4 : 1) * cfg.coast * 2 * (fbm(ca * 1.6 + sd, sa * 1.6 - sd) - 0.5) + 0.05 * Math.sin(5 * a + I.seed * 11));
     let h = -14 + (cfg.plateau + 14) * ss(rr, rr - cfg.cliff, d);
-    if (I.sub) h = Math.min(h, I.sub === 2 ? -40 : -14);
+    if (I.sub) h = Math.min(h, I.sub === 2 ? -40 : -22);
     if (I.smooth) h += 24 * ss(rr * 0.95, rr * 0.2, d);
     if (cfg.dome) h += cfg.dome * ss(rr * 0.95, rr * 0.15, d);
     if (d > rr) h -= 50 * ss(rr, rr + cfg.skirt, d);
@@ -480,7 +480,9 @@
         // deep sea bed for arcring / stacks
       } else if (I.sub) {
         const b = 1 - Math.abs(2 * vn(x * 0.018 + sd, u * 0.006 - sd) - 1);
-        h += 24 * ss(0.86, 0.97, b) * inland;
+        // Bars rise steeply from a sea floor at passage depth (Ady's game pass, 14 Dec): the slope between the waterline and the boat's
+        // draft, which you cannot see but which stops the boat, is kept narrow, so no hidden shelf holds the boat away from a bar.
+        h += 32 * ss(0.88, 0.94, b) * inland;
       } else {
         h += (I.smooth ? 0.15 : 1) * cfg.ridgeH * rg / 1.6 * inland * clear + 6 * (fbm(x * 0.03 + sd, u * 0.03) - 0.5);
       }
@@ -593,7 +595,7 @@
         for (const k of [-1, 0, 1]) c = Math.max(c, ss(w, w - 10, Math.abs(x - riv(I, u) - k * I.delta * s)));
       }
     }
-    if (I.steps) c = Math.max(c, ss(48, 36, Math.abs(x)) * ss(I.bu + 30, I.bu + 44, u));
+    if (I.steps) c = Math.max(c, ss(56, 44, Math.abs(x)) * ss(I.bu + 30, I.bu + 44, u));   /* cove a little wider so the oars clear at its head (game pass, 14 Dec) */
     if (I.lag2) {
       const dd = Math.hypot(x, u);
       c = Math.max(c, ss(w * 1.6, w * 1.6 - 12, Math.abs(x)) * (u > 0 ? 1 : 0));

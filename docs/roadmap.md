@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 14 Dec 2026, Ady's Claude: game pass 1 (#PR). An autopilot sailed every session passage to its box with the real boat physics. 19 of 24 clean; fixed 7 (hidden underwater shelves beside the bars), 14 (a maze arm that ended in a near-closed gap at the coast; arms now stop short of the coast, so the maze is a little smaller) and 22 (cove head widened). Note for the Lab: `TERRA.testSailPath` reports pinches on islands that sail fine (spiral, maze, bars, rivers), because it walks the centre line with the mouth's heading.
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
