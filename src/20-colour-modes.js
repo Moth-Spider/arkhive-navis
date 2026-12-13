@@ -81,7 +81,7 @@ void main() {`;
     if (landOn) applyLandTo(m);
   };
   // land materials: islM and its clones (session islands' underwater glass, cave roofs: attenuationDistance 150), Yanartas' underwater rock
-  const isLand = m => m === islM || (typeof islU !== 'undefined' && m === islU) || (m && m.isMeshPhysicalMaterial && m.attenuationDistance === 150);
+  const isLand = m => (m && m.userData && m.userData.landLike) || m === islM || (typeof islU !== 'undefined' && m === islU) || (m && m.isMeshPhysicalMaterial && m.attenuationDistance === 150);
   const scan = () => S.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (isLand(m)) patch(m); }); });
   patch(islM); if (typeof islU !== 'undefined') patch(islU);
 
