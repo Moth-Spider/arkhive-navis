@@ -196,11 +196,11 @@ void main() {`;
     dirOf(MOON.el, MOON.az, skyU.uMoon.value);
     skyU.uMA.value = MOON.on && !(RAIN.on && RAIN.strength > 0) ? c.night : 0;   /* no moon or stars while it rains */ skyU.uMC.value.set(MOON.colour); skyU.uMR.value = MOON.size * Math.PI / 180; skyU.uMG.value = +MOON.glow; skyU.uMH.value = +MOON.halo;
     skyU.uMPh.value = MOON.phase === 'today' ? moonPhase(Date.now()) : +MOON.manual;
-    starNight = c.night; applyStars(c.night);
+    starNight = c.night; MODES.night = c.night; applyStars(c.night);   /* MODES.night is read by the water mirror (21) */
     drawDial();
   }
   function leaveMode() {   // back to the plain Night/Day look
-    dome.visible = false; stars.visible = false; sun.position.copy(sunHome); sun.color.set(0xffffff); applyTheme(LIGHT);
+    dome.visible = false; MODES.night = undefined; stars.visible = false; sun.position.copy(sunHome); sun.color.set(0xffffff); applyTheme(LIGHT);
   }
   const _theme = applyTheme;
   applyTheme = function (l) { _theme(l); applyLand(); applyMode(); if (pan && !pan.hidden) draw(); };
