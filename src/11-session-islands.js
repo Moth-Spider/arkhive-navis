@@ -109,6 +109,14 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     m.emissiveIntensity = LIGHT ? 0 : .22;
     m.needsUpdate = true;
   }
+  // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
+  function matchSilMat(m) {
+    if (LIGHT || islM.transmission > 0.01) return;   // day mode and see-through land keep the old silhouette look (a far proxy has no refraction pass)
+    m.color.copy(islM.color); m.emissive.copy(islM.emissive); m.emissiveIntensity = islM.emissiveIntensity;
+    m.roughness = islM.roughness; m.clearcoat = islM.clearcoat; m.clearcoatRoughness = islM.clearcoatRoughness;
+    m.envMapIntensity = islM.envMapIntensity; m.specularIntensity = islM.specularIntensity;
+    if (m.flatShading !== islM.flatShading) { m.flatShading = islM.flatShading; m.needsUpdate = true; }
+  }
 
   const seen = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-looked') || '[]'); } catch (_) { return []; } })());
   const markSeen = (m, gMat) => {
@@ -881,6 +889,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       roofMat.envMap = islM.envMap; roofMat.attenuationColor.copy(islM.attenuationColor); roofMat.needsUpdate = true;
       proxyEntries.forEach((p) => { if (p.silMat) syncSilMatTheme(p.silMat); });
     }
+    proxyEntries.forEach((p) => { if (p.silMat) matchSilMat(p.silMat); });
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';

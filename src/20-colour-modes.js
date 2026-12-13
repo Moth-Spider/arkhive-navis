@@ -25,11 +25,13 @@ const MODES = { cur: 'time', hour: 12, names: ['sunrise', 'morning', 'afternoon'
   };
   // the hour (device clock) at which each mood is at its fullest; between them the colours blend. Night holds from 21:30 to 04:30.
   const ANCHORS = [[4.5, 'night'], [6, 'sunrise'], [9, 'morning'], [14, 'afternoon'], [18, 'sunset'], [21.5, 'night'], [28.5, 'night']];
-  const MOON_DEF = { on: true, phase: 'today', manual: 0.5, colour: '#f6f3e8', size: 2.2, el: 26, az: 160, glow: 0.9, halo: 0.5 };
+  const MOON_DEF = { on: true, phase: 'today', manual: 0.5, colour: '#f6f3e8', size: 2.2, el: 26, az: 160, glow: 0.9, halo: 0.5, look: 'glow' };
   // clouds (Ady, 13 Dec: a panel to see how clouds could look). First suggestion: a few large, soft, slightly drawn-out high clouds,
   // pale and see-through, stippled with fine dots that echo the letters on the water. Off until ticked in the clouds tab.
   const CLOUD_DEF = { on: false, cover: 0.38, size: 1400, soft: 0.22, streak: 0.35, height: 900, speed: 6, windDir: 70, colour: '#f4f1ec', shade: '#8a93a6', shadeAmt: 0.45, opacity: 0.6, dots: 0.35, dotSize: 6, tint: 0.5, rainCover: 0.5 };
-  const STARS_DEF = { on: true, count: 4200, bright: 1, size: 2, twinkle: 0.35, colour: '#e9eeff' };
+  const MOON_LOOKS = [['glow', 'glow: crisp crescent, glow off its edge'], ['mist', 'mist: soft and blurred, as through haze'], ['line', 'line: only the outline, like a drawing'], ['dots', 'stipple: dots, like the water letters']];
+  const STAR_LOOKS = [['soft', 'soft points'], ['sparkle', 'sparkles with rays'], ['pin', 'sharp pinpricks'], ['haze', 'hazy glows']];
+  const STARS_DEF = { on: true, count: 4200, bright: 1, size: 2, twinkle: 0.35, colour: '#e9eeff', look: 'soft' };
   const RAIN_DEF = { on: false, strength: 1, streak: '#ffffff', streakAlpha: 0.37, length: 9, speed: 165, wind: 0.25, windDir: 40, rings: 1, ring: '#ffffff', ringSize: 0.5 };   // Ady's values, 13 Dec 2026 (on stays false until rain has a source: real weather or the panel)
   const CLOUDS = false;   // Ady, 13 Dec: no clouds in the sky for now; clouds get their own pass later
 
@@ -109,30 +111,31 @@ void main() {`;
   let knob = null, tlab = null, pan = null, tab = 'land', starNight = 0;   // set further down; declared here because applyMode can run early
   // ---- 2. sky dome: horizon gradient, sun glow and the moon, drawn behind everything
   const skyU = { uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uGA: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) },
-    uMoon: { value: new THREE.Vector3(0, 1, 0) }, uMC: { value: new THREE.Color() }, uMA: { value: 0 }, uMR: { value: 0.02 }, uMPh: { value: 0.5 }, uMG: { value: 0.3 }, uMH: { value: 0.5 } };
+    uMoon: { value: new THREE.Vector3(0, 1, 0) }, uMC: { value: new THREE.Color() }, uMA: { value: 0 }, uMR: { value: 0.02 }, uMPh: { value: 0.5 }, uMG: { value: 0.3 }, uMH: { value: 0.5 }, uMS: { value: 0 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     vertexShader: 'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform vec3 uZen,uHor,uGlow,uSun,uMoon,uMC;uniform float uGA,uMA,uMR,uMPh,uMG,uMH;varying vec3 vD;
+    fragmentShader: `uniform vec3 uZen,uHor,uGlow,uSun,uMoon,uMC;uniform float uGA,uMA,uMR,uMPh,uMG,uMH,uMS;varying vec3 vD;
       void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.,1.);
         vec3 c=mix(uHor,uZen,pow(h,.55));float s=max(dot(d,normalize(uSun)),0.);c+=uGlow*uGA*(pow(s,8.)*.6+pow(s,90.)*.9)*(1.-h*.5);
         if(uMA>0.){vec3 m=normalize(uMoon),ax=normalize(cross(vec3(0.,1.,0.),m)),ay=cross(m,ax);
           float r=uMR,cd=dot(d,m);vec2 p=vec2(dot(d,ax),dot(d,ay))/r;float q=length(p);
           float k=cos(6.2831853*uMPh),x=uMPh<.5?-p.x:p.x;   /* lit side: right while waxing, left while waning (as seen from the north) */
-          float w=sqrt(max(0.,1.-p.y*p.y));float lit=smoothstep(k*w-.06,k*w+.06,x);   /* soft terminator; the dark part of the face is not drawn at all (Ady, 13 Dec) */
-          float disc=(1.-smoothstep(.9,1.,q))*step(0.,cd);
+          float w=sqrt(max(0.,1.-min(p.y*p.y,1.)));
+          float sd=max(q-1.,(k*w-x)*.7);   /* rough distance to the lit shape (inside the disc and past the terminator); the dark part is never drawn (Ady, 13 Dec) */
+          float frac=.5-.5*k,A=uMA*step(0.,cd)*smoothstep(0.,.04,frac),o=max(sd,0.),fill=0.,g=0.;
+          if(uMS<.5){fill=smoothstep(.015,-.015,sd);g=exp(-o*9.)*.55+exp(-o*2.2)*.18*uMH;}   /* 0 glow: crisp lit shape, glow off its edge */
+          else if(uMS<1.5){fill=smoothstep(.25,-.3,sd)*.8;g=exp(-o*3.)*.5+exp(-o*.8)*.25*uMH;}   /* 1 mist: soft, blurred, as through haze or glass */
+          else if(uMS<2.5){fill=1.-smoothstep(.0,.045,abs(sd+.02));g=exp(-o*14.)*.3+exp(-o*2.)*.07*uMH;}   /* 2 line: only the outline of the lit shape, like a drawing */
+          else{vec2 cl=fract(p*7.)-.5;float cv=smoothstep(.12,-.12,sd);fill=(1.-smoothstep(0.,.07,length(cl)-.45*sqrt(cv)))*step(.01,cv);g=exp(-o*6.)*.25+exp(-o*1.8)*.08*uMH;}   /* 3 stipple: dots, like the water letters */
           float tex=.93+.07*sin(p.x*4.3+sin(p.y*3.1)*1.7)*sin(p.y*3.7+p.x*1.3);
-          float frac=.5-.5*k;   /* share of the face that is lit, for the glow */
-          vec2 lc=vec2((uMPh<.5?1.:-1.)*(1.-frac)*.8,0.);float lq=length(p-lc*step(frac,.98));   /* glow centred on the lit part */
-          c=mix(c,uMC*tex*1.25,lit*disc*uMA);
-          float e=max(0.,q-1.);float g=exp(-e*7.)*.6+exp(-e*1.6)*.12*uMH;   /* thin bright rim glow plus a faint wide halo */   /* tight glow plus a wide soft halo */
-          vec2 n=p/max(q,1e-4);float xn=uMPh<.5?-n.x:n.x;float ln=smoothstep(k*sqrt(max(0.,1.-n.y*n.y))-.25,k*sqrt(max(0.,1.-n.y*n.y))+.25,xn);   /* glow only off the lit limb, so the dark part never shows its outline */
-          c+=uMC*uMG*uMA*(.3+.7*frac)*g*ln*(1.-disc)*step(0.,cd);}
+          c=mix(c,uMC*tex*1.25,clamp(fill,0.,1.)*A);c+=uMC*uMG*A*(.3+.7*frac)*g*(1.-clamp(fill,0.,1.));}
+        c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)+fract(sin(dot(gl_FragCoord.xy,vec2(39.346,11.135)))*24634.6345)-1.)*1.5/255.;   /* dither: no visible bands in the gradient (Ady, 13 Dec) */
         if(d.y<0.)c=uHor;gl_FragColor=vec4(c,1.);}`
   }));
   dome.name = 'sky-dome'; dome.renderOrder = -50; dome.frustumCulled = false; dome.visible = false; S.add(dome);
   // stars: a fixed field of points on the far sky, more faint than bright, slowly twinkling; hidden by day and while it rains (Ady, 13 Dec)
-  const starU = { uA: { value: 0 }, uT: { value: 0 }, uSz: { value: 1.6 }, uTw: { value: 0.35 }, uCol: { value: new THREE.Color() } };
+  const starU = { uA: { value: 0 }, uT: { value: 0 }, uSz: { value: 1.6 }, uTw: { value: 0.35 }, uCol: { value: new THREE.Color() }, uSL: { value: 0 } };
   const starGeo = new THREE.BufferGeometry();
   { const N = 6000, P = new Float32Array(N * 3), M = new Float32Array(N * 2); let seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -140,14 +143,16 @@ void main() {`;
       P.set([Math.cos(a) * r * 26000, y * 26000, Math.sin(a) * r * 26000], i * 3); M.set([Math.pow(rnd(), 6) * 0.85 + 0.15, rnd() * 6.28], i * 2); }
     starGeo.setAttribute('position', new THREE.BufferAttribute(P, 3)); starGeo.setAttribute('aM', new THREE.BufferAttribute(M, 2)); }
   const stars = new THREE.Points(starGeo, new THREE.ShaderMaterial({ uniforms: starU, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'uniform float uT,uSz,uTw;attribute vec2 aM;varying float vB;void main(){vB=aM.x*(1.-uTw*.5+uTw*.5*sin(uT*(1.3+aM.y)+aM.y*9.));gl_PointSize=uSz*(.6+aM.x*1.8);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform float uA;uniform vec3 uCol;varying float vB;void main(){vec2 q=gl_PointCoord-.5;float f=exp(-dot(q,q)*14.);gl_FragColor=vec4(uCol*vB*f*uA,1.);}' }));
+    vertexShader: 'uniform float uT,uSz,uTw,uSL;attribute vec2 aM;varying float vB;void main(){vB=aM.x*(1.-uTw*.5+uTw*.5*sin(uT*(1.3+aM.y)+aM.y*9.));gl_PointSize=uSz*(.6+aM.x*1.8)*(uSL<.5?1.:uSL<1.5?1.4+aM.x*3.:uSL<2.5?.7:2.2);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float uA,uSL;uniform vec3 uCol;varying float vB;void main(){vec2 q=gl_PointCoord-.5;float f;' +   /* looks: 0 soft points, 1 sparkles with rays, 2 sharp pinpricks, 3 hazy glows */
+      'if(uSL<.5)f=exp(-dot(q,q)*14.);else if(uSL<1.5){vec2 a=abs(q);f=exp(-dot(q,q)*60.)+(exp(-a.x*70.)*exp(-a.y*7.)+exp(-a.y*70.)*exp(-a.x*7.))*.8*vB;}else if(uSL<2.5)f=1.-smoothstep(.2,.3,length(q));else f=exp(-dot(q,q)*6.)*.55;' +
+      'gl_FragColor=vec4(uCol*vB*f*uA,1.);}' }));
   stars.name = 'stars'; stars.renderOrder = -49; stars.frustumCulled = false; stars.visible = false; S.add(stars);
   function applyStars(night) {
     const rain = !!RAIN.on && RAIN.strength > 0;
     const a = STARS.on && !rain ? (night === undefined ? starU.uA.value : night) * STARS.bright : 0;
     starU.uA.value = a; stars.visible = a > 0.002 && dome.visible; starGeo.setDrawRange(0, Math.min(6000, STARS.count | 0));
-    starU.uSz.value = +STARS.size * (window.devicePixelRatio || 1); starU.uTw.value = +STARS.twinkle; starU.uCol.value.set(STARS.colour);
+    starU.uSz.value = +STARS.size * (window.devicePixelRatio || 1); starU.uTw.value = +STARS.twinkle; starU.uCol.value.set(STARS.colour); starU.uSL.value = Math.max(0, STAR_LOOKS.findIndex(l => l[0] === STARS.look));
   }
   const tmpCl = new THREE.Color();
   // cloud layer: one wide sheet high above the sea that follows the camera; shapes come from drifting noise, so it costs one pass
@@ -228,7 +233,7 @@ void main() {`;
     bedU.uLine.value.set(c.bed); if (bedU.uLs) bedU.uLs.value = +c.bedAlpha;
     if (cloudMat) { cloudMat.color.set(c.clouds); cloudMat.opacity = CLOUDS ? +c.cloudAlpha : 0; }
     dirOf(MOON.el, MOON.az, skyU.uMoon.value);
-    skyU.uMA.value = MOON.on && !(RAIN.on && RAIN.strength > 0) ? c.night : 0;   /* no moon or stars while it rains */ skyU.uMC.value.set(MOON.colour); skyU.uMR.value = MOON.size * Math.PI / 180; skyU.uMG.value = +MOON.glow; skyU.uMH.value = +MOON.halo;
+    skyU.uMA.value = MOON.on && !(RAIN.on && RAIN.strength > 0) ? c.night : 0;   /* no moon or stars while it rains */ skyU.uMC.value.set(MOON.colour); skyU.uMR.value = MOON.size * Math.PI / 180; skyU.uMG.value = +MOON.glow; skyU.uMH.value = +MOON.halo; skyU.uMS.value = Math.max(0, MOON_LOOKS.findIndex(l => l[0] === MOON.look));
     skyU.uMPh.value = MOON.phase === 'today' ? moonPhase(Date.now()) : +MOON.manual;
     cloudMood = c.clouds; starNight = c.night; applyClouds();
     starNight = c.night; MODES.night = c.night; applyStars(c.night);   /* MODES.night is read by the water mirror (21) */
@@ -371,9 +376,9 @@ void main() {`;
     ['ambSky', 'light from the sky', 'color'], ['ambGround', 'light from below', 'color'], ['ambInt', 'ambient light strength', 'range', 0, 2, 0.01],
     ['water', 'water', 'color'], ['letters', 'water letters and lines', 'color'], ['waterAlpha', 'water opacity', 'range', 0, 1, 0.01],
     ['bed', 'sea-bed grid', 'color'], ['bedAlpha', 'sea-bed grid strength', 'range', 0, 1, 0.01]];
-  const MOON_F = [['on', 'moon at night', 'check'], ['colour', 'moon colour', 'color'], ['size', 'moon size (degrees)', 'range', 0.5, 8, 0.1], ['el', 'moon height (degrees)', 'range', 2, 80, 1],
+  const MOON_F = [['look', 'moon look', 'select', MOON_LOOKS], ['on', 'moon at night', 'check'], ['colour', 'moon colour', 'color'], ['size', 'moon size (degrees)', 'range', 0.5, 8, 0.1], ['el', 'moon height (degrees)', 'range', 2, 80, 1],
     ['az', 'moon direction (degrees)', 'range', 0, 360, 1], ['glow', 'moon glow', 'range', 0, 3, 0.01], ['halo', 'wide soft halo', 'range', 0, 2, 0.01], ['manual', 'phase when not today (0 new, 0.5 full)', 'range', 0, 1, 0.01]];
-  const STARS_F = [['on', 'stars at night', 'check'], ['count', 'how many', 'range', 200, 6000, 100], ['bright', 'brightness', 'range', 0, 2, 0.01], ['size', 'size', 'range', 0.5, 5, 0.1],
+  const STARS_F = [['look', 'star look', 'select', STAR_LOOKS], ['on', 'stars at night', 'check'], ['count', 'how many', 'range', 200, 6000, 100], ['bright', 'brightness', 'range', 0, 2, 0.01], ['size', 'size', 'range', 0.5, 5, 0.1],
     ['twinkle', 'twinkle', 'range', 0, 1, 0.01], ['colour', 'star colour', 'color']];
   const CLOUD_F = [['on', 'clouds', 'check'], ['cover', 'how much sky they cover', 'range', 0, 1, 0.01], ['size', 'size of each cloud', 'range', 200, 5000, 50], ['soft', 'soft edges', 'range', 0.01, 0.6, 0.01],
     ['streak', 'shape: puffy to drawn out', 'range', 0, 1, 0.01], ['height', 'height above the sea', 'range', 200, 3000, 10], ['speed', 'drift speed', 'range', 0, 60, 0.5], ['windDir', 'drift direction (degrees)', 'range', 0, 360, 1],
@@ -395,17 +400,18 @@ void main() {`;
   document.body.append(dial, btn, pan);
   let edit = MODES.names.includes(MODES.cur) ? MODES.cur : 'sunrise';
   const fmt = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
-  const values = () => tab === 'land' ? JSON.stringify({ land: LAND }) : tab === 'clouds' ? JSON.stringify({ clouds: CLOUD }) : tab === 'rain' ? JSON.stringify({ rain: RAIN }) : JSON.stringify({ mode: edit, values: MODE[edit], moon: MOON, stars: STARS });
+  const values = () => tab === 'land' ? JSON.stringify({ land: LAND }) : tab === 'moon' ? JSON.stringify({ moon: MOON, stars: STARS }) : tab === 'clouds' ? JSON.stringify({ clouds: CLOUD }) : tab === 'rain' ? JSON.stringify({ rain: RAIN }) : JSON.stringify({ mode: edit, values: MODE[edit] });
   const fields = (F, o, grp) => F.map(([k, l, t, a, b, s]) => {
     const v = o[k], id = 'cm-' + grp + '-' + k, d = `data-g="${grp}" data-k="${k}"`;
     if (t === 'color') return `<label for="${id}">${l}<input id="${id}" type="color" ${d} value="${v}"></label>`;
     if (t === 'check') return `<label for="${id}">${l}<input id="${id}" type="checkbox" ${d} ${v ? 'checked' : ''}></label>`;
+    if (t === 'select') return `<label for="${id}">${l}<select id="${id}" ${d}>${a.map(([ov, ol]) => `<option value="${ov}" ${v === ov ? 'selected' : ''}>${ol}</option>`).join('')}</select></label>`;
     return `<label for="${id}">${l} <span><input id="${id}" type="range" min="${a}" max="${b}" step="${s}" ${d} value="${v}"> <output>${fmt(v)}</output></span></label>`;
   }).join('');
   const GROUPS = { land: LAND, moon: MOON, rain: RAIN, stars: STARS, clouds: CLOUD };
   function draw() {
     const T = (id, l) => `<button type="button" data-tab="${id}" aria-pressed="${tab === id}">${l}</button>`;
-    const head = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="tabs">${T('land', 'land')}${T('sky', 'sky and sea')}${T('rain', 'rain')}${T('clouds', 'clouds')}</span><button type="button" data-x aria-label="close">×</button></div>`;
+    const head = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="tabs">${T('land', 'land')}${T('sky', 'sky and sea')}${T('moon', 'moon')}${T('rain', 'rain')}${T('clouds', 'clouds')}</span><button type="button" data-x aria-label="close">×</button></div>`;
     let body;
     if (tab === 'land') {
       body = `<label for="cm-landon">use these land values<input id="cm-landon" type="checkbox" data-landon ${landOn ? 'checked' : ''}></label>` +
@@ -415,14 +421,16 @@ void main() {`;
     } else if (tab === 'rain') {
       body = '<p style="opacity:.75;margin:4px 0">Your values are the defaults. Rain shows when this is ticked; it is not yet tied to real weather. With real weather the strength, streak length (1 for drizzle up to 30 for a downpour), lean and direction would follow it.</p>' + `<label for="cm-wx">use my local weather<input id="cm-wx" type="checkbox" data-wx ${WX.on ? 'checked' : ''}></label>` +
         `<p style="opacity:.7;margin:2px 0 6px">Off unless you tick it. Your browser then asks for your location; a rough version (about 10 km) goes only to Open-Meteo to read the current rain and wind. Nothing is stored except this choice. Now: ${WX.status}.</p>` + fields(RAIN_F, RAIN, 'rain');
+    } else if (tab === 'moon') {
+      body = '<p style="opacity:.75;margin:4px 0">Pick a look for the moon and for the stars. They show as night falls (drag the day dial to night to see them) and hide while it rains.</p>' +
+        `<h4>moon</h4><label for="cm-phase">phase<select id="cm-phase" data-phase><option value="today" ${MOON.phase === 'today' ? 'selected' : ''}>today's real phase</option><option value="manual" ${MOON.phase === 'manual' ? 'selected' : ''}>set by hand</option></select></label>` + fields(MOON_F, MOON, 'moon') + '<h4>stars</h4>' + fields(STARS_F, STARS, 'stars');
     } else {
       body = `<label for="cm-show">showing <select id="cm-show" data-show><option value="time" ${MODES.cur === 'time' || MODES.cur === 'dial' ? 'selected' : ''}>through the day (clock or dial)</option>${MODES.names.map(n => `<option ${MODES.cur === n ? 'selected' : ''}>${n}</option>`).join('')}<option value="off" ${MODES.cur === 'off' ? 'selected' : ''}>off (plain Night / Day)</option></select></label>` +
         `<label for="cm-edit">editing <select id="cm-edit" data-edit>${MODES.names.map(n => `<option ${edit === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` +
-        (LIGHT ? '<p style="opacity:.7;margin:4px 0">Modes show in Night display; switch Display to Night.</p>' : '') + fields(MODE_F, MODE[edit], 'mode') +
-        `<h4>moon (shows as night falls)</h4><label for="cm-phase">phase<select id="cm-phase" data-phase><option value="today" ${MOON.phase === 'today' ? 'selected' : ''}>today's real phase</option><option value="manual" ${MOON.phase === 'manual' ? 'selected' : ''}>set by hand</option></select></label>` + fields(MOON_F, MOON, 'moon') + '<h4>stars (night only, hidden while it rains)</h4>' + fields(STARS_F, STARS, 'stars');
+        (LIGHT ? '<p style="opacity:.7;margin:4px 0">Modes show in Night display; switch Display to Night.</p>' : '') + fields(MODE_F, MODE[edit], 'mode');
     }
     pan.innerHTML = head + body + `<p style="margin:8px 0 2px;opacity:.8">values (copy into the chat to lock them in, or paste here and apply)</p><textarea data-vals aria-label="values">${values()}</textarea>` +
-      `<div><button type="button" data-copy>copy values</button><button type="button" data-apply>apply pasted</button><button type="button" data-reset>reset ${tab === 'land' ? 'land' : tab === 'rain' ? 'rain' : tab === 'clouds' ? 'clouds' : edit}</button></div>`;
+      `<div><button type="button" data-copy>copy values</button><button type="button" data-apply>apply pasted</button><button type="button" data-reset>reset ${tab === 'land' ? 'land' : tab === 'moon' ? 'moon and stars' : tab === 'rain' ? 'rain' : tab === 'clouds' ? 'clouds' : edit}</button></div>`;
   }
   const refreshVals = () => { const t = pan.querySelector('[data-vals]'); if (t) t.value = values(); };
   const open = (t) => { if (t) tab = t; draw(); pan.hidden = false; btn.setAttribute('aria-expanded', 'true'); };
@@ -430,7 +438,7 @@ void main() {`;
   pan.addEventListener('input', e => {
     const t = e.target, k = t.dataset.k, g = t.dataset.g;
     if (k) {
-      const v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;
+      const v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value;   /* select: its value string */
       if (g === 'land') { LAND[k] = v; if (!landOn) { landOn = true; const c = pan.querySelector('[data-landon]'); if (c) c.checked = true; } applyLand(); }
       else if (g === 'rain') { RAIN[k] = v; applyRain(); }
       else if (g === 'moon') { MOON[k] = v; if (k === 'manual') MOON.phase = 'manual'; applyMode(); }
@@ -460,7 +468,7 @@ void main() {`;
         if (o.land) { Object.assign(LAND, o.land); landOn = true; tab = 'land'; applyLand(); }
         if (o.rain) { Object.assign(RAIN, o.rain); tab = 'rain'; applyRain(); }
         if (o.clouds) { Object.assign(CLOUD, o.clouds); tab = 'clouds'; }
-        if (o.moon) Object.assign(MOON, o.moon); if (o.stars) Object.assign(STARS, o.stars);
+        if (o.moon) { Object.assign(MOON, o.moon); tab = 'moon'; } if (o.stars) { Object.assign(STARS, o.stars); tab = 'moon'; }
         if (o.mode && MODE[o.mode] && o.values) { Object.assign(MODE[o.mode], o.values); edit = MODES.cur = o.mode; tab = 'sky'; }
         applyMode(); save(); draw();
       } catch (_) { t.textContent = 'could not read those values'; }
@@ -469,13 +477,14 @@ void main() {`;
       if (tab === 'land') { Object.assign(LAND, LAND_DEF); restoreLand(); applyLand(); }
       else if (tab === 'rain') { Object.assign(RAIN, RAIN_DEF); applyRain(); }
       else if (tab === 'clouds') { Object.assign(CLOUD, CLOUD_DEF); applyClouds(); }
-      else { MODE[edit] = Object.assign({}, MODE_DEF[edit]); Object.assign(MOON, MOON_DEF); Object.assign(STARS, STARS_DEF); applyMode(); }
+      else if (tab === 'moon') { Object.assign(MOON, MOON_DEF); Object.assign(STARS, STARS_DEF); applyMode(); }
+      else { MODE[edit] = Object.assign({}, MODE_DEF[edit]); applyMode(); }
       save(); draw();
     }
   });
   // the menu gets two entries too
   const pm = document.getElementById('pm');
-  if (pm) [['land', 'Land colours'], ['sky', 'Sky and sea colours'], ['rain', 'Rain'], ['clouds', 'Clouds']].forEach(([t, l]) => {
+  if (pm) [['land', 'Land colours'], ['sky', 'Sky and sea colours'], ['moon', 'Moon and stars'], ['rain', 'Rain'], ['clouds', 'Clouds']].forEach(([t, l]) => {
     const b = document.createElement('button'); b.className = 'bx'; b.type = 'button'; b.setAttribute('role', 'menuitem');
     b.innerHTML = `<span>${l}</span><span class="v">→</span>`;
     b.addEventListener('click', () => { const pf = document.getElementById('pf'); if (pf && pf.getAttribute('aria-expanded') === 'true') pf.click(); open(t); });
