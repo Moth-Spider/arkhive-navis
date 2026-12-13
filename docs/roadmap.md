@@ -119,7 +119,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.22 | Approve the special encounters already proposed for sessions 2 and 4 | waiting | Ady | | Yes |
 | 1.23 | 3D form for each media type, worked out from the media actually brought | open | open | | Yes, on the forms |
 | 1.24 | Session 10 ribbon of water: arcs overhead now; riding up it would be a much bigger build | undecided | | | Yes |
-| 1.25 | Session 17.1 (spoken only, no items): a much larger ring of tall arches far out to the north, a grassy mound and a herd of cows in the chimera's look that come to the shore and follow the boat (Ady, 13 Dec); empty box | in PR | Ady | | Look |
+| 1.25 | Session 17.1 (spoken only, no items): a much larger ring of tall arches far out to the north, a grassy mound and a herd of cows in the chimera's look that come to the shore and follow the boat (Ady, 13 Dec); empty box | in PR #37 | Ady | | Look |
 | 1.26 | Real weather on each session's date | later | | Backend | |
 
 ## Phase 2: choosing and the private hull
