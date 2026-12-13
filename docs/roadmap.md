@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 14 Dec 2026, Ady's Claude: opening camera like isles.noahsarkhive.net (#40): its rig scaled to our boat. Island scale like that site is waiting on Ady: at its proportions an island would be about 66 units across our boat's scale, too small for passages wide enough for the oars.
 - 14 Dec 2026, Ady's Claude: glass before stone (#39, Ady 13 Dec): an island you have not reached is clear glass (its far stand-in pale and shiny), and turns to stone over 2.6 s as you sail into it; remembered in `navis-stone`; sessions you attended start as stone. Dials `SESS.glassFirst`, `stoneR`, `stoneSecs`.
 - 13 Dec 2026, Ady's Claude: row 1.34, smooth island feet (`17` hRaw/FOOT, finer proxies in `11`).
 - 14 Dec 2026, Ady's Claude: currents between kin islands (#38, Ady approved 13 Dec): opened by the player's own library, optional to ride. New `src/30-currents.js`.
