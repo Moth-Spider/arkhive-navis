@@ -1083,7 +1083,8 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       for (const [a, b] of HITP) if (sol(x + fx * a - fz * b, z + fz * a + fx * b)) return true;
       return false;
     };
-    if (hit(s.x, s.z, s.h)) {
+    if (window.boatSlide) boatSlide(s, px, pz, h0, hit);   // slide along rock, never stick (19-boat-slide.js)
+    else if (hit(s.x, s.z, s.h)) {
       if (!hit(px, pz, h0)) { s.x = px; s.z = pz; s.h = h0; s.v = 0; s.vb = 0; s.yv = 0; }
       else if (s.v + s.vb > 0) { s.x = px; s.z = pz; s.v = 0; s.vb = 0; }
     }
