@@ -111,6 +111,6 @@ function frame(){
   surf.position.set(Math.round(seaX/25)*25,0,Math.round(seaZ/25)*25);bed.position.set(seaX,-60,seaZ);surf.material.uniforms.cam.value.copy(cam.position);bed.material.uniforms.cam.value.copy(cam.position);starMat.uniforms.t.value=s.t;
   updateFleet(dt,s);
   spdEl.textContent=(Math.abs(s.v)*.5).toFixed(1)+' kn';llStep(s,dt);
-  R.render(S,cam);
+  if(!(typeof PHOTO!=='undefined'&&PHOTO.render()))R.render(S,cam);   // the camera's viewfinder draws the frame through its effects (26-camera.js)
 }
 cam.position.set(0,15,40);frame();
