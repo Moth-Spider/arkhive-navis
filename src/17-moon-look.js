@@ -153,11 +153,18 @@ const MOON={on:false,
     const rw=Math.max(64,Math.round(sz.x*MOON.res)),rh=Math.max(64,Math.round(sz.y*MOON.res));if(rtRefl.width!==rw||rtRefl.height!==rh)rtRefl.setSize(rw,rh)};
 
   // the one place the scene is drawn (10, frame) goes through here: only the main camera, and only when the moon look is on, takes the longer way
+  // the boat's glass reflects a cube camera (14) refreshed every few frames; three then remakes that map's blurred levels the next time a material uses it,
+  // with renders of its own in the middle of whatever is being drawn. Inside the reflection pass that dropped the boat from the reflection one frame in four,
+  // which was the flicker (Ady, 13 Dec). So the remake is done first, in a tiny render of its own, before our passes begin.
+  const warmM=new THREE.MeshStandardMaterial({color:0}),warmS=new THREE.Scene(),warmRT=new THREE.WebGLRenderTarget(1,1);
+  {const q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),warmM);q.position.z=-.5;q.frustumCulled=false;warmS.add(q)}
+  const envWarm=()=>{const m=(typeof hullM!=='undefined'&&hullM[0])||null,e=m&&m.envMap;if(!e||!e.isRenderTargetTexture||!e.needsPMREMUpdate)return;
+    if(warmM.envMap!==e){warmM.envMap=e;warmM.needsUpdate=true}R.setRenderTarget(warmRT);_render(warmS,postC)};
   const _render=R.render.bind(R);let busy=false;
   R.render=function(scene,camera){
     if(!MOON.on||busy||scene!==S)return _render(scene,camera);
     if(camera!==cam){U.uUseRefl.value=0;const r=_render(scene,camera);U.uUseRefl.value=1;return r}   // the boat's cube camera: her glass sees the glyph water, not a second reflection
-    busy=true;const prevRT=R.getRenderTarget();sizeRTs();sunStep();
+    busy=true;const prevRT=R.getRenderTarget();sizeRTs();sunStep();envWarm();
     if(mirStep()){const sv=surf.visible,bv=bed.visible;surf.visible=false;bed.visible=false;R.clippingPlanes=clip;rockU.uClip.value=1;R.setRenderTarget(rtRefl);R.clear();_render(scene,mir);R.clippingPlanes=[];rockU.uClip.value=0;surf.visible=sv;bed.visible=bv;U.uUseRefl.value=1}else U.uUseRefl.value=0;
     const lm=camera.layers.mask;camera.layers.set(LAND);R.setRenderTarget(rtLand);R.clear();_render(scene,camera);camera.layers.mask=lm;U.uNF2.value.set(camera.near,camera.far);
     U.uShoreOn.value=1;R.setRenderTarget(rtMain);R.clear();_render(scene,camera);U.uShoreOn.value=0;
