@@ -618,23 +618,24 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   function syncMergedSessions() {
     const byN = new Map();
     SESS.baseData.forEach((s) => byN.set(String(s.n), Object.assign({}, s, { items: s.items.map(it => Object.assign({}, it)) })));
+    // Preserve live updates & new sessions arriving from 15-live-sessions.js (MANGO database)
+    SESS.data.forEach((s) => {
+      const k = String(s.n);
+      if (!byN.has(k)) {
+        byN.set(k, s);
+      } else {
+        const base = byN.get(k);
+        // If live sync updated items, metadata, or covers, keep the live version
+        if (s.items && (s.items.length !== base.items.length || s.items.some(it => it.cover) || s.theme !== base.theme || s.date !== base.date || s.loc !== base.loc)) {
+          byN.set(k, Object.assign({}, base, s, { items: s.items.map(it => Object.assign({}, it)) }));
+        }
+      }
+    });
+    // Overlay custom sessions created in the Island Forming Lab (merged seamlessly once MANGO catches up)
     (SESS.customSessions || []).forEach((s) => {
       const k = String(s.n);
       if (!byN.has(k)) {
         byN.set(k, Object.assign({}, s, { custom: true, items: (s.items || []).map(it => Object.assign({}, it)) }));
-      }
-    });
-    // Preserve any live-synced sessions added to SESS.data by 15-live-sessions.js
-    SESS.data.forEach((s) => {
-      const k = String(s.n);
-      if (!byN.has(k)) byN.set(k, s);
-      else if (s.items && s.items.some(it => it.cover)) {
-        // Keep fetched live covers!
-        const existing = byN.get(k);
-        existing.items.forEach((it) => {
-          const match = s.items.find(x => x.title === it.title && x.cover);
-          if (match) it.cover = match.cover;
-        });
       }
     });
     SESS.data = [...byN.values()].sort((a, b) => a.n - b.n);
@@ -1208,11 +1209,17 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     if (!b || b.open < .5 || near !== I || (window.ISLAND_LAB && ISLAND_LAB.godMode)) { unfocus(); return; }
     const D = 40; cam.getWorldDirection(_d); _t.copy(cam.position).addScaledVector(_d, D);
     const right = new THREE.Vector3().crossVectors(_d, cam.up).normalize(); _t.addScaledVector(right, D * .12);
-    if (typeof POOL !== 'undefined' && POOL.k > .01 && typeof POOL.beside === 'function') POOL.beside(_t);
+    /* in the pool view (16-pool-camera.js) it comes to the boat's side instead, so boat, box and item are all in view */
+    let Dd = D, fr = .5;
+    if (typeof POOL !== 'undefined' && POOL.k > 0 && typeof POOL.beside === 'function') {
+      POOL.beside(_t);
+      Dd = _t.distanceTo(cam.position);
+      fr = .5 + (POOL.item.frac - .5) * POOL.k;
+    }
     b.items.worldToLocal(_t); const k = Math.min(1, dt * 4); m.position.lerp(_t, k);
     b.items.getWorldQuaternion(_q).invert().multiply(cam.quaternion); m.quaternion.slerp(_q, k);
     const g = m.geometry.parameters || {}, hh = g.height || (g.radius || 1) * 2;
-    const visH = 2 * D * Math.tan(cam.fov * Math.PI / 360), sc = .5 * visH / hh;
+    const visH = 2 * Dd * Math.tan(cam.fov * Math.PI / 360), sc = fr * visH / hh;
     m.scale.setScalar(m.scale.x + (sc - m.scale.x) * k);
   }
 
@@ -1292,6 +1299,11 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
 
   // Expose internal group references safely for CubeCamera culling in src/14
   SESS._groups = { G, hotLayer, proxyLayer };
+
+
+  // Hide sea-bed grid lines only while keeping the plain bed floor colour covering what lies below (PR #18)
+  bed.onBeforeRender = () => { if (SESS.bedOff) { bedU.uLs._on = bedU.uLs.value; bedU.uLs.value = 0; } };
+  bed.onAfterRender = () => { if (bedU.uLs._on !== undefined) { bedU.uLs.value = bedU.uLs._on; bedU.uLs._on = undefined; } };
 
   // Boot with committed baseline defaults (before 18-island-lab.js hydrates localStorage + Vercel Blob)
   if (typeof ISLAND_SPECS_DEFAULT !== 'undefined') {
