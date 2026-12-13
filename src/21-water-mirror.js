@@ -2,9 +2,10 @@
 // reflection of the boat" on still water, moved by the waves, broken up when it rains).
 // The boat alone is drawn from a camera mirrored under the sea (layer 5, full resolution, only what is above the water), and the
 // water's shader (either look, 01 or 13) shows that picture, a little stronger at low angles (Fresnel), held still at sea level (no wave wobble, Ady 13 Dec; ripple > 0 brings back a slow sway).
+// No made-up brightening: by day the bright sky washes over a dark glass reflection, by night the lit boat stands out on dark water.
 // Rain (MODES.rainAmt from 20) dims it and breaks it into finer, faster ripples.
 // WMIRROR.amount 0 turns it off. Islands are not mirrored (keeps it light and avoids the old "layer over everything" problem).
-const WMIRROR = { on: true, amount: 0.92, low: 0.8, lift: 1, ripple: 0, res: 1, rainDim: 0.6, rainRipple: 0.018, nightLift: 1.6 };
+const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1, rainDim: 0.6, rainRipple: 0.018, nightLift: 0 };   /* light follows the world (Ady, 13 Dec: "based on physics"): the mirrored boat is lit by the same sun, moon and sky as the boat, and Fresnel decides how strong it is */
 (function () {
   if (typeof surf === 'undefined' || typeof R === 'undefined') return;
   const L = 5, M = surf.material;
@@ -23,7 +24,7 @@ const WMIRROR = { on: true, amount: 0.92, low: 0.8, lift: 1, ripple: 0, res: 1, 
       '{vec3 wf=cam+(w-cam)*(cam.y/max(1e-3,cam.y-w.y));wf.y=0.;vec4 mp=uMirM*vec4(wf,1.);'   /* the point where this pixel\'s sight line meets the still sea level: the reflection stays put, untouched by the waves (Ady, 13 Dec) */ + 'vec2 muv=mp.xy/mp.w;float tt=uMirT;' +
       'vec2 rp=vec2(sin(w.x*.23+w.z*.09+tt*1.1)+.5*sin(w.x*.61-w.z*.37+tt*1.9),cos(w.z*.21-w.x*.06+tt*.9)+.5*cos(w.z*.57+w.x*.41-tt*1.6));' +
       'muv+=rp*uMirR+uMirRn*vec2(sin(w.x*2.3+tt*7.)*sin(w.z*1.9-tt*5.),cos(w.z*2.1+tt*6.)*cos(w.x*1.7+tt*8.));' +
-      'vec4 mr=texture2D(tMir,muv);mr.a=texture2D(tMirM,muv).r;float cv=abs(normalize(cam-w).y);float fr=mix(uMirLo,1.,pow(1.-cv,3.));' +
+      'vec4 mr=texture2D(tMir,muv);mr.a=texture2D(tMirM,muv).r;float cv=abs(normalize(cam-w).y);float fr=mix(uMirLo,1.,.02+.98*pow(1.-cv,5.));   /* Schlick Fresnel for water (2% straight down, all at a grazing look), with a floor so it still reads from above */' +
       'float k=mr.a*uMirA*fr*(1.-smoothstep(150.,600.,distance(w.xz,cam.xz)));col=mix(col,mr.rgb*uMirL,k);al=max(al,k);}' + f.slice(i);
     M.needsUpdate = true;
   };
