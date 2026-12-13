@@ -32,7 +32,9 @@ const SESS={
   hide:true,      // false shows every island
   cloud:.45,      // how thick the cloud over a hidden island is
   attended:[],    // session numbers this player attended (from the archive later); a dev-panel field for now
-  encounters:['pool','rocks','gorge'],
+  encounters:['pool','rocks','gorge'],   // the three simple defaults, taken in turn
+  specials:['falls','bridge'],           // the first special encounters: behind a waterfall; under a bridge, where the box drops into the boat
+  drafts:{2:'falls',4:'bridge'},         // special encounters proposed for these sessions, to show the idea: not yet approved by the Mothers
   data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,enc:s.enc||null,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
 };
 (function(){
@@ -61,7 +63,7 @@ const SESS={
   const riv=(I,u)=>SESS.meander*I.R*Math.sin(Math.PI*(u/I.R)+I.seed)*Math.cos(Math.PI*.5*u/I.R);
   // where the passage ends and the box stands, per encounter
   function plan(I){
-    const e=I.enc,pu=e==='gorge'?-.3*I.R:-.05*I.R,px=riv(I,pu),P=Math.min(SESS.pool,I.R*.4);
+    const e=I.enc,pu=(e==='gorge'||e==='falls')?-.3*I.R:-.05*I.R,px=riv(I,pu),P=Math.min(SESS.pool,I.R*.4);
     I.pu=pu;I.px=px;I.P=P;I.rocks=[];I.islet=0;I.stk=[];
     const rn=n=>{const t=Math.sin(I.seed*57.3+n*78.233)*43758.5453;return t-Math.floor(t)};
     for(let k=0;k<(I.tiny?1:SESS.stacks);k++){const a=-Math.PI*.5+(rn(k)*2-1)*Math.PI*.75;   // anywhere but the south, where the passage opens
@@ -71,7 +73,8 @@ const SESS={
       const r=n=>{const t=Math.sin(I.seed*91.7+n*12.9898)*43758.5453;return t-Math.floor(t)};
       for(let k=0;k<11;k++){const a=-Math.PI*.5+(k/10-.5)*Math.PI*1.55,rr=P*(.95+.15*r(k));I.rocks.push({x:px+Math.cos(a)*rr,u:pu+Math.sin(a)*rr,r:9+9*r(k+20),h:8+14*r(k+40)})}
       I.rocks.push({x:I.bx,u:I.bu,r:14,h:6})}
-    else {I.bx=px;I.bu=pu-P*.62}                                         // gorge: high walls either side of the passage, the box on a ledge at the end of the pool
+    else if(e==='bridge'){I.bx=riv(I,I.R*.3);I.bu=I.R*.3}             // the box hangs from a bridge over the passage; passing under, it drops into the boat
+    else {I.bx=px;I.bu=pu-P*.62}                                         // gorge, and falls: the same walls, but a curtain of water hangs across the way into the pool                                         // gorge: high walls either side of the passage, the box on a ledge at the end of the pool
   }
   // land height at a point in island space (x east, u along the passage)
   function hAt(I,x,u){
@@ -86,14 +89,14 @@ const SESS={
       h+=SESS.ridgeH*rg/1.6*inland*clear+6*(fbm(x*.03+sd,u*.03)-.5)}
     // sea stacks off the shore, none in front of the passage mouth
     for(const k of I.stk)h=Math.max(h,k.h*ss(k.r,k.r*.35,Math.hypot(x-k.x,u-k.u))-14);
-    if(I.enc==='gorge'&&u>I.pu-I.P*1.4)h+=SESS.gorgeH*ss(w,w+50,off)*(1-ss(w+90,w+200,off))*ss(rr-SESS.cliff*.5,rr-SESS.cliff*1.5,d);   // the walls
+    if((I.enc==='gorge'||I.enc==='falls')&&u>I.pu-I.P*1.4)h+=SESS.gorgeH*ss(w,w+50,off)*(1-ss(w+90,w+200,off))*ss(rr-SESS.cliff*.5,rr-SESS.cliff*1.5,d);   // the walls
     let c=u>I.pu?ss(w,w-14,off):0;                                      // the passage, from the south shore to the pool
     c=Math.max(c,ss(I.P,I.P-18,Math.hypot(x-I.px,u-I.pu)));             // the pool
     h=h*(1-c)+(-8)*c;
     const db=Math.hypot(x-I.bx,u-I.bu);
     if(I.islet)h=Math.max(h,9.5*ss(I.islet+6,I.islet-4,db)-8);
     for(const k of I.rocks)h=Math.max(h,(k.h+6)*ss(k.r,k.r*.4,Math.hypot(x-k.x,u-k.u))-6);
-    if(I.enc==='gorge')h=Math.max(h,11*ss(16,8,db)-8);                 // the ledge
+    if(I.enc==='gorge'||I.enc==='falls')h=Math.max(h,11*ss(16,8,db)-8);                 // the ledge
     return h;
   }
   // the physical forms, in metres (one metre = 4 units, then times itemScale). Media words from the sheet are matched loosely.
@@ -123,11 +126,28 @@ const SESS={
     grp.rotation.y=Math.atan2(I.px-I.bx,I.pu-I.bu);   // the front (+z) faces the pool
     I.box={grp,hinge,items,open:0,H};
   }
+  // the special encounters' own pieces: a waterfall (a rock lintel and a falling sheet of water) or a bridge with the box on a rope
+  const fallTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');x.fillStyle='rgba(255,255,255,0)';x.fillRect(0,0,64,256);
+    for(let k=0;k<70;k++){x.fillStyle='rgba(235,248,255,'+(.15+Math.random()*.5)+')';x.fillRect(Math.random()*64,Math.random()*256,1+Math.random()*2,20+Math.random()*60)}
+    const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;return tx})();
+  const fallMat=new THREE.MeshBasicMaterial({map:fallTex,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide});
+  const ropeMat=new THREE.LineBasicMaterial({color:0x9a9a9a});
+  function makeFeature(I){const g=new THREE.Group();
+    if(I.enc==='falls'){const u=I.pu+I.P*.98,x=riv(I,u),W=SESS.riverW+60,top=SESS.plateau+SESS.gorgeH*.75;
+      const lin=new THREE.Mesh(new THREE.BoxGeometry(W+40,14,22),islM);lin.position.set(I.cx+x,top,I.cz+u);g.add(lin);
+      const sheet=new THREE.Mesh(new THREE.PlaneGeometry(SESS.riverW+8,top-7,1,1),fallMat);sheet.position.set(I.cx+x,(top-7)/2,I.cz+u);g.add(sheet);
+      fallTex.repeat.set(2,1)}
+    if(I.enc==='bridge'){const u=I.bu,x=I.bx,y=SESS.plateau+16,W=SESS.riverW+90;
+      const deck=new THREE.Mesh(new THREE.BoxGeometry(W,4,14),islM);deck.position.set(I.cx+x,y,I.cz+u);g.add(deck);
+      [-1,1].forEach(sd=>{const ab=new THREE.Mesh(new THREE.BoxGeometry(18,y,18),islM);ab.position.set(I.cx+x+sd*(W/2-9),y/2,I.cz+u);g.add(ab)});
+      I.hang=y-2-7*SESS.box-6;
+      const rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-6,0)]),ropeMat);rope.position.set(I.cx+x,y-2,I.cz+u);g.add(rope);I.rope=rope}
+    return g}
   function build(){
     G.children.slice().forEach(o=>{G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())});isl=[];
     const R1=SESS.r0+SESS.rPer*SESS.data[0].items.length;let th=0,main=0;const all=[];
     SESS.data.forEach((s,i)=>{const tiny=s.n%1!==0,seed=(i*1.37)%6.28;
-      all.push({cx:0,cz:0,R:tiny?SESS.tinyR:SESS.r0+SESS.rPer*s.items.length,s,seed,tiny,enc:s.enc||(tiny?'pool':SESS.encounters[main++%SESS.encounters.length])})});
+      all.push({cx:0,cz:0,R:tiny?SESS.tinyR:SESS.r0+SESS.rPer*s.items.length,s,seed,tiny,enc:s.enc||SESS.drafts[s.n]||(tiny?'pool':SESS.encounters[main++%SESS.encounters.length])})});
     // the sessions walk out along a spiral, each kept clear of every one already placed
     all.filter(I=>!I.tiny).forEach((I,k0)=>{if(k0){for(let k=0;k<4000;k++){th+=.03;const g=R1+I.R+SESS.gap,rr=g*.55*th/Math.PI+g*.6;I.cx=rr*Math.sin(th);I.cz=-rr*Math.cos(th);if(isl.every(J=>Math.hypot(J.cx-I.cx,J.cz-I.cz)>J.R*1.1+I.R*1.1+SESS.gap))break}}isl.push(I)});
     // an in-between session (3.1 after 3) is a tiny islet just beside its session, on the first side that is clear
@@ -145,6 +165,9 @@ const SESS={
       const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop the sea floor round the island: the sea is see-through
       g.computeVertexNormals();const m=new THREE.Mesh(g,islM);m.position.set(I.cx,0,I.cz);G.add(m);
       makeBox(I);G.add(I.box.grp);G.add(makeFog(I));
+      const ft=makeFeature(I);if(ft.children.length)G.add(ft);
+      I.drop=0;if(I.enc==='bridge')I.box.grp.position.y=I.hang;
+      I.box.home=I.box.grp.position.clone();I.box.homeR=I.box.grp.rotation.y;
     });
   }
   build();
@@ -158,8 +181,17 @@ const SESS={
     if(near&&!visited.has(near.s.n)){visited.add(near.s.n);saveVisited()}   // sailing into an island's waters is a visit
     isl.forEach(I=>{const f=I.fog,want=hidden(I)?1:0;if(f.a!==want){f.a+=(want-f.a)*Math.min(1,dt*1.5);if(Math.abs(f.a-want)<.01)f.a=want}
       f.g.visible=f.a>0;I.box.grp.visible=f.a<.6;if(f.g.visible)f.g.children.forEach(sp=>{sp.material.opacity=SESS.cloud*f.a;sp.position.y+=Math.sin(s.t*.2+sp.userData.ph)*.03})});
+    fallTex.offset.y+=dt*1.4;
+    // the bridge: pass under the box and it drops into the boat; leave the island's waters and it goes back up
+    isl.forEach(I=>{if(I.enc!=='bridge')return;const g=I.box.grp;
+      if(I.drop===0&&near===I&&Math.hypot(s.x-g.position.x,s.z-g.position.z)<20){I.drop=1;I.dt=0}
+      if(I.drop>0&&near!==I){I.drop=0;g.position.copy(I.box.home);g.rotation.y=I.box.homeR;if(focus&&focus.I===I)unfocus()}
+      if(I.drop===1){I.dt+=dt;const k=Math.min(1,I.dt/.7);g.position.x+=(boat.position.x-g.position.x)*Math.min(1,dt*8);g.position.z+=(boat.position.z-g.position.z)*Math.min(1,dt*8);
+        g.position.y=I.hang+(boat.position.y+1.5-I.hang)*k*k;if(k>=1)I.drop=2}
+      if(I.drop===2){g.position.set(boat.position.x,boat.position.y+1.5,boat.position.z);g.rotation.y=boat.rotation.y}
+      if(I.rope){const p=I.rope.geometry.attributes.position;p.setY(1,I.drop?-6:(g.position.y+7*SESS.box)-I.rope.position.y);p.needsUpdate=true}});
     let bd=1e9;
-    isl.forEach(I=>{const b=I.box,d=Math.hypot(s.x-b.grp.position.x,s.z-b.grp.position.z),want=d<SESS.openAt?1:0;
+    isl.forEach(I=>{const b=I.box,d=Math.hypot(s.x-b.grp.position.x,s.z-b.grp.position.z),want=d<SESS.openAt&&(I.enc!=='bridge'||I.drop===2)?1:0;
       if(I===near)bd=d;
       if(b.open===0&&!want)return;
       b.open+=(want-b.open)*Math.min(1,dt*1.6);if(Math.abs(b.open-want)<.002)b.open=want;
@@ -227,7 +259,7 @@ const SESS={
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
     pan.innerHTML='<h2>session islands · draft</h2>'+
       '<div class=prow><span>go to session</span>'+sel('data-go',SESS.data.map(s=>s.n))+'<button data-goB>go</button></div>'+
-      '<div class=prow><span>its encounter</span>'+sel('data-enc',SESS.encounters)+'<span></span></div>'+
+      '<div class=prow><span>its encounter</span>'+sel('data-enc',SESS.encounters.concat(SESS.specials))+'<span></span></div>'+
       dials.map(([k,a,b,st])=>'<label class=trow><span>'+k+'</span><output>'+SESS[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+SESS[k]+' data-k='+k+'></label>').join('')+
       '<div class=prow><span>glow</span><input type=color data-c=glow value='+SESS.glow+'><span></span></div>'+
       '<div class=prow><span>hide unvisited islands</span><input type=checkbox data-hide '+(SESS.hide?'checked':'')+'><button data-forget>forget visits</button></div>'+
