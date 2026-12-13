@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 14 Dec 2026, Ady's Claude: currents between kin islands (#38, Ady approved 13 Dec): opened by the player's own library, optional to ride. New `src/30-currents.js`.
 - 14 Dec 2026, Ady's Claude: kinship layout (#36, Ady 13 Dec: islands by kinship, never a date line; bonds: responding to > shared author > shared media kinds). New `src/28-kinship.js`.
 - 14 Dec 2026, Ady's Claude: game pass 1 (#34). An autopilot sailed every session passage to its box with the real boat physics. 19 of 24 clean; fixed 7 (hidden underwater shelves beside the bars), 14 (a maze arm that ended in a near-closed gap at the coast; arms now stop short of the coast, so the maze is a little smaller) and 22 (cove head widened). Note for the Lab: `TERRA.testSailPath` reports pinches on islands that sail fine (spiral, maze, bars, rivers), because it walks the centre line with the mouth's heading.
 - 13 Dec 2026, Ady's Claude: row 1.29, cave vault and organic hill in `17-island-terraform.js` (`vaultW`, `vaultIn`, `vaultMesh`); 11 now builds the roof from `TERRA.vaultMesh`. Old roof walls used max() with a floor, which lifted the sea bed to 0 across the whole island's width. Rows 1.30 (boat slides along rock) and 1.31 (colour panels) coming next.
