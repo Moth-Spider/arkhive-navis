@@ -5,15 +5,16 @@
 importScripts('../17-island-terraform.js');
 
 self.onmessage = function (e) {
-  const { id, sessionN, plan, seg } = e.data || {};
+  const { id, sessionN, kind, plan, seg, minY } = e.data || {};
   if (!plan || !self.TERRA) return;
   const t0 = performance.now();
-  const data = self.TERRA.buildGeometryData(plan, seg || 160);
+  const data = self.TERRA.buildGeometryData(plan, seg || 160, minY);
   const ms = Math.round((performance.now() - t0) * 10) / 10;
   self.postMessage(
     {
       id,
       sessionN,
+      kind: kind || 'hot',
       pos: data.pos,
       nrm: data.nrm,
       idx: data.idx,

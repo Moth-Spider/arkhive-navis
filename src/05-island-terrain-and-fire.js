@@ -19,7 +19,20 @@ function islandH(x,z){
 const islM=new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:.05,transmission:1,thickness:50,ior:1.5,attenuationColor:new THREE.Color(0x4a12a0),attenuationDistance:150,specularIntensity:1,envMapIntensity:.9,clearcoat:.15,clearcoatRoughness:.05,flatShading:true});
 const UND={color:'#000000',roughness:0,metalness:1,reflections:0,specular:1};   // the rock under the water: Ady's values from the panel (v74)
 const islU=new THREE.MeshPhysicalMaterial({color:UND.color,metalness:UND.metalness,roughness:UND.roughness,flatShading:true,envMapIntensity:UND.reflections,clearcoat:0,specularIntensity:UND.specular});   // the rock under the water: opaque, so the green sea bed does not show through it
-const islMeshes=[];const mkMesh=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.frustumCulled=false;islG.add(m);islMeshes.push(m);return m};
+// Lightweight non-transmissive silhouette material for distant Yanartas (Mount Chimera) on the horizon
+const yanLodU={uCut:{value:0}};
+const yanProxyMat=new THREE.MeshPhysicalMaterial({color:0x080c0d,metalness:0,roughness:.08,clearcoat:.2,clearcoatRoughness:.06,specularIntensity:1,envMap:ENV.dark,envMapIntensity:1.0,emissive:new THREE.Color(0x1b0836),emissiveIntensity:.24,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+yanProxyMat.customProgramCacheKey=()=>'yan-bayer-out';
+yanProxyMat.onBeforeCompile=(sh)=>{sh.uniforms.uCut=yanLodU.uCut;
+  sh.fragmentShader='uniform float uCut;\nfloat _yb4(vec2 p){vec2 c=mod(floor(p),4.0);vec2 f=mod(c,2.0),g=floor(c*0.5);return (4.0*mod(2.0*f.x+3.0*f.y,4.0)+mod(2.0*g.x+3.0*g.y,4.0)+0.5)/16.0;}\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
+    'if(uCut>0.001&&_yb4(gl_FragCoord.xy)<uCut)discard;\n#include <dithering_fragment>')};
+const islMeshes=[];let yanProxy=null;const mkMesh=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.frustumCulled=false;islG.add(m);islMeshes.push(m);return m};
+const buildYanProxy=()=>{if(yanProxy){islG.remove(yanProxy);yanProxy.geometry.dispose();yanProxy=null}
+  const E=Math.max(1800,Math.ceil(ISL.R*1.25/10)*10),seg=46,g=new THREE.PlaneGeometry(E*2,E*2,seg,seg);g.rotateX(-Math.PI/2);
+  const p=g.attributes.position,keep=new Uint8Array(p.count);
+  for(let k=0;k<p.count;k++){const h=islandH(p.getX(k),p.getZ(k));p.setY(k,h);if(h>-10)keep[k]=1}
+  const ix=g.index.array,out=[];for(let k=0;k<ix.length;k+=3){const a=ix[k],b=ix[k+1],c=ix[k+2];if(keep[a]||keep[b]||keep[c])out.push(a,b,c)}
+  g.setIndex(out);g.computeVertexNormals();yanProxy=new THREE.Mesh(g,yanProxyMat);yanProxy.frustumCulled=false;islG.add(yanProxy)};
 // the land: a grid that is fine along the gorge and coarse elsewhere, with a seam at the cave mouth (two rows, 0.02 apart) where the face with its arch is built by hand
 const islBuild=()=>{islMeshes.forEach(m=>{islG.remove(m);m.geometry.dispose()});islMeshes.length=0;const E=Math.max(1800,Math.ceil(ISL.R*1.3/10)*10);const ax=(lo,hi,fa,fb)=>{const o=[lo];let p=lo;while(p<hi-1e-6){const d=Math.max(0,fa-p,p-fb),s=5+13*sm01(d/150);p=Math.min(p+s,hi);o.push(p)}return o};
  const xs=ax(-E,E,-250,250),zA=ax(-E,zMouth-.02,zCoast-90,zMouth),zB=ax(zMouth,E,zCoast-90,zMouth+20),zs=zA.concat(zB),seam=zA.length-1,nx=xs.length,nz=zs.length;
@@ -48,7 +61,7 @@ const islBuild=()=>{islMeshes.forEach(m=>{islG.remove(m);m.geometry.dispose()});
  const fy=(x,z)=>floorH(x,z)-(z<zMouth?.6:0);const P=[],PU=[];for(let z=zMouth-18;z<zC+CAVE.chR*1.3;z+=6)for(let x=-GX;x<GX;x+=6){if(chanAll(x+3,z+3)<.3)continue;
    const a=[x,fy(x,z),z],b=[x+6,fy(x+6,z),z],c=[x,fy(x,z+6),z+6],d=[x+6,fy(x+6,z+6),z+6];
    ;P.push(...a,...c,...b,...b,...c,...d)}
- mkMesh(P,islM);mkMesh(PU,islU)};islBuild();
+ mkMesh(P,islM);mkMesh(PU,islU);buildYanProxy()};islBuild();
 // light in the cave: a warm lamp on the quay, two dim ones along the tunnel
 const caveL=new THREE.PointLight(0xffc48a,1.8,520,1.1);caveL.position.set(0,45,zW-30);islG.add(caveL);
 const tunLamps=[220,520].map(o=>{const l=new THREE.PointLight(0x9db8ff,.8,380,1.2);l.userData.o=o;islG.add(l);return l});
@@ -88,16 +101,22 @@ function islFire(){crF=islandH(0,0);lakeY=crF+6;lakeMesh.geometry.dispose();lake
  crL.position.set(0,lakeY+100,0);glowNear.position.y=glowFar.position.y=lakeY+120;smkM.uniforms.uY0.value=lakeY+20;SMK.r=ISL.craterR*.4;smkM.uniforms.uR.value=SMK.r}
 islFire();
 const islRebuild=()=>{islDerive();islBuild();islFire();islLamps()};
-function islTheme(light){smkM.uniforms.uCol.value.set(light?0x201d2a:0x5a5470);islM.color.set(0x000000);islM.transmission=light?.35:1;islM.attenuationColor.set(light?0x000000:0x4a12a0);islM.envMap=light?ENV.light:ENV.dark;islM.needsUpdate=true;islU.envMap=light?ENV.light:ENV.dark;if(light){islU.color.set(0x6a6a6a);islU.metalness=0;islU.roughness=.85;islU.envMapIntensity=.6;islU.specularIntensity=.3}else{islU.color.set(UND.color);islU.metalness=UND.metalness;islU.roughness=UND.roughness;islU.envMapIntensity=UND.reflections;islU.specularIntensity=UND.specular}islU.needsUpdate=true;
+function islTheme(light){smkM.uniforms.uCol.value.set(light?0x201d2a:0x5a5470);islM.color.set(0x000000);islM.transmission=light?.35:1;islM.attenuationColor.set(light?0x000000:0x4a12a0);islM.envMap=light?ENV.light:ENV.dark;islM.needsUpdate=true;islU.envMap=light?ENV.light:ENV.dark;
+  yanProxyMat.envMap=light?ENV.light:ENV.dark;yanProxyMat.color.set(light?0x1f1e24:0x080c0d);yanProxyMat.emissive.set(light?0x000000:0x16072b);yanProxyMat.emissiveIntensity=light?0:.22;yanProxyMat.needsUpdate=true;
+  if(light){islU.color.set(0x6a6a6a);islU.metalness=0;islU.roughness=.85;islU.envMapIntensity=.6;islU.specularIntensity=.3}else{islU.color.set(UND.color);islU.metalness=UND.metalness;islU.roughness=UND.roughness;islU.envMapIntensity=UND.reflections;islU.specularIntensity=UND.specular}islU.needsUpdate=true;
   [glowNear,glowFar].forEach(g=>{g.material.blending=light?THREE.NormalBlending:THREE.AdditiveBlending;g.material.needsUpdate=true})}
 function islStep(t){
   islW.set(ISL.x,lakeY+120,ISL.z);const d=cam.position.distanceTo(islW),k=ISL.glow;
-  const nearYan=d<ISL.R*3.8;   /* hibernate Yanartas' heavy meshes & smoke while sailing far north in the archipelago; keep horizon beacon */
-  for(let i=0;i<islMeshes.length;i++)islMeshes[i].visible=nearYan;
-  lakeMesh.visible=shaftMesh.visible=nearYan;if(smkMesh)smkMesh.visible=nearYan;glowNear.visible=nearYan;
+  // Seamless distance LOD: far (>4.4R) renders lightweight volcano cone silhouette + 14% Halton smoke plume; smoothly dissolves to full glass volcano & cave between 4.4R and 3.3R
+  const blend=1-sm01((d-ISL.R*3.3)/(ISL.R*1.1));   /* 0 = distant light LOD, 1 = full high-res Yanartas */
+  const showFull=blend>.005,showProxy=blend<.995;
+  for(let i=0;i<islMeshes.length;i++)islMeshes[i].visible=showFull;
+  if(yanProxy){yanProxy.visible=showProxy;yanLodU.uCut.value=blend}
+  lakeMesh.visible=shaftMesh.visible=glowNear.visible=showFull;
+  if(smkMesh){smkMesh.visible=true;smkGeo.instanceCount=Math.round(SMK.n*(.14+.86*blend));smkM.uniforms.uAl.value=SMK.al*(1+(1-blend)*2.4);smkM.uniforms.uT.value=t}
   glowFar.scale.setScalar(Math.max(900,Math.min(9000,d*.11)));glowFar.material.opacity=sm01((d-7000)/20000)*.95*k;           // seen from far away: a red glow on the horizon
-  if(!nearYan){crL.intensity=0;return}
-  lakeM.uniforms.t.value=t;shaftM.uniforms.t.value=t;smkM.uniforms.uT.value=t;
+  if(!showFull){crL.intensity=0;return}
+  lakeM.uniforms.t.value=t;shaftM.uniforms.t.value=t;
   glowNear.scale.setScalar(900);glowNear.material.opacity=(1-sm01((d-3000)/14000))*.9*k;crL.intensity=2.4*k*(.9+.1*Math.sin(t*1.7))}
 
 const islSolid=(x,z)=>{const lx=x-ISL.x,lz=z-ISL.z;if(Math.abs(lx)>ISL.R*1.45||Math.abs(lz)>ISL.R*1.45)return false;

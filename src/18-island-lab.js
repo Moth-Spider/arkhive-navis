@@ -1163,7 +1163,7 @@
     const st = SESS.stats || {};
     telemEl.innerHTML = `
       <span><b>${LAB.fps}</b> fps · hot #${st.activeN ?? '-'}</span>
-      <span>${Math.round((st.activeTris || 0) / 1000)}k tris · ${st.lastBuildMs || 0}ms${st.workerOk ? ' worker' : ''}</span>
+      <span>${Math.round((st.activeTris || 0) / 1000)}k + ${Math.round((st.proxyTris || 0) / 1000)}k lod1 · ${st.lastBuildMs || 0}ms</span>
     `;
   }
 
@@ -1237,8 +1237,8 @@
           <div class="ilab-row">
             <span>Distant islands</span>
             <select data-gsel="proxyMode">
-              <option value="mist" ${SESS.proxyMode === 'mist' ? 'selected' : ''}>Mist veil only (fastest)</option>
-              <option value="silhouette" ${SESS.proxyMode === 'silhouette' ? 'selected' : ''}>Low-poly silhouette + mist</option>
+              <option value="silhouette" ${SESS.proxyMode === 'silhouette' ? 'selected' : ''}>Horizon silhouettes + fade</option>
+              <option value="mist" ${SESS.proxyMode === 'mist' ? 'selected' : ''}>Mist veil only</option>
               <option value="none" ${SESS.proxyMode === 'none' ? 'selected' : ''}>Strict 1 island only</option>
             </select>
           </div>

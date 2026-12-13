@@ -697,8 +697,8 @@
     return toWorldOffset(I, vx, vu);
   }
 
-  // Build compacted indexed mesh buffers with computed normals (for main thread preview OR Web Worker!)
-  function buildGeometryData(I, seg) {
+  // Build compacted indexed mesh buffers with computed normals (for main thread preview, LOD1 silhouettes, OR Web Worker!)
+  function buildGeometryData(I, seg, minY) {
     const W = 2 * (I.maxSpan || (I.R * (1 + I.cfg.coast + 0.08) + I.cfg.skirt + 30));
     const n = seg + 1;
     const step = W / seg;
@@ -706,6 +706,7 @@
     const total = n * n;
     const heights = new Float32Array(total);
     const keep = new Uint8Array(total);
+    const cutY = typeof minY === 'number' ? minY : -59.95;
 
     for (let j = 0; j < n; j++) {
       const z = -half + j * step;
@@ -714,7 +715,7 @@
         const x = -half + i * step;
         const h = hAt(I, x, z);
         heights[row + i] = h;
-        if (h > -59.95) keep[row + i] = 1;
+        if (h > cutY) keep[row + i] = 1;
       }
     }
 

@@ -35,9 +35,12 @@ const SESS = {
   hide: true,              // unvisited islands sit under cloud
   cloud: .45,              // cloud thickness over hidden islands
   attended: [],            // sessions this player attended
-  streamMode: 'active-only', // 'active-only' (fastest: 1 hot glass island) | 'nearby-2'
-  proxyMode: 'mist',       // distant non-active islands: 'mist' | 'silhouette' | 'none'
-  bedOff: false,           // hide sea-bed grid (matches PR #18)
+  streamMode: 'active-only', // 'active-only' (1-2 nearby hot glass islands + horizon silhouettes) | 'nearby-2'
+  proxyMode: 'silhouette',   // distant islands: 'silhouette' (horizon outlines + seamless fade) | 'mist' | 'none'
+  fadeOuter: 560,            // distance outside shore where full glass begins seamless crossfade
+  fadeInner: 200,            // distance outside shore where silhouette completes dissolve into full glass
+  prewarmEdge: 760,          // distance outside shore where Web Worker pre-builds full mesh off-thread
+  bedOff: false,             // hide sea-bed grid (matches PR #18)
   xrayRoof: false,         // God-View roof X-ray for sculpting caves & tunnels
   hideFogInGod: true,      // lift mist veil while sculpting in God-View
   encounters: ['pool', 'rocks', 'gorge'],
@@ -69,7 +72,42 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   const itemMat = new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: .6, metalness: 0 });
   const seenMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
   const bottleMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, transmission: 1, thickness: 2, ior: 1.4 });
-  const proxyMat = islW.clone(); proxyMat.transparent = true; proxyMat.opacity = .88;
+  // Canonical 4x4 ordered Bayer dither dissolve material for distant LOD1 horizon silhouettes (shared GLSL program, zero transparency sorting bugs, no transmission pass)
+  let lastThemeLight = null;
+  function makeSilMat() {
+    const uCut = { value: 0 };
+    const m = new THREE.MeshPhysicalMaterial({
+      color: LIGHT ? 0x1f1e24 : 0x070c0d,
+      metalness: 0,
+      roughness: .12,
+      clearcoat: .18,
+      clearcoatRoughness: .1,
+      specularIntensity: .9,
+      envMapIntensity: .85,
+      envMap: islM.envMap,
+      emissive: new THREE.Color(LIGHT ? 0x000000 : 0x150826),
+      emissiveIntensity: LIGHT ? 0 : .22,
+      flatShading: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    m.userData.uCut = uCut;
+    m.customProgramCacheKey = () => 'sess-bayer-out';
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uCut = uCut;
+      sh.fragmentShader = 'uniform float uCut;\nfloat _sb4(vec2 p){vec2 c=mod(floor(p),4.0);vec2 f=mod(c,2.0),g=floor(c*0.5);return (4.0*mod(2.0*f.x+3.0*f.y,4.0)+mod(2.0*g.x+3.0*g.y,4.0)+0.5)/16.0;}\n' +
+        sh.fragmentShader.replace('#include <dithering_fragment>', 'if(uCut>0.001&&_sb4(gl_FragCoord.xy)<uCut)discard;\n#include <dithering_fragment>');
+    };
+    return m;
+  }
+  function syncSilMatTheme(m) {
+    m.envMap = islM.envMap;
+    m.color.set(LIGHT ? 0x1f1e24 : 0x070c0d);
+    m.emissive.set(LIGHT ? 0x000000 : 0x150826);
+    m.emissiveIntensity = LIGHT ? 0 : .22;
+    m.needsUpdate = true;
+  }
 
   const seen = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-looked') || '[]'); } catch (_) { return []; } })());
   const markSeen = (m, gMat) => {
@@ -125,6 +163,20 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
         const job = pendingJobs.get(msg.id);
         pendingJobs.delete(msg.id);
         if (!job) return;
+        if (job.kind === 'proxy') {
+          const p = proxyEntries.get(job.key);
+          if (!p || p.gen !== job.gen || !p.silMesh) return;
+          const g = buildThreeGeoFromBuffers(msg);
+          g.clearGroups();
+          p.silMesh.geometry.dispose();
+          p.silMesh.geometry = g;
+          p.triCount = msg.triCount;
+          p.ready = true;
+          let sum = 0;
+          proxyEntries.forEach((pe) => { sum += pe.triCount || 0; });
+          SESS.stats.proxyTris = sum;
+          return;
+        }
         const slot = hotCache.get(job.key);
         if (!slot || slot.gen !== job.gen) return; // stale build
         const g = buildThreeGeoFromBuffers(msg);
@@ -168,8 +220,27 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       return;
     }
     const id = ++reqSeq;
-    pendingJobs.set(id, { key: I.key, gen: slot.gen });
-    worker.postMessage({ id, sessionN: I.s.n, plan: TERRA.serializePlan(I), seg });
+    pendingJobs.set(id, { key: I.key, gen: slot.gen, kind: 'hot' });
+    worker.postMessage({ id, sessionN: I.s.n, kind: 'hot', plan: TERRA.serializePlan(I), seg });
+  }
+
+  function requestWorkerProxy(I, pEntry) {
+    const seg = I.tiny ? 20 : 30;
+    const minY = -10;
+    if (!worker) {
+      const d = TERRA.buildGeometryData(I, seg, minY);
+      const g = buildThreeGeoFromBuffers(d);
+      g.clearGroups();
+      if (pEntry.silMesh) { pEntry.silMesh.geometry.dispose(); pEntry.silMesh.geometry = g; }
+      pEntry.triCount = d.triCount;
+      pEntry.ready = true;
+      let sum = 0; proxyEntries.forEach((pe) => { sum += pe.triCount || 0; });
+      SESS.stats.proxyTris = sum;
+      return;
+    }
+    const id = ++reqSeq;
+    pendingJobs.set(id, { key: I.key, gen: pEntry.gen, kind: 'proxy' });
+    worker.postMessage({ id, sessionN: I.s.n, kind: 'proxy', plan: TERRA.serializePlan(I), seg, minY });
   }
 
   // ---- Visibility / Hidden logic per island (honors special shrouded & proximity-mist islands) ----
@@ -398,8 +469,9 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     return { g, mat: m, a: 0 };
   }
 
-  // ---- Distant proxy layer (ultra-cheap presence for all non-active islands) ----
+  // ---- Distant proxy layer (worker-built LOD1 horizon silhouettes + seamless Bayer dissolve) ----
   const proxyEntries = new Map();
+  let proxyGenSeq = 0;
   function disposeGroup(grp, ownMats) {
     if (!grp) return;
     grp.traverse((c) => { if (c.geometry && c.geometry !== crysGeo && c.geometry !== flowGeo) c.geometry.dispose(); });
@@ -409,10 +481,13 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   function rebuildProxies() {
     proxyEntries.forEach((p) => { proxyLayer.remove(p.grp); disposeGroup(p.grp, p.ownMats); });
     proxyEntries.clear();
-    let totalProxyTris = 0;
-    if (SESS.proxyMode === 'none') { SESS.stats.proxyTris = 0; return; }
+    SESS.stats.proxyTris = 0;
+    if (SESS.proxyMode === 'none') return;
 
-    for (const I of isl) {
+    // Sort nearest-first so silhouettes right on the player's horizon stream in first (<15ms)
+    const ordered = isl.slice().sort((a, b) => Math.hypot(a.cx - state.x, a.cz - state.z) - Math.hypot(b.cx - state.x, b.cz - state.z));
+    for (const I of ordered) {
+      const gen = ++proxyGenSeq;
       const grp = new THREE.Group();
       const ownMats = [];
       // Lightweight 2-sprite cloud bank (takes ~4 tris instead of 25 sprites!)
@@ -428,23 +503,25 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       }
       grp.add(mistGrp);
 
-      let silMesh = null;
+      let silMesh = null, silMat = null;
       if (SESS.proxyMode === 'silhouette') {
-        const d = TERRA.buildGeometryData(I, 16);
-        const g = buildThreeGeoFromBuffers(d);
-        g.clearGroups();
-        silMesh = new THREE.Mesh(g, proxyMat);
+        silMat = makeSilMat();
+        ownMats.push(silMat);
+        silMesh = new THREE.Mesh(new THREE.BufferGeometry(), silMat);
         silMesh.position.set(I.cx, 0, I.cz);
+        silMesh.frustumCulled = false;
         grp.add(silMesh);
-        totalProxyTris += d.triCount;
       }
       proxyLayer.add(grp);
-      proxyEntries.set(I.key, { grp, mistGrp, silMesh, mat: cm, ownMats });
+      const initEdge = Math.hypot(state.x - I.cx, state.z - I.cz) - I.R;
+      const initBlend = initEdge < (SESS.fadeInner || 200) ? 1 : 0;
+      const entry = { key: I.key, gen, grp, mistGrp, silMesh, silMat, mat: cm, ownMats, triCount: 0, ready: false, curBlend: initBlend };
+      proxyEntries.set(I.key, entry);
+      if (SESS.proxyMode === 'silhouette') requestWorkerProxy(I, entry);
     }
-    SESS.stats.proxyTris = totalProxyTris;
   }
 
-  // ---- Hot Island LRU Cache (default max 2 slots — ONLY active island is visible!) ----
+  // ---- Hot Island LRU Cache (up to 2 nearby full-glass slots during smooth crossfade, LRU size 3) ----
   const hotCache = new Map();
   let slotGenSeq = 0;
   let isl = [];
@@ -460,13 +537,13 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     SESS.stats.cachedSlots = hotCache.size;
   }
 
-  function trimCache(keepKey, secondaryKey) {
-    const maxSlots = SESS.streamMode === 'nearby-2' ? 3 : 2;
+  function trimCache(keepKeys) {
+    const maxSlots = 3;
     if (hotCache.size <= maxSlots) return;
     const ordered = [...hotCache.entries()].sort((a, b) => a[1].lastUsed - b[1].lastUsed);
     for (const [k] of ordered) {
       if (hotCache.size <= maxSlots) break;
-      if (k === keepKey || k === secondaryKey) continue;
+      if (keepKeys && keepKeys.has(k)) continue;
       evictSlot(k);
     }
     SESS.stats.cachedSlots = hotCache.size;
@@ -478,9 +555,9 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     const root = new THREE.Group();
     root.name = 'island-' + I.s.n;
     const ownMats = [];
-    const slot = { key: I.key, I, gen, root, ownMats, falls: [], ribbons: [], flows: [], terrain: null, roofMesh: null, box: null, fog: null, highRes: false, triCount: 0, buildMs: 0, lastUsed: performance.now() };
+    const slot = { key: I.key, I, gen, root, ownMats, falls: [], ribbons: [], flows: [], terrain: null, ftGrp: null, roofMesh: null, box: null, fog: null, highRes: false, triCount: 0, buildMs: 0, lastUsed: performance.now() };
 
-    // Fast synchronous preview geometry (60x60 = ~1.5ms) so island is visible on the very first frame
+    // Fast synchronous preview geometry (56-64 seg = ~1.5ms) so island is immediately available if entered rapidly
     const initSeg = previewOnly ? 56 : (worker ? 64 : Math.min(168, Math.round(I.maxSpan * 2 / 14)));
     const d = TERRA.buildGeometryData(I, initSeg);
     const geo = buildThreeGeoFromBuffers(d);
@@ -496,7 +573,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     slot.fog = makeActiveFog(I, ownMats);
     root.add(slot.fog.g);
     const ft = makeFeatures(I, slot);
-    if (ft.children.length) root.add(ft);
+    if (ft.children.length) { slot.ftGrp = ft; root.add(ft); }
 
     hotLayer.add(root);
     hotCache.set(I.key, slot);
@@ -522,18 +599,18 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     SESS.stats.lastBuildMs = slot.buildMs;
     I.box = slot.box;
 
-    // Show ONLY the active hot island (or active + 1 very close neighbour if nearby-2 mode)
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
-    hotCache.forEach((sl, k) => {
-      sl.root.visible = !inChart && (k === I.key);
-    });
-    // Hide the active island's proxy so there is zero double-rendering / z-fighting
-    proxyEntries.forEach((p, k) => {
-      if (inGod) { p.grp.visible = false; return; }
-      p.grp.visible = (k !== I.key);
-    });
-    trimCache(I.key, null);
+    if (inGod) {
+      hotCache.forEach((sl, k) => { sl.root.visible = !inChart && (k === I.key); });
+      proxyEntries.forEach((p, k) => {
+        if (inChart) { p.grp.visible = false; return; }
+        // In God-View Island Focus, show crisp full focused island & keep distant horizon silhouettes gently visible
+        p.grp.visible = (k !== I.key) && SESS.proxyMode === 'silhouette';
+        if (p.silMesh) { p.silMesh.visible = p.ready; p.silMat.userData.uCut.value = 0; }
+        p.mistGrp.visible = false;
+      });
+    }
     return slot;
   }
 
@@ -659,16 +736,13 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     if (activeIsland && activeIsland.key === key) ensureActive(I);
     else if (forcedFocusKey === key) ensureActive(I);
 
-    // Update silhouette proxy if visible
+    // Update silhouette proxy asynchronously in Worker when finishing an edit
     if (!previewOnly && proxyEntries.has(key) && SESS.proxyMode === 'silhouette') {
       const p = proxyEntries.get(key);
       if (p.silMesh) {
-        const d = TERRA.buildGeometryData(I, 16);
-        const g = buildThreeGeoFromBuffers(d);
-        g.clearGroups();
-        p.silMesh.geometry.dispose();
-        p.silMesh.geometry = g;
+        p.gen = ++proxyGenSeq;
         p.silMesh.position.set(I.cx, 0, I.cz);
+        requestWorkerProxy(I, p);
       }
     }
     return I;
@@ -690,16 +764,10 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       if (forced) return forced;
     }
     if (!isl.length) return null;
-    let best = isl[0], bestD = Infinity, second = null, secondD = Infinity;
+    let best = isl[0], bestD = Infinity;
     for (let k = 0; k < isl.length; k++) {
       const I = isl[k], d = Math.hypot(x - I.cx, z - I.cz) - I.R;
-      if (d < bestD) { second = best; secondD = bestD; best = I; bestD = d; }
-      else if (d < secondD) { second = I; secondD = d; }
-    }
-    // Pre-warm the next approaching island off-thread when sailing near its waters
-    if (second && second !== activeIsland && secondD < SESS.gap * .85 && !hotCache.has(second.key)) {
-      const pre = createHotSlot(second, false);
-      pre.root.visible = false;
+      if (d < bestD) { bestD = d; best = I; }
     }
     if (activeIsland) {
       const curD = Math.hypot(x - activeIsland.cx, z - activeIsland.cz) - activeIsland.R;
@@ -814,23 +882,20 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   };
 
   window.sessHit = function (s, px, pz, h0) {
-    if (islW.envMap !== islM.envMap) {
+    if (islW.envMap !== islM.envMap || lastThemeLight !== LIGHT) {
+      lastThemeLight = LIGHT;
       islW.envMap = islM.envMap; islW.attenuationColor.copy(islM.attenuationColor); islW.needsUpdate = true;
-      proxyMat.envMap = islM.envMap; proxyMat.attenuationColor.copy(islM.attenuationColor); proxyMat.needsUpdate = true;
       roofMat.envMap = islM.envMap; roofMat.attenuationColor.copy(islM.attenuationColor); roofMat.needsUpdate = true;
+      proxyEntries.forEach((p) => { if (p.silMat) syncSilMatTheme(p.silMat); });
     }
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
+    const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
+    const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
 
-    // 1. Pick active hot island (1 closest island in sailing mode, or focused island in God-View)
+    // 1. Pick primary active island (focused island in God-View, else closest island with hysteresis)
     const wanted = pickActiveWithHysteresis(s.x, s.z);
     if (wanted && wanted !== activeIsland) ensureActive(wanted);
     const activeSlot = activeIsland ? hotCache.get(activeIsland.key) : null;
-    if (activeSlot) {
-      const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
-      const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
-      activeSlot.root.visible = !inChart;
-      if (activeSlot.roofMesh) activeSlot.roofMesh.visible = !SESS.xrayRoof;
-    }
 
     // 2. Check if boat is within the active island's waters
     near = null;
@@ -841,44 +906,133 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     SESS.at = near;
     if (near && !visited.has(near.s.n)) { visited.add(near.s.n); saveVisited(); }
 
-    // 3. Update active island fog + lightweight distant proxies
-    const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
-    if (activeSlot && activeIsland) {
-      const boatDist = Math.hypot(s.x - activeIsland.cx, s.z - activeIsland.cz);
-      const f = activeSlot.fog, want = isHidden(activeIsland, boatDist) ? 1 : 0;
-      if (f.a !== want) {
-        f.a += (want - f.a) * Math.min(1, dt * 1.5);
-        if (Math.abs(f.a - want) < .01) f.a = want;
-      }
-      f.g.visible = f.a > 0 && activeSlot.root.visible;
-      activeSlot.box.grp.visible = f.a < .6;
-      if (f.g.visible) {
-        const dens = activeIsland.cloudDensity != null ? activeIsland.cloudDensity : SESS.cloud;
-        f.mat.opacity = dens * f.a;
-        f.g.children.forEach((sp) => { sp.position.y = sp.userData.baseY + Math.sin(s.t * .2 + sp.userData.ph) * 2.4; });
-      }
-    }
-    if (!inGod && SESS.proxyMode !== 'none') {
-      for (const I of isl) {
-        if (I === activeIsland) continue;
+    // 3. Seamless distance-driven LOD crossfade:
+    //    - All distant islands display their lightweight non-transmissive LOD1 silhouette on the horizon (behind cloud if unvisited)
+    //    - Approaching inside prewarmEdge pre-builds full glass in the Web Worker
+    //    - Between fadeOuter (560) and fadeInner (200), LOD1 silhouette Bayer-dissolves cleanly into the full refractive glass island underneath (invisible to player!)
+    const keepKeys = new Set();
+    if (activeIsland) keepKeys.add(activeIsland.key);
+    let hotVisibleCount = 0;
+
+    if (inGod) {
+      hotCache.forEach((sl, k) => {
+        sl.root.visible = !inChart && activeIsland && (k === activeIsland.key);
+        if (sl.root.visible) {
+          hotVisibleCount++;
+          if (sl.ftGrp) sl.ftGrp.visible = true;
+          if (sl.roofMesh) sl.roofMesh.visible = !SESS.xrayRoof;
+        }
+      });
+      proxyEntries.forEach((p, k) => {
+        if (inChart || SESS.proxyMode !== 'silhouette') { p.grp.visible = false; return; }
+        const isFoc = activeIsland && k === activeIsland.key;
+        p.grp.visible = !isFoc;
+        if (p.silMesh) { p.silMesh.visible = !isFoc && p.ready; p.silMat.userData.uCut.value = 0; }
+        p.mistGrp.visible = false;
+      });
+    } else {
+      const fadeOut = SESS.fadeOuter || 560, fadeIn = SESS.fadeInner || 200, preEdge = SESS.prewarmEdge || 760;
+      const useSil = SESS.proxyMode === 'silhouette';
+      const maxHot = SESS.proxyMode === 'none' ? 1 : 2;
+      // Rank islands by distance from shore so at most 2 nearby islands are in hot full-glass crossfade
+      let hotAssigned = 0;
+      const distList = isl.map((I) => ({ I, dist: Math.hypot(s.x - I.cx, s.z - I.cz), edge: Math.hypot(s.x - I.cx, s.z - I.cz) - I.R }))
+        .sort((a, b) => a.edge - b.edge);
+
+      for (let i = 0; i < distList.length; i++) {
+        const { I, dist, edge } = distList[i];
+        const isPrimary = (I === activeIsland);
         const p = proxyEntries.get(I.key);
-        if (!p) continue;
-        const dist = Math.hypot(s.x - I.cx, s.z - I.cz);
         const hid = isHidden(I, dist);
-        p.grp.visible = true;
-        p.mistGrp.visible = hid || SESS.proxyMode === 'mist';
-        if (p.silMesh) p.silMesh.visible = !hid;
-        if (p.mistGrp.visible) {
-          const dens = I.cloudDensity != null ? I.cloudDensity : SESS.cloud;
-          p.mat.opacity = (hid ? dens : dens * .38);
+        let slot = hotCache.get(I.key);
+
+        // Pre-warm full high-res mesh in Web Worker before reaching fadeOuter
+        if (i < 2 && edge < preEdge && !slot) {
+          slot = createHotSlot(I, false);
+          slot.root.visible = false;
+        }
+
+        // Compute seamless target blend (0 = pure horizon silhouette, 1 = pure full refractive glass)
+        let targetBlend = 0;
+        if (isPrimary && (!useSil || edge < fadeOut)) {
+          targetBlend = useSil ? (1 - TERRA.ss(fadeIn, fadeOut, edge)) : 1;
+          if (!useSil) targetBlend = 1;
+        } else if (useSil && hotAssigned < maxHot && edge < fadeOut) {
+          targetBlend = 1 - TERRA.ss(fadeIn, fadeOut, edge);
+        }
+
+        // Hold back fade-in until the hot slot exists (so silhouette stays solid with zero gap)
+        if (targetBlend > 0.005 && !slot) {
+          slot = createHotSlot(I, false);
+        }
+        if (slot && targetBlend > 0.005) {
+          keepKeys.add(I.key);
+          slot.lastUsed = performance.now();
+          hotAssigned++;
+        }
+
+        // Smooth temporal ease prevents any single-frame jump on rapid turns or teleports
+        const prevB = p ? p.curBlend : (slot ? 1 : 0);
+        const curB = useSil
+          ? (Math.abs(targetBlend - prevB) < 0.004 ? targetBlend : prevB + (targetBlend - prevB) * Math.min(1, dt * 4.5))
+          : targetBlend;
+        if (p) p.curBlend = curB;
+
+        const showHot = !!slot && curB > 0.005;
+        const showSil = useSil && p && p.silMesh && p.ready && curB < 0.995;
+
+        if (slot) {
+          slot.root.visible = showHot;
+          if (showHot) {
+            hotVisibleCount++;
+            if (slot.roofMesh) slot.roofMesh.visible = !SESS.xrayRoof;
+            if (slot.ftGrp) slot.ftGrp.visible = curB > 0.12;
+            // Full active fog clouds on the hot island
+            const f = slot.fog, want = hid ? 1 : 0;
+            if (f.a !== want) {
+              f.a += (want - f.a) * Math.min(1, dt * 1.5);
+              if (Math.abs(f.a - want) < .01) f.a = want;
+            }
+            f.g.visible = f.a > 0 && curB > 0.35;
+            slot.box.grp.visible = f.a < .6 && curB > 0.18;
+            if (f.g.visible) {
+              const dens = I.cloudDensity != null ? I.cloudDensity : SESS.cloud;
+              f.mat.opacity = dens * f.a * TERRA.ss(.35, .85, curB);
+              f.g.children.forEach((sp) => { sp.position.y = sp.userData.baseY + Math.sin(s.t * .2 + sp.userData.ph) * 2.4; });
+            }
+            // Animate active waterfalls / ribbons / upstream flow only while hot & visible
+            stepSlotAnimations(slot, dt, s.t);
+          }
+        }
+
+        if (p) {
+          const showProxyMist = SESS.proxyMode !== 'none' && (hid || SESS.proxyMode === 'mist') && curB < 0.85;
+          p.grp.visible = !!(showSil || showProxyMist);
+          if (p.silMesh) {
+            p.silMesh.visible = !!showSil;
+            if (showSil && p.silMat) p.silMat.userData.uCut.value = curB;
+          }
+          p.mistGrp.visible = showProxyMist;
+          if (showProxyMist) {
+            const dens = I.cloudDensity != null ? I.cloudDensity : SESS.cloud;
+            const mistFade = 1 - TERRA.ss(.35, .85, curB);
+            p.mat.opacity = (hid ? dens : dens * .35) * mistFade;
+          }
         }
       }
-    } else if (inGod) {
-      proxyEntries.forEach((p) => { p.grp.visible = false; });
+      trimCache(keepKeys);
     }
 
-    // 4. Animate ONLY the active island's waterfalls, ribbons, flow streaks, and box
-    if (activeSlot && activeSlot.root.visible) stepSlotAnimations(activeSlot, dt, s.t);
+    if (inGod && activeSlot && activeSlot.root.visible) {
+      const f = activeSlot.fog;
+      const boatDist = Math.hypot(s.x - activeIsland.cx, s.z - activeIsland.cz);
+      const want = isHidden(activeIsland, boatDist) ? 1 : 0;
+      f.a = want; f.g.visible = want > 0;
+      activeSlot.box.grp.visible = want < .6;
+      if (f.g.visible) f.mat.opacity = (activeIsland.cloudDensity != null ? activeIsland.cloudDensity : SESS.cloud);
+      stepSlotAnimations(activeSlot, dt, s.t);
+    }
+    SESS.stats.hotCount = hotVisibleCount;
 
     let bd = 1e9;
     if (activeSlot && activeIsland) {
