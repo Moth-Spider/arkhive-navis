@@ -80,6 +80,7 @@ const ARKID=(()=>{
   root.addEventListener('keydown',e=>{if(e.key==='Escape'){close();e.preventDefault()}else if(e.key==='Tab'){const f=[...root.querySelectorAll('button,input')].filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],b=f[f.length-1];
       if(e.shiftKey&&document.activeElement===a){b.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===b){a.focus();e.preventDefault()}}e.stopPropagation()});
   root.addEventListener('keyup',e=>e.stopPropagation());
+  root.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});   // scrolling the card does not zoom the camera behind it
   // the menu: "Profile" takes the place of "Customise boat" (which stays in the page, hidden, so the customiser works as it did)
   {const pm=document.getElementById('pm'),cu=document.getElementById('cu');if(pm){const b=document.createElement('button');b.id='prof';b.className='bx';b.type='button';b.setAttribute('role','menuitem');b.setAttribute('aria-haspopup','dialog');b.innerHTML='<span>Profile</span><span class="v">→</span>';
     b.addEventListener('click',open);pm.insertBefore(b,pm.firstChild);if(cu){cu.hidden=true;cu.style.display='none'}}}
