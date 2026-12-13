@@ -40,7 +40,7 @@ function frame(){
   s.v-=s.v*DRAG*dt; if(!KK.u&&!KK.d&&Math.abs(s.v)<.02)s.v=0;
   // turning: slow pivot at rest, quicker when moving
   const steer=(KK.l?1:0)-(KK.r?1:0);
-  const rate=(TUNE.turn+TUNE.turnV*Math.min(Math.abs(s.v)/8,1))*(s.v<-.1?-1:1);
+  const rate=TUNE.turn+TUNE.turnV*Math.min(Math.abs(s.v)/8,1);   // left always swings the bow left, rowing backwards too (Ady, 13 Dec 2026: it used to flip like a car in reverse, so left turned her right)
   s.yv+=(steer*rate-s.yv)*Math.min(1,dt*TUNE.resp);
   const h0=s.h;s.h+=s.yv*dt;
   // move (bow is -x in the model)
