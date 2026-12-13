@@ -12,6 +12,8 @@ const SESS = {
   rPer: 28,        // extra radius for each item
   tinyR: 110,      // radius of an in-between session's islet (3.1, 17.1)
   tinyGap: 140,
+  oralR: 620,      // a spoken-only session (no items, like 17.1): a much larger ring of arches round a mound with a herd (Ady, 13 Dec)
+  oralFar: 3200,   // and it lies far out, beyond the archipelago on the side away from Yanartas
   footGap: 60,     // sea bed left bare between two islands' underwater feet
   plateau: 14,     // height of the land above the sea
   cliff: 60,       // width of the slope from shore to plateau
@@ -410,7 +412,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       const n = I.stk.length;
       for (let k = 0; k < n; k++) {
         const A = I.stk[k], B = I.stk[(k + 1) % n], mx = (A.x + B.x) / 2, mu = (A.u + B.u) / 2, span = Math.hypot(B.x - A.x, B.u - A.u);
-        const ar = makeArch(0, 0, span, 24, 6, I.seed + 11 + k);
+        const ar = makeArch(0, 0, span, Math.max(24, span * 0.34), Math.max(6, span * 0.045), I.seed + 11 + k);   /* a large ring has tall arches the boat sails under */
         ar.position.set(mx, 4, mu); ar.rotation.y = -Math.atan2(B.u - A.u, B.x - A.x);
         g.add(ar);
       }
@@ -655,14 +657,15 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     SESS.data.forEach((s, i) => {
       const tiny = s.n % 1 !== 0;
       const seed = (i * 1.37) % 6.28;
-      const baseR = tiny ? SESS.tinyR : SESS.r0 + SESS.rPer * s.items.length;
+      const oral = tiny && s.items.length === 0;
+      const baseR = oral ? SESS.oralR : tiny ? SESS.tinyR : SESS.r0 + SESS.rPer * s.items.length;
       const baseEnc = s.enc || SESS.drafts[s.n] || (tiny ? 'pool' : SESS.encounters[main++ % SESS.encounters.length]);
       const spec = (SESS.specs && SESS.specs[String(s.n)]) || {};
       all.push({
         key: String(s.n),
         cx: 0, cz: 0,
         R: baseR, baseR,
-        s, seed, baseSeed: seed, tiny,
+        s, seed, baseSeed: seed, tiny, oral,
         enc: baseEnc, baseEnc,
         spec,
       });
@@ -683,6 +686,12 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       isl.push(I);
     });
     all.filter(I => I.tiny).forEach((I) => {
+      if (I.oral) {   // far out to the north (Yanartas lies to the south), clear of every island
+        const mx = isl.reduce((t, J) => t + J.cx, 0) / Math.max(1, isl.length), top = Math.min(...isl.map(J => J.cz - J.R * 1.4));
+        I.cx = mx; I.cz = top - SESS.oralFar - I.R;
+        for (let k = 0; k < 40 && !isl.every(J => Math.hypot(J.cx - I.cx, J.cz - I.cz) > apart(I, J, SESS.gap)); k++) I.cz -= 200;
+        isl.push(I); return;
+      }
       const P = isl.find(J => !J.tiny && J.s.n === Math.floor(I.s.n)) || isl[0], d = apart(I, P, SESS.tinyGap);
       for (let k = 0; k < 16; k++) {
         const a = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8;
