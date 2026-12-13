@@ -1,0 +1,213 @@
+# Roadmap: the whole plan, stage by stage
+
+The game (working title Archive Navis) is a members-only world inside Noah's Arkhive. Each member sails their own boat to the Session Islands, opens each island's glowing black box, and chooses which items to carry, so every member builds their own archive and there is no universal archive.
+
+This file lists every stage in order: what is done, what is in progress, and what is left. It is a draft to push against, written on 13 Dec 2026 from the repo, the two hand-offs and the game brief. Ady has the final say on every point.
+
+Keep it true. When you start, finish or change an item, update its row in the same pull request.
+
+## How to use this file
+
+- **Pick an item marked `open`.** Before starting, open a draft pull request (or a GitHub issue) named with the item's number, for example "C1: controller support", and put your name in its Owner field in this file, so two people do not build the same thing.
+- **Owner** says who is working on it now: Ady, Gabriel, or `open` (nobody yet, free to pick up). Nobody is assigned anything by this file.
+- **Waiting on Ady** means the item needs Ady's verdict before it is locked or before the next step. Build it as a draft with a dev panel, then ask.
+- **Ady's way of working:** one part at a time, each with its own dev panel with many options; Ady tries it, copies the values, locks them, then the next part. One change at a time, with before and after pictures. Combined changes made things worse in the past.
+- Branch, pull request, the other person reviews before merging to `main`, one idea per pull request (see `CLAUDE.md`).
+
+### Status words
+- `done`: merged into `main`.
+- `in PR`: an open pull request exists.
+- `waiting`: built, waiting on a verdict or on something outside the code.
+- `next`: agreed and ready to start.
+- `open`: wanted, not started, nobody on it.
+- `later`: a later phase; do not start yet.
+- `undecided`: needs a decision before anyone builds it.
+
+## Free to pick up now
+
+These items do not depend on Ady's current work and can go ahead in parallel. Each still follows the rules below.
+
+- **B2 to B6, backend stubs**, following on from Gabriel's PR #17 (B1).
+- **C1 to C3, controls and screens**: controller, TV-readable captions, spoken audio.
+- **M1, the navigation map**, and **M2, a copy of the Sextant**.
+- **K1, the library card**, once the existing Ark ID system is shared.
+- **P1, the in-game camera** and its effects panel.
+- **X1, performance** (PR #1 needs bringing up to date with `main`).
+
+## Rules every item keeps
+
+Read `CLAUDE.md` and `docs/locked-values.md` first. In short:
+
+**Locked values.** `ISL`, `CAVE`, `SEA`, smoke, glass, sky and environment, the chimera (`COL`, `PH`, the tiger pattern) and the cut-scene numbers (`CUTP`, `CAMS`) do not change without Ady. `ISL.z` stays 2430 for testing until Ady says to restore 27420. Removed things stay removed: towers, tombs, the cypress grove, outside flames, the white tomb.
+
+**Foundations for every island and every update (Ady, 12 Dec 2026).**
+1. Land reaches the sea bed (y -60) as Yanartas does. Nothing floats, arches and stacks included.
+2. Every passage is deep and wide enough for the oars, and the oars never touch rock; they adapt to the ground under them, as in the Yanartas cave.
+3. The boat is stopped before any part of it comes near rock or land, not pushed out afterwards.
+4. The camera never goes inside rock or land; it stops short.
+5. Every box rests on something. It never hangs, falls or drops.
+6. The underwater footprints of two islands never touch each other.
+7. The sky always has loose clouds. No fog for now.
+8. The boat's glass reflects the water's pattern.
+
+**Hard rules.** No secrets, keys or tokens in the repo. No tracking, analytics, ads or third-party scripts beyond three.js. Nothing personal collected without a clear reason and the member's choice. No people's names in public data files. Keep the script load order and do not reformat files.
+
+**Framing.** Avoid "treasure", looting and collecting words; members carry and keep company with items. No counts, rarity, leaderboards or completion percentages. The game is a collective project of Moth and Spider and its members, so it draws on no one person's own artistic practice.
+
+## Phase 0: the base site (done)
+
+| No. | Item | Status | Owner | Notes |
+|---|---|---|---|---|
+| 0.1 | The v96 sea, glass boat, school of ships, Yanartas and chimera, moved into this repo and split into files | done | | Behaves as the published page did |
+| 0.2 | MIT licence, copyright Moth London and Spider London | done | | Covers code and models |
+| 0.3 | Working rules and shared memory (`CLAUDE.md`, `docs/`) | done | | |
+
+## Phase 1: Session Islands (round 1, front end only)
+
+One island per session, in an archipelago where players start, about 3 minutes' sail at top speed north of Yanartas. Data comes from the club's sheet, copied into `data/sessions.js` with no people's names. 24 sessions so far: 1 to 22, plus in-between sessions 3.1 and 17.1 as tiny islets beside their session.
+
+### Done (Gabriel merged PRs #2 to #16 on 13 Dec 2026)
+
+| No. | Item | PR |
+|---|---|---|
+| 1.1 | Archipelago, one island per session, glowing black box, three default encounters (open pool, rocky pool, gorge) | #2 |
+| 1.2 | Click an item to bring it into focus with a typeset cover | #3 |
+| 1.3 | Unvisited islands under cloud, with a switch in the dev panel (visits kept in this browser only) | #4 |
+| 1.4 | First special encounters: waterfall, bridge (bridge box now rests on an islet) | #5, #13 |
+| 1.5 | Foundations: sea bed, oars clear of rock, boat stopped before land | #7 |
+| 1.6 | Item list kept for screen readers but off screen; looked-at items turn black; glass box | #8 |
+| 1.7 | Waterfall as shimmering crystals; natural rock arches instead of bars | #9 |
+| 1.8 | Camera never inside rock; underwater land no longer shimmers | #10 |
+| 1.9 | Glassier, more reflective box | #11 |
+| 1.10 | Boat 30% faster (sailing times kept, so distances grew) | #12 |
+| 1.11 | Every one of the 24 islands given its own landform | #15 |
+| 1.12 | Loose clouds, boat reflects the water, colour panel for night and day (key K) | #16 |
+
+### In progress or waiting
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| 1.13 | New water surface: N / A glyph waves after the old site's ocean (key N toggles) | waiting | Ady | | Yes: keep it or not |
+| 1.14 | The 24 island forms as built | waiting | Ady | | Yes: verdict on the forms |
+| 1.15 | Colour panel values for night and day | waiting | Ady | 1.12 | Yes: try it and lock values |
+| 1.16 | Waterfall look (curtain, layers, strands or glass water) | waiting | Ady | | Yes: choose a look. Sessions 2 and 18 depend on it |
+| 1.17 | Pool view: low camera by the boat, box in focus, item at the boat's side | in PR #19 | Gabriel | | Yes, review |
+| 1.18 | Switch in the dev panel to hide the sea-bed grid | in PR #18 | Gabriel | | Yes, review |
+| 1.19 | Live session data and real covers from the old site's database | in PR #17 | Gabriel | | Yes: it puts a public read-only key in the repo, against the hard rule. See B1 |
+
+### Left
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| 1.20 | Island scale and starting camera view like the updated old site | next | open | 1.13 | Yes, on the result |
+| 1.21 | Encounter set: more hand-made pieces (cave, rapids ride, leaning tree or rock, mudslide, beaver, pulled under to a desert oasis), each able to sit on any island shape | open | open | 1.16 | Yes, piece by piece |
+| 1.22 | Approve the special encounters already proposed for sessions 2 and 4 | waiting | Ady | | Yes |
+| 1.23 | 3D form for each media type, worked out from the media actually brought | open | open | | Yes, on the forms |
+| 1.24 | Session 10 ribbon of water: arcs overhead now; riding up it would be a much bigger build | undecided | | | Yes |
+| 1.25 | Session 17.1 (spoken only, no items): ring of arches with an empty box for now; or a message in a bottle, or nothing | undecided | | | Yes |
+| 1.26 | Real weather on each session's date | later | | Backend | |
+
+## Phase 2: choosing and the private hull
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| 2.1 | Ledger (every item met) and library (items kept); keeping makes a copy and the item stays in its box; key L lists both. In this browser only for now | done (#6) | | | Draft, to review |
+| 2.2 | The private hull: the camera swings into a black box in the boat; carried items sit in their 3D forms and come forward and spin when chosen | next | Ady | 1.23 helps | Yes |
+| 2.3 | Shelves that follow your media (the first CD you meet brings a CD holder), rearrangeable | open | open | 2.2 | Yes |
+| 2.4 | Empty bottles for ephemeral media, such as recited poems with no name | open | open | 2.2 | |
+| 2.5 | A plain list view beside the hull, for screen readers, searching and controllers | open | open | 2.2 | |
+| 2.6 | Carrying, not taking: which of the proposals go in (a trace in return, returning items, the box's name, menu words) | undecided | | | Yes |
+
+## Phase 3: controls and screens
+
+The controls are few so they fit any controller: camera, move, select, back.
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| C1 | Game controller support (browser Gamepad API) for the four controls, alongside keyboard, mouse and touch | open | open | | On feel |
+| C2 | Captions and menus readable on big and small TVs, reachable without a mouse | open | open | | On look |
+| C3 | Spoken audio for text on screen; subtitles for anything spoken | open | open | | |
+
+## Phase 4: maps and the Sextant
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| M1 | Small navigation map in a bottom corner, filling in where you have sailed, with its own dev panel | open | open | | On look |
+| M2 | The large map: a copy of the old site's Sextant as it is, set within the new world | open | open | Access to the old site's code | Name: Sextant or Satellite |
+| M3 | Fog over places not yet visited, found by play-testing (no fog in the scene for now) | later | | M1, M2 | Yes |
+
+## Phase 5: backend
+
+The game starts front end only. The archive's data (books and records, members, marginalia) lives in the database behind the old site's rebuild. Only session attendees log in.
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| B1 | Read sessions, items and covers from the database | in PR #17 | Gabriel | | Yes: the key question |
+| B2 | Member login, for attendees only | open | open | Which store, who holds the account | Yes |
+| B3 | Claiming your name: your own contributions already in your library, the islands of your sessions visible, others hidden until visited | open | open | B2 | |
+| B4 | Ledger, library and visits kept in the archive instead of the browser | open | open | B2, 2.1 | |
+| B5 | Comments on each item, visible to every member who meets it; only one named Mother may edit or remove, and only in the worst case (racist or offensive) | open | open | B2 | Signed with name, boat or neither |
+| B6 | Encounter approvals: a new session's idea goes to the Mothers, who see waiting islands when they log in; three simple default encounters until approved | open | open | B2, 1.21 | Who proposes; one Mother or all three |
+| B7 | Covers: automatic high-resolution covers; a Mother can override with the copy actually brought (this exists in the old site) | in PR #17 (part) | Gabriel | B1 | Source order |
+
+## Phase 6: library cards and the directory
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| K1 | The Ark ID becomes a 3D library card: the member's boat in their colour on the left, details on the right including first session | open | open | The existing Ark ID system, to be shared | On look |
+| K2 | A directory of all cards; opening one shows contributions, sessions, what they borrowed and lent, and contact if they chose | open | open | K1, B2 | |
+| K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? Can a card be hidden entirely? |
+
+## Phase 7: camera and gallery
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| P1 | In-game camera (key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | open | open | | On the effects |
+| P2 | Personal photo library | open | open | P1 | |
+| P3 | Sending a photo to the main site's gallery, only when its member chooses | open | open | P2, B2 | |
+
+## Phase 8: the Forest of members
+
+A special island of talking trees, about 2 to 3 minutes' sail from the archipelago: one tree for each member who has attended and agreed, with their face and their recorded voice reading from or talking about something they brought.
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| F1 | Recorded conversations with members over the Christmas break | waiting | Ady and Gabriel | Consent note | |
+| F2 | A written consent note: what is kept, who can hear it, how to withdraw | undecided | | | Who writes it |
+| F3 | The island and its trees | later | | F1, F2 | Size of a tree; members who say no; transcripts |
+
+## Phase 9: later
+
+Not to start yet. Round 1 leaves room for them by treating the boat as one of several vessels and keeping a simple system for events and cut-scenes.
+
+| No. | Item | Status | Notes |
+|---|---|---|---|
+| L1 | Ghost boats and traces of other members (asynchronous, no chat) | later | First plan in `docs/online-plan.md`; reuse the school-of-ships renderer |
+| L2 | Room play: several screens, one world, each player as their own member, local | later | One computer or several is undecided |
+| L3 | Atlantis and the yellow submarine: an underwater ruin with a bas-relief history of the archive; the black slabs live here | later | |
+| L4 | The whale that swallows the boat | later | |
+| L5 | Fishing: catch and release, a photographed record of fish met | later | |
+| L6 | Abilities by single-use codes given at a few in-person sessions (flight, speed and so on), own account only | later | Which abilities, how codes are given |
+
+## Across the whole project
+
+| No. | Item | Status | Owner | Waiting on Ady |
+|---|---|---|---|---|
+| X1 | Faster loading and frame rate (workers, lighter sea, levels of detail) | in PR #1 | Gabriel | Needs updating to today's `main` (it conflicts), then review |
+| X2 | Restore Yanartas to its real distance (`ISL.z` 27420) | waiting | Ady | Only when Ady says |
+| X3 | Which emblem is the site's: the traced line drawing or the simplified emblem | undecided | | Yes |
+| X4 | What moves over from the old site, and when | undecided | | Yes |
+| X5 | Hosting for the new site | undecided | | With Gabriel |
+
+## Open questions
+
+Gathered from the brief, the hand-offs and the island forms; none is decided. Where a question is listed in a row above, it is not repeated here.
+
+- **Store and accounts:** which database the game uses for login and the shared sea, and who holds the account (Moth and Spider, not a personal account). The first shared-sea plan said no accounts; the game needs member logins. How do the two fit?
+- **The archipelago:** how the islands are arranged (a line through time, a ring, a scatter); island size by items, attendees or both; whether two islands may share an encounter.
+- **The world:** the direction of each special island from the archipelago; Yanartas is about 3 minutes in the code, the brief says 3 to 5.
+- **Sea:** calm the swell inside the cave? The following wave only for the player's own boat?
+- **Place:** where "Noah's Arkhive Argo Navis" appears; the real lat/long origin and scale.
+- **Chimera:** the chimera dev panel on the sea page?
+- **Ledger:** does opening a box count as meeting every item in it? (Built that way in 2.1, to confirm.) Keep the words ledger and library?
+- **Words in the dictation we could not read**, still to correct: "touchbooks" (about the system for the islands); "his archive selects and people having been brought star"; "this library loan one, I think I'm going to do on this prompt here on the day"; "we already had the margin earlier as actual things".
