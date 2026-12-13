@@ -149,7 +149,7 @@ The controls are few so they fit any controller: camera, move, select, back.
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
 | M1 | Small navigation map in a bottom corner, filling in where you have sailed, with its own dev panel | open | open | | On look |
-| M2 | The large map, called Satellite (Ady, 13 Dec): a copy of the old site's Sextant remade for the new islands, with cloud over islands not yet visited (key T or the menu) | in PR | Ady | | On look; dev panel values to lock |
+| M2 | The large map, called Satellite (Ady, 13 Dec): a copy of the old site's Sextant remade for the new islands, with cloud over islands not yet visited (key T or the menu) | in PR #30 | Ady | | On look; dev panel values to lock |
 | M3 | Fog over places not yet visited, found by play-testing (no fog in the scene for now). The Satellite has a first try: cloud over unvisited islands on the map only, with a switch and a thickness slider | waiting | Ady | M1, M2 | Yes |
 
 ## Phase 5: backend
