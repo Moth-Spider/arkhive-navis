@@ -177,8 +177,8 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| P1 | In-game camera (button at the bottom right, or key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | in PR | Ady | | On the effects |
-| P2 | Personal photo library (this browser only for now, IndexedDB) | in PR | Ady | P1 | |
+| P1 | In-game camera (button at the bottom right, or key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | in PR #33 | Ady | | On the effects |
+| P2 | Personal photo library (this browser only for now, IndexedDB) | in PR #33 | Ady | P1 | |
 | P3 | Sending a photo to the main site's gallery, only when its member chooses (each photo already has its switch, off by default) | open | open | P2, B2 | |
 
 ## Phase 8: the Forest of members
