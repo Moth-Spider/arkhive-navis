@@ -434,7 +434,14 @@
   }
 
   // Evaluate terrain height at world-relative offset (dx, dz) from island centre
-  function hAt(I, dx, dz) {
+  // Island feet (Ady, 13 Dec): the mesh runs on a little under the sea bed (y -60) and meets it in a smooth curve,
+  // so the bed hides the cut edge and nothing sits flat on the bed (that flickered) or ends in a grid zigzag.
+  // Gameplay (collisions, oars, camera) still reads hAt, floored at -60 as before.
+  const FOOT = -72;
+  function hAt(I, dx, dz) { return Math.max(-60, hBase(I, dx, dz)); }
+  // Soft floor for the mesh only: curves into FOOT instead of a sharp crease (polynomial smooth max over 16 units; exact above FOOT + 16)
+  function hRaw(I, dx, dz) { const h = hBase(I, dx, dz), q = Math.max(16 - Math.abs(h - FOOT), 0) / 16; return Math.max(h, FOOT) + q * q * 4; }
+  function hBase(I, dx, dz) {
     const cfg = I.cfg;
     let x = dx, u = dz;
     if (I.rotSin) {
@@ -637,12 +644,12 @@
     // Universal outer sea-bed clamp: guarantees outer boundary drops to -60 (Foundation #1)
     const rimEdge = I.maxSpan ? I.maxSpan - 20 : rr + cfg.skirt;
     const radAll = Math.hypot(x, u);
-    if (radAll > rimEdge - 28) {
-      const t = ss(rimEdge - 28, rimEdge, radAll);
-      h = h * (1 - t) + (-60) * t;
+    if (radAll > rimEdge - 60) {
+      const t = ss(rimEdge - 60, rimEdge, radAll);
+      h = h * (1 - t) + FOOT * t;
     }
 
-    return Math.max(-60, h);
+    return h;
   }
 
   // Cave vault (Ady, 13 Dec: caves must look like real caves, not a flat lid). Every roof, cave or tunnel, is a rough
@@ -772,14 +779,14 @@
     const total = n * n;
     const heights = new Float32Array(total);
     const keep = new Uint8Array(total);
-    const cutY = typeof minY === 'number' ? minY : -59.95;
+    const cutY = typeof minY === 'number' ? minY : FOOT + 0.5;
 
     for (let j = 0; j < n; j++) {
       const z = -half + j * step;
       const row = j * n;
       for (let i = 0; i < n; i++) {
         const x = -half + i * step;
-        const h = hAt(I, x, z);
+        const h = hRaw(I, x, z);
         heights[row + i] = h;
         if (h > cutY) keep[row + i] = 1;
       }
