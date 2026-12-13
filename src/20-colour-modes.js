@@ -25,7 +25,7 @@ const MODES = { cur: 'time', hour: 12, names: ['sunrise', 'morning', 'afternoon'
   };
   // the hour (device clock) at which each mood is at its fullest; between them the colours blend. Night holds from 21:30 to 04:30.
   const ANCHORS = [[4.5, 'night'], [6, 'sunrise'], [9, 'morning'], [14, 'afternoon'], [18, 'sunset'], [21.5, 'night'], [28.5, 'night']];
-  const MOON_DEF = { on: true, phase: 'manual', manual: 0.16, colour: '#ffffff', size: 1.2, el: 26, az: 160, glow: 3, halo: 2, look: 'line' };
+  const MOON_DEF = { on: true, phase: 'today', manual: 0.16, colour: '#ffffff', size: 1.2, el: 26, az: 160, glow: 3, halo: 2, look: 'line' };
   // clouds (Ady, 13 Dec: a panel to see how clouds could look). First suggestion: a few large, soft, slightly drawn-out high clouds,
   // pale and see-through, stippled with fine dots that echo the letters on the water. Off until ticked in the clouds tab.
   const CLOUD_DEF = { on: false, cover: 0.38, size: 1400, soft: 0.22, streak: 0.35, height: 900, speed: 6, windDir: 70, colour: '#f4f1ec', shade: '#8a93a6', shadeAmt: 0.45, opacity: 0.6, dots: 0.35, dotSize: 6, tint: 0.5, rainCover: 0.5 };
@@ -35,7 +35,7 @@ const MODES = { cur: 'time', hour: 12, names: ['sunrise', 'morning', 'afternoon'
   const RAIN_DEF = { on: false, strength: 1, streak: '#ffffff', streakAlpha: 0.37, length: 9, speed: 165, wind: 0.25, windDir: 40, rings: 1, ring: '#ffffff', ringSize: 0.5 };   // Ady's values, 13 Dec 2026 (on stays false until rain has a source: real weather or the panel)
   const CLOUDS = false;   // Ady, 13 Dec: no clouds in the sky for now; clouds get their own pass later
 
-  const KEY = 'navis-modes', VER = 3;
+  const KEY = 'navis-modes', VER = 4;
   const st = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) {} return s.v === VER ? s : {}; })();
   const LAND = Object.assign({}, LAND_DEF, st.land);
   const MODE = {}; MODES.names.forEach(n => { MODE[n] = Object.assign({}, MODE_DEF[n], st.modes && st.modes[n]); });
