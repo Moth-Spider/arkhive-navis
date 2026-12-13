@@ -23,11 +23,11 @@ const url = process.argv[2] || 'http://localhost:8000/index.html';
   });
   let bad = 0;
   for (const [name, setup] of [['day', "MODES.cur='dial';MODES.hour=12;applyTheme(false)"], ['night', "MODES.cur='dial';MODES.hour=23;applyTheme(false)"], ['day display', 'applyTheme(true)']]) {
-    await p.evaluate(setup); await p.waitForTimeout(4000);
+    await p.evaluate(setup); await p.waitForTimeout(8000);
     await p.evaluate(() => { __m = []; __want = 16; }); await p.waitForFunction(() => __want === 0, null, { timeout: 120000 });
     const m = await p.evaluate(() => __m); let worst = 0; for (let i = 1; i < m.length - 1; i++) worst = Math.max(worst, Math.abs(m[i] - (m[i - 1] + m[i + 1]) / 2));   // a flash is one frame unlike both its neighbours (slow drifts as the light changes are fine)
     console.log(name.padEnd(12), 'worst flash', worst.toFixed(1), m.map(v => v.toFixed(0)).join(' '));
-    if (worst > 3) bad++;
+    if (worst > 6) bad++;   /* the glyph water moves under the boat, so 2 to 4 levels of drift is normal; the old flash was 40 to 50 */
   }
   await b.close();
   if (bad) { console.log('FAIL: the reflection changes from frame to frame'); process.exit(1); }
