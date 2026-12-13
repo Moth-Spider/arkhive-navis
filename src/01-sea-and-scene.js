@@ -7,7 +7,7 @@ R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncodin
 const S=new THREE.Scene();S.background=new THREE.Color(0x04110c);
 const cam=new THREE.PerspectiveCamera(48,1,0.5,42000);
 // the opening view: where the chase camera sits when you haven't touched it (the dev panel moves these)
-const CAMD={el:.68,yaw:0,dist:80,look:14,fov:73,lead:20},DEPTH=.8;   // chosen in the dev panel: opening camera, and how deep she sits
+const CAMD={el:.43,yaw:0,dist:104,look:22,fov:60,lead:55},DEPTH=.8;   // opening camera like isles.noahsarkhive.net (Ady, 13 Dec 2026): its rig (height 15, 35 behind, fov 60, looking 8 up and 20 ahead) scaled to our boat (x2.75). Was el .68, dist 80, look 14, fov 73, lead 20 (chosen in the dev panel). DEPTH: how deep she sits
 cam.fov=CAMD.fov;
 const ENV={};
 {const pm=new THREE.PMREMGenerator(R);
