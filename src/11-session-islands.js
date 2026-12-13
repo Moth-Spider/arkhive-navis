@@ -90,8 +90,8 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       emissiveIntensity: LIGHT ? 0 : .22,
       flatShading: false,   /* smooth, like the near island (Ady, 13 Dec: far islands looked blocky) */
       polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
+      polygonOffsetFactor: 2,   /* pushed behind, never in front: where the stand-in and the full island overlap, the full island always wins */
+      polygonOffsetUnits: 4,    /* (with -1 they fought for the same pixels and the water near islands flashed; Ady, 13 Dec) */
     });
     m.userData.uCut = uCut; m.userData.landLike = true;   /* 20's land colours and texture apply to far islands too */
     m.customProgramCacheKey = () => 'sess-bayer-out';
@@ -981,7 +981,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
         if (p) p.curBlend = curB;
 
         const showHot = !!slot && curB > 0.005;
-        const showSil = useSil && p && p.silMesh && p.ready && curB < 0.995;
+        const showSil = useSil && p && p.silMesh && p.ready && curB < 0.5;   /* the stand-in is gone by the time the full island is half in, so the two are never drawn fully together */
 
         if (slot) {
           slot.root.visible = showHot;
@@ -1012,7 +1012,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
           p.grp.visible = !!(showSil || showProxyMist);
           if (p.silMesh) {
             p.silMesh.visible = !!showSil;
-            if (showSil && p.silMat) p.silMat.userData.uCut.value = curB;
+            if (showSil && p.silMat) p.silMat.userData.uCut.value = Math.min(1, curB * 2);
           }
           p.mistGrp.visible = showProxyMist;
           if (showProxyMist) {
