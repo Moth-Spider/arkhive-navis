@@ -180,8 +180,9 @@ const SAT=(()=>{
     if(typing&&e.key!=='Escape')return;
     if(e.key==='Escape'||(e.code==='KeyT'&&!e.shiftKey)){if(!dev.hidden&&e.key==='Escape'){toggleDev();cv2.focus()}else close()}
     else if(e.code==='KeyT'&&e.shiftKey)toggleDev();
-    else if(e.key===' '||e.key==='ArrowRight'||e.key==='ArrowDown'){if(e.target===cv2||e.target===document.body||e.target===document.getElementById('c'))step(1);else return}
-    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){if(e.target===cv2||e.target===document.body||e.target===document.getElementById('c'))step(-1);else return}
+    else if(e.key===' '||/^Arrow/.test(e.key)){const onMap=e.target===cv2||e.target===document.body||e.target===document.getElementById('c');
+      if(!onMap){e.stopPropagation();return}   // on a button: let the button have the key, but never the boat
+      step(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)}
     else if(e.key==='Enter'&&S0.pin&&e.target===cv2){pin(S0.pin,true)}
     else if(/^[wasdWASD]$/.test(e.key)){}else return;
     e.preventDefault();e.stopPropagation()},true);
