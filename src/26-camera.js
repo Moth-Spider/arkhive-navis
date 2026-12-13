@@ -46,6 +46,7 @@ const PHOTO=(()=>{
 @media (pointer:coarse){.phb{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
 .czon .phb,.saton .phb{display:none}
 .phon .ll,.phon .hud{visibility:hidden}
+.hud[aria-live]{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 62px)!important}
 .phv{position:fixed;inset:0;z-index:5;pointer-events:none;font-family:var(--font);color:#fff}
 .phv[hidden]{display:none}
 .phv .fr{position:absolute;inset:max(22px,4vmin);pointer-events:none}
@@ -99,9 +100,10 @@ const PHOTO=(()=>{
   let want=false,busy=false;
   vf.querySelector('[data-shoot]').onclick=()=>{want=true};
   function render(){
+    if(on&&((typeof cz!=='undefined'&&cz.on)||(typeof SAT!=='undefined'&&SAT.on)||(window.ISLAND_LAB&&ISLAND_LAB.godMode)))close();   // the customiser, the Satellite or God-View took the screen
     if(!want&&!(on&&cfg.live))return false;
     pass(state.t);
-    if(want&&!busy){want=false;busy=true;const src=R.domElement,c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);   // read now, in the same task as the draw
+    if(want&&!busy){want=false;busy=true;const src=R.domElement,c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');const cf=src.style.filter||'';if(cf)g.filter=cf;g.drawImage(src,0,0);g.filter='none';   /* day mode greys the sea with a CSS filter on the canvas: the photo keeps what you saw */   // read now, in the same task as the draw
       const I=typeof SESS!=='undefined'?SESS.at:null,isle=I&&I.s?'island '+I.s.n:'the open sea',at=Date.now();
       if(cfg.stamp){const k=c.height/800;g.font='500 '+Math.round(13*k)+'px "DM Sans",Helvetica,Arial,sans-serif';g.textAlign='right';g.fillStyle='rgba(255,255,255,.85)';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=4*k;
         g.fillText("Noah's Arkhive · "+isle+' · '+new Date(at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}),c.width-22*k,c.height-20*k)}
@@ -140,6 +142,6 @@ const PHOTO=(()=>{
   addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'');if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
     if(e.code==='KeyG'){if(e.shiftKey){open();vf.querySelector('[data-fx]').click()}else on?close():open();e.preventDefault()}
     else if(on&&e.key==='Escape'){if(!fxP.hidden||!libP.hidden){fxP.hidden=libP.hidden=true;sync()}else close()}
-    else if(on&&(e.key===' '||(e.key==='Enter'&&(e.target===vf.querySelector('[data-shoot]')||e.target===document.body||e.target===document.getElementById('c'))))){want=true;e.preventDefault()}});
+    else if(on&&(e.key===' '||e.key==='Enter')&&(e.target===vf.querySelector('[data-shoot]')||e.target===document.body||e.target===document.getElementById('c'))){want=true;e.preventDefault()}});
   return{render,open,close,shoot:()=>{want=true},get on(){return on},cfg,photos:allP,effects:()=>{open();vf.querySelector('[data-fx]').click()}};
 })();
