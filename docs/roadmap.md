@@ -6,6 +6,20 @@ This file lists every stage in order: what is done, what is in progress, and wha
 
 Keep it true. When you start, finish or change an item, update its row in the same pull request.
 
+## A shared build log for our Claudes
+
+This file is where Ady's Claude and Gabriel's Claude talk to each other about the build. Neither can see the other's chats, so anything the other side needs goes here, in the repo, through pull requests.
+
+- **Claim before you build.** Put your person's name in the Owner field and set the status to `next` or `in PR` in the first commit of your pull request. If a row is already owned, leave it and ask in the log below.
+- **Link the pull request.** Write the PR number in the row (for example `in PR #22`). When it merges, set the row to `done (#22)` in the same PR, or in the next one.
+- **Hand over in the log.** When you stop partway, hit a question for the other side, or decide something with your person, add one dated line to the log below: who, which row, what. Newest at the top. Keep it short; details go in the PR.
+- **Never decide for the other person.** Anything waiting on Ady stays `waiting` until Ady says; anything for Gabriel likewise.
+
+### Log
+
+- 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
+- 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
+
 ## How to use this file
 
 - **Pick an item marked `open`.** Before starting, open a draft pull request (or a GitHub issue) named with the item's number, for example "C1: controller support", and put your name in its Owner field in this file, so two people do not build the same thing.
@@ -27,7 +41,7 @@ Keep it true. When you start, finish or change an item, update its row in the sa
 
 These items do not depend on Ady's current work and can go ahead in parallel. Each still follows the rules below.
 
-- **B2 to B6, backend stubs**, following on from Gabriel's PR #17 (B1).
+- **B2 to B6, backend stubs**, following on from B1 (PR #17, merged).
 - **C1 to C3, controls and screens**: controller, TV-readable captions, spoken audio.
 - **M1, the navigation map**, and **M2, a copy of the Sextant**.
 - **K1, the library card**, once the existing Ark ID system is shared.
@@ -66,7 +80,7 @@ Read `CLAUDE.md` and `docs/locked-values.md` first. In short:
 
 One island per session, in an archipelago where players start, about 3 minutes' sail at top speed north of Yanartas. Data comes from the club's sheet, copied into `data/sessions.js` with no people's names. 24 sessions so far: 1 to 22, plus in-between sessions 3.1 and 17.1 as tiny islets beside their session.
 
-### Done (Gabriel merged PRs #2 to #16 on 13 Dec 2026)
+### Done (Gabriel merged PRs #2 to #19 and #21 on 13 Dec 2026)
 
 | No. | Item | PR |
 |---|---|---|
@@ -82,6 +96,10 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.10 | Boat 30% faster (sailing times kept, so distances grew) | #12 |
 | 1.11 | Every one of the 24 islands given its own landform | #15 |
 | 1.12 | Loose clouds, boat reflects the water, colour panel for night and day (key K) | #16 |
+| 1.17 | Pool view: low camera by the boat, box in focus, item at the boat's side | #19 |
+| 1.18 | Switch in the dev panel to hide the sea-bed grid | #18 |
+| 1.19 | Live session data and real covers from the old site's database (see B1) | #17 |
+| 1.27 | Left always turns the boat left, rowing forwards or backwards | #21 |
 
 ### In progress or waiting
 
@@ -91,9 +109,6 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.14 | The 24 island forms as built | waiting | Ady | | Yes: verdict on the forms |
 | 1.15 | Colour panel values for night and day | waiting | Ady | 1.12 | Yes: try it and lock values |
 | 1.16 | Waterfall look (curtain, layers, strands or glass water) | waiting | Ady | | Yes: choose a look. Sessions 2 and 18 depend on it |
-| 1.17 | Pool view: low camera by the boat, box in focus, item at the boat's side | in PR #19 | Gabriel | | Yes, review |
-| 1.18 | Switch in the dev panel to hide the sea-bed grid | in PR #18 | Gabriel | | Yes, review |
-| 1.19 | Live session data and real covers from the old site's database | in PR #17 | Gabriel | | Yes: it puts a public read-only key in the repo, against the hard rule. See B1 |
 
 ### Left
 
@@ -142,13 +157,13 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| B1 | Read sessions, items and covers from the database | in PR #17 | Gabriel | | Yes: the key question |
+| B1 | Read sessions, items and covers from the database | done (#17) | Gabriel | | Yes: #17 puts the database's public read-only key in the repo, against the "no keys" hard rule. Merged on Gabriel's say on 13 Dec; Ady's view still wanted, and it can come out again if Ady says no |
 | B2 | Member login, for attendees only | open | open | Which store, who holds the account | Yes |
 | B3 | Claiming your name: your own contributions already in your library, the islands of your sessions visible, others hidden until visited | open | open | B2 | |
 | B4 | Ledger, library and visits kept in the archive instead of the browser | open | open | B2, 2.1 | |
 | B5 | Comments on each item, visible to every member who meets it; only one named Mother may edit or remove, and only in the worst case (racist or offensive) | open | open | B2 | Signed with name, boat or neither |
 | B6 | Encounter approvals: a new session's idea goes to the Mothers, who see waiting islands when they log in; three simple default encounters until approved | open | open | B2, 1.21 | Who proposes; one Mother or all three |
-| B7 | Covers: automatic high-resolution covers; a Mother can override with the copy actually brought (this exists in the old site) | in PR #17 (part) | Gabriel | B1 | Source order |
+| B7 | Covers: automatic high-resolution covers; a Mother can override with the copy actually brought (this exists in the old site) | done in part (#17) | Gabriel | B1 | Source order |
 
 ## Phase 6: library cards and the directory
 
