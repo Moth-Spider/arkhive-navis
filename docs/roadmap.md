@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 13 Dec 2026, Ady's Claude: row 1.32, Ady asked to take the fog and clouds off unvisited islands ("aesthetically pretty bad"). `SESS.veil` (default false) gates `isHidden`; the lab's visibility settings come back if it is switched on.
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -109,6 +110,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.14 | The 24 island forms as built | waiting | Ady | | Yes: verdict on the forms |
 | 1.15 | Colour panel values for night and day | waiting | Ady | 1.12 | Yes: try it and lock values |
 | 1.16 | Waterfall look (curtain, layers, strands or glass water) | waiting | Ady | | Yes: choose a look. Sessions 2 and 18 depend on it |
+| 1.32 | No fog or cloud over unvisited islands (`SESS.veil` off); another way to mark unvisited islands still to choose | in PR | Ady | | Yes: how unvisited islands should stand out |
 
 ### Left
 
