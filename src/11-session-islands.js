@@ -42,13 +42,18 @@ const SESS={
 };
 (function(){
   const G=new THREE.Group();G.name='session-islands';S.add(G);
-  const boxMat=new THREE.MeshStandardMaterial({color:0x020202,roughness:.3,metalness:.2});
+  // the box is the same black glass as the boat's own box (06, B_box), with a faint glow of its own
+  const boxMat=new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:.05,transmission:.35,thickness:9,ior:1.55,attenuationColor:new THREE.Color(0x000000),attenuationDistance:1.2,specularIntensity:.6,envMapIntensity:.3,clearcoat:.4,clearcoatRoughness:.03,flatShading:true,emissive:new THREE.Color(SESS.glow),emissiveIntensity:.03});
   const glowMat=new THREE.LineBasicMaterial({color:SESS.glow,transparent:true,opacity:.9});
   const itemMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.6,metalness:0});
+  // an item you have clicked turns black and glows, so you can see which ones you have looked at
+  const seenMat=new THREE.MeshBasicMaterial({color:0x000000});   // flat black, outlined in the glow (markSeen adds the edges)
+  const seen=new Set((()=>{try{return JSON.parse(localStorage.getItem('navis-looked')||'[]')}catch(_){return[]}})());
+  const markSeen=m=>{m.material=seenMat;if(!m.userData.edge){m.userData.edge=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),glowMat);m.add(m.userData.edge)}};
   const bottleMat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transmission:1,thickness:2,ior:1.4});
   // a soft halo: one radial-gradient sprite texture shared by every box
   const haloTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.35,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
-  const haloMat=new THREE.SpriteMaterial({map:haloTex,color:SESS.glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const haloMat=new THREE.SpriteMaterial({map:haloTex,color:SESS.glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.6});
   const cloudTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
     for(let k=0;k<26;k++){const px=60+Math.random()*136,py=70+Math.random()*116,r=30+Math.random()*60,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}
     return new THREE.CanvasTexture(c)})();
@@ -116,8 +121,7 @@ const SESS={
     [/./,'paper',[.13,.2,.03]]];                                          // books, scripts, essays, manga, magazines, pdfs, reviews
   const formOf=m=>{const s=String(m||'').toLowerCase();return FORMS.find(f=>f[0].test(s))};
   function itemMesh(it){const f=formOf(it.media),[w,h,d]=f[2].map(v=>v*4*SESS.itemScale);
-    if(f[1]==='bottle')return new THREE.Mesh(new THREE.CylinderGeometry(w*.5,w*.5,h,16),bottleMat);
-    return new THREE.Mesh(f[1]==='object'?new THREE.DodecahedronGeometry(w*.6,0):new THREE.BoxGeometry(w,h,d),itemMat)}
+    const m=f[1]==='bottle'?new THREE.Mesh(new THREE.CylinderGeometry(w*.5,w*.5,h,16),bottleMat):new THREE.Mesh(f[1]==='object'?new THREE.DodecahedronGeometry(w*.6,0):new THREE.BoxGeometry(w,h,d),itemMat);m.userData.mat0=m.material;return m}
   function makeBox(I){
     const k=SESS.box,W=12*k,H=7*k,D=7*k,grp=new THREE.Group();
     const body=new THREE.Mesh(new THREE.BoxGeometry(W,H*.7,D),boxMat);body.position.y=H*.35;grp.add(body);
@@ -125,9 +129,9 @@ const SESS={
     const hinge=new THREE.Group();hinge.position.set(0,H*.7,-D/2);grp.add(hinge);   // the lid turns on its back edge
     const lid=new THREE.Mesh(new THREE.BoxGeometry(W,H*.3,D),boxMat);lid.position.set(0,H*.15,D/2);hinge.add(lid);
     lid.add(new THREE.LineSegments(new THREE.EdgesGeometry(lid.geometry),glowMat));
-    const halo=new THREE.Sprite(haloMat);halo.scale.set(W*4,W*4,1);halo.position.y=H*.5;grp.add(halo);
+    const halo=new THREE.Sprite(haloMat);halo.scale.set(W*2.2,W*2.2,1);halo.position.y=H*3.2;grp.add(halo);   // above the glass, among the rising items, so it does not wash the black out
     const items=new THREE.Group();grp.add(items);
-    I.s.items.forEach(it=>{const m=itemMesh(it);m.userData.it=it;m.visible=false;items.add(m)});
+    I.s.items.forEach((it,j)=>{const m=itemMesh(it);m.userData.it=it;m.userData.key=I.s.n+':'+j;m.visible=false;items.add(m);if(seen.has(m.userData.key))markSeen(m)});
     grp.position.set(I.cx+I.bx,Math.max(0,hAt(I,I.bx,I.bu)),I.cz+I.bu);
     grp.rotation.y=Math.atan2(I.px-I.bx,I.pu-I.bu);   // the front (+z) faces the pool
     I.box={grp,hinge,items,open:0,H};
@@ -209,7 +213,7 @@ const SESS={
       b.items.children.forEach((m,j)=>{m.visible=b.open>.05;if(focus&&focus.m===m)return;const a=j/n*Math.PI*2+s.t*.12;
         m.position.set(Math.cos(a)*ring*e,b.H*.5+(14+Math.sin(s.t*.9+j)*1.2)*e,Math.sin(a)*ring*e);m.rotation.y=s.t*.5+j;m.scale.setScalar(.2+.8*e)})});
     focusStep(dt);
-    if(near){lamp.position.copy(near.box.grp.position);lamp.position.y+=near.box.H;lamp.intensity=1.2+.6*near.box.open}else lamp.intensity=0;
+    if(near){lamp.position.copy(near.box.grp.position);lamp.position.y+=near.box.H*4;   /* above the ring of items, not on the glass */lamp.intensity=1.2+.6*near.box.open}else lamp.intensity=0;
     hud(!!near&&bd<SESS.openAt*1.2);if(!near)return;
     // the boat never enters rock: its hull and its oars' reach (HITP, as at Yanartas) are tested where it would be; if any point is within SESS.draft of rock it stays where it was
     const I=near,sol=(x,z)=>hAt(I,x-I.cx,z-I.cz)>-SESS.draft,hit=(x,z,h)=>{const fx=-Math.cos(h),fz=Math.sin(h);for(const[a,b]of HITP)if(sol(x+fx*a-fz*b,z+fz*a+fx*b))return true;return false};
@@ -220,7 +224,9 @@ const SESS={
   let last=null;function hud(open){const key=near?near.s.n+'/'+open:'';if(key===last)return;last=key;
     tag.innerHTML='';if(!near)return;const s=near.s;
     const l1=document.createElement('div');l1.textContent='island of '+s.date+(s.theme?' · '+s.theme:'')+' · '+s.loc+' · '+s.items.length+(s.items.length===1?' item':' items');tag.appendChild(l1);
-    if(open){const ul=document.createElement('ul');ul.style.cssText='list-style:none;margin:10px 0 0;padding:0;color:var(--ink);text-transform:none;letter-spacing:.03em;font-size:12px;line-height:1.7';
+    if(open){if(s.items.length)l1.textContent+=' · click an item, or enter, then arrows';
+      // the list of titles is not drawn on the screen (it hid the items floating), but it stays in the page for screen readers and the tab key
+      const ul=document.createElement('ul');ul.setAttribute('aria-label','in the box');ul.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;list-style:none';
       if(!s.items.length){const li=document.createElement('li');li.textContent=s.theme==='Ephemera'?'everything offered at this session was spoken aloud; nothing was brought to keep':'the box is empty';ul.appendChild(li)}
       ul.style.pointerEvents='auto';const I=near;
       s.items.forEach((it,j)=>{const li=document.createElement('li'),bt=document.createElement('button');bt.type='button';bt.style.cssText='font:inherit;color:inherit;background:none;border:0;padding:2px 6px;cursor:pointer;text-align:center';
@@ -238,8 +244,9 @@ const SESS={
   function focusOn(I,j){const b=I.box,m=b.items.children[j];if(!m||b.open<.5)return;
     if(focus&&focus.m!==m)unfocus();
     const it=m.userData.it,g=m.geometry.parameters||{};
-    if(!m.userData.cov&&m.geometry.type==='BoxGeometry'){const cm=itemMat.clone();cm.map=coverTex(it,g.width,g.height);m.userData.mat0=m.material;m.material=[itemMat,itemMat,itemMat,itemMat,cm,itemMat];m.userData.cov=cm}
-    focus={I,m,home:m.position.clone(),s0:m.scale.x};
+    if(!m.userData.cov&&m.geometry.type==='BoxGeometry'){const cm=itemMat.clone();cm.map=coverTex(it,g.width,g.height);m.userData.mat1=[itemMat,itemMat,itemMat,itemMat,cm,itemMat];m.userData.cov=cm}
+    focus={I,m,home:m.position.clone(),s0:m.scale.x};if(!seen.has(m.userData.key)){seen.add(m.userData.key);try{localStorage.setItem('navis-looked',JSON.stringify([...seen]))}catch(_){}}
+    m.material=m.userData.mat1||m.userData.mat0;   /* in focus it shows its cover (again) */
     const row=(k,v)=>v?'<div style="color:var(--mute)">'+k+' <span style="color:var(--ink)"></span></div>':'';
     card.innerHTML='<div style="font-size:16px;font-weight:500;margin-bottom:4px"></div><div data-a></div>'+row('media','x')+row('in the library','x')+(it.re?row('responding to','x'):'')+'<div style="display:flex;justify-content:flex-end;margin-top:10px"><button type=button data-back class=tg>back</button></div>';
     card.firstChild.textContent=it.title;card.querySelector('[data-a]').textContent=it.author||'';
@@ -247,7 +254,7 @@ const SESS={
     card.querySelector('[data-back]').onclick=unfocus;if(typeof LEDGER!=='undefined')LEDGER.card(card,I.s,j,it);   /* the keep button (12-ledger.js) */
     card.hidden=false;tag.style.visibility='hidden';   // the list steps aside while one item is in focus
     card.querySelector('[data-back]').focus({preventScroll:true})}
-  function unfocus(){if(!focus)return;focus=null;card.hidden=true;tag.style.visibility=''}
+  function unfocus(){if(!focus)return;const m=focus.m;focus=null;card.hidden=true;tag.style.visibility='';markSeen(m)}   // back in the ring, black and glowing: looked at
   const _t=new THREE.Vector3(),_q=new THREE.Quaternion(),_d=new THREE.Vector3();
   function focusStep(dt){if(!focus)return;const {I,m}=focus,b=I.box;
     if(b.open<.5||near!==I){unfocus();return}
@@ -258,6 +265,11 @@ const SESS={
     b.items.getWorldQuaternion(_q).invert().multiply(cam.quaternion);m.quaternion.slerp(_q,k);
     const g=m.geometry.parameters||{},hh=g.height||(g.radius||1)*2,visH=2*D*Math.tan(cam.fov*Math.PI/360),sc=.5*visH/hh;m.scale.setScalar(m.scale.x+(sc-m.scale.x)*k)}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&focus){unfocus();e.stopPropagation()}});
+  // keys: with the box open, enter brings the first item into focus; while one is in focus the arrows step through them (and do not steer the boat)
+  addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
+    const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+    if(focus&&step){const n=focus.I.box.items.children.length,j=focus.I.box.items.children.indexOf(focus.m);focusOn(focus.I,(j+step+n)%n);e.preventDefault();e.stopImmediatePropagation();return}
+    if(!focus&&e.key==='Enter'&&near&&near.box.open>.5&&near.s.items.length&&!/^(BUTTON|A)$/.test((e.target||{}).tagName||'')){focusOn(near,0);e.preventDefault();e.stopImmediatePropagation()}},true);
   // a click that is not a drag picks the item under the pointer
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let pd=null;
   cv.addEventListener('pointerdown',e=>{pd=[e.clientX,e.clientY]});
