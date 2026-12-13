@@ -33,6 +33,9 @@ const SESS = {
   glow: '#ffe7b3',
   // visibility & streaming
   hide: true,              // unvisited islands sit under cloud
+  glassFirst: true,        // glass before stone (Ady, 13 Dec): an island you have not reached is clear glass, and turns to stone as you enter it
+  stoneR: 1.05,            // ...when the boat comes within this many island radii of its centre (the passage mouth)
+  stoneSecs: 2.6,          // how long the turning takes
   cloud: .45,              // cloud thickness over hidden islands
   attended: [],            // sessions this player attended
   streamMode: 'active-only', // 'active-only' (1-2 nearby hot glass islands + horizon silhouettes) | 'nearby-2'
@@ -109,6 +112,11 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     m.needsUpdate = true;
   }
   // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
+  // a far glass island: pale and clear-looking (a stand-in has no refraction pass, so shine stands in for see-through)
+  function glassSilMat(m) {
+    m.color.setHex(0xe9f1f8); m.emissive.setHex(0x0b1016); m.roughness = 0.05; m.clearcoat = 1; m.clearcoatRoughness = 0.04; m.envMapIntensity = 1.6;
+    if (m.flatShading !== true) { m.flatShading = true; m.needsUpdate = true; }
+  }
   function matchSilMat(m) {
     if (LIGHT || islM.transmission > 0.01) return;   // day mode and see-through land keep the old silhouette look (a far proxy has no refraction pass)
     m.color.copy(islM.color); m.emissive.copy(islM.emissive); m.emissiveIntensity = islM.emissiveIntensity;
@@ -149,6 +157,40 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
 
   const visited = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-visited') || '[]'); } catch (_) { return []; } })());
   const saveVisited = () => { try { localStorage.setItem('navis-visited', JSON.stringify([...visited])); } catch (_) {} };
+  // glass before stone: islands of sessions you attended are stone from the start; any other stays glass until you sail into it
+  const stone = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-stone') || '[]'); } catch (_) { return []; } })());
+  const saveStone = () => { try { localStorage.setItem('navis-stone', JSON.stringify([...stone])); } catch (_) {} };
+  const glassy = (I) => SESS.glassFirst && !stone.has(I.s.n) && !SESS.attended.includes(I.s.n);
+  // clear glass, like the boat's but without its colour; and under water a pale glass without refraction (refraction made it shimmer)
+  const glassTopT = new THREE.MeshPhysicalMaterial({ color: 0xf4f8ff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 40, ior: 1.5,
+    attenuationColor: new THREE.Color(0xd6e8ff), attenuationDistance: 600, specularIntensity: 1, envMapIntensity: 0.85, clearcoat: 0.5, clearcoatRoughness: 0.05, flatShading: true });
+  const glassLowT = new THREE.MeshPhysicalMaterial({ color: 0xd4e6f2, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.32, depthWrite: false, specularIntensity: 1, envMapIntensity: 0.9, clearcoat: 0.6 });
+  function applyGlass(slot) {
+    const top = glassTopT.clone(), low = glassLowT.clone(); top.envMap = low.envMap = islM.envMap; slot.ownMats.push(top, low);
+    const list = [];
+    slot.root.traverse(o => {
+      if (!o.isMesh || (slot.box && isInside(o, slot.box.grp))) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (!ms.some(m => m === islM || m === islW || m === roofMat)) return;
+      list.push([o, o.material]);
+      o.material = Array.isArray(o.material) ? ms.map(m => m === islW ? low : m === islM || m === roofMat ? top : m) : (o.material === islW ? low : top);
+    });
+    slot.glass = { t: 0, top, low, list };
+  }
+  const isInside = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
+  // the turning: the glass clouds over and darkens into the land's own look, then the stone takes its place
+  function stepGlass(slot, dt, go) {
+    const G = slot.glass; if (!G) return;
+    if (go) G.t = Math.min(1, G.t + dt / SESS.stoneSecs);
+    const e = G.t * G.t * (3 - 2 * G.t);
+    G.top.transmission = (1 - e) * 1 + e * islM.transmission; G.top.roughness = 0.04 + (islM.roughness - 0.04) * e;
+    G.top.color.setHex(0xf4f8ff).lerp(islM.color, e); G.top.clearcoat = 0.5 + (islM.clearcoat - 0.5) * e;
+    G.low.opacity = 0.32 + 0.68 * e; G.low.color.setHex(0xd4e6f2).lerp(islW.color, e);
+    if (G.t >= 1) {
+      G.list.forEach(([o, m]) => { o.material = m; }); slot.glass = null;
+      stone.add(slot.I.s.n); saveStone();
+    }
+  }
   const lamp = new THREE.PointLight(SESS.glow, 0, 260, 1.6); S.add(lamp);
 
   // Shared crystal & upstream flow primitives
@@ -582,6 +624,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     root.add(slot.fog.g);
     const ft = makeFeatures(I, slot);
     if (ft.children.length) { slot.ftGrp = ft; root.add(ft); }
+    if (glassy(I)) applyGlass(slot);
 
     hotLayer.add(root);
     hotCache.set(I.key, slot);
@@ -897,8 +940,9 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       roofMat.envMap = islM.envMap; roofMat.attenuationColor.copy(islM.attenuationColor); roofMat.needsUpdate = true;
       proxyEntries.forEach((p) => { if (p.silMat) syncSilMatTheme(p.silMat); });
     }
-    proxyEntries.forEach((p) => { if (p.silMat) matchSilMat(p.silMat); });
+    proxyEntries.forEach((p, k) => { if (p.silMat) { const J = isl.find(X => X.key === k); if (J && glassy(J)) glassSilMat(p.silMat); else matchSilMat(p.silMat); } });
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
+    hotCache.forEach((sl) => { if (sl.glass) stepGlass(sl, dt, Math.hypot(s.x - sl.I.cx, s.z - sl.I.cz) < sl.I.R * SESS.stoneR); });
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
 
@@ -1276,7 +1320,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     glowMat.color.set(hex); haloMat.color.set(hex); lamp.color.set(hex);
     boxMat.emissive.set(hex);
   };
-  SESS.forgetVisits = () => { visited.clear(); saveVisited(); };
+  SESS.forgetVisits = () => { visited.clear(); saveVisited(); stone.clear(); saveStone(); };
   SESS.teleportTo = (n, wx, wz, heading) => {
     const I = SESS.getIsland(n);
     if (!I) return;
