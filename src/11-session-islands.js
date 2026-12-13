@@ -87,12 +87,12 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       envMap: islM.envMap,
       emissive: new THREE.Color(LIGHT ? 0x000000 : 0x150826),
       emissiveIntensity: LIGHT ? 0 : .22,
-      flatShading: true,
+      flatShading: false,   /* smooth, like the near island (Ady, 13 Dec: far islands looked blocky) */
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-    m.userData.uCut = uCut;
+    m.userData.uCut = uCut; m.userData.landLike = true;   /* 20's land colours and texture apply to far islands too */
     m.customProgramCacheKey = () => 'sess-bayer-out';
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uCut = uCut;
@@ -225,7 +225,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   }
 
   function requestWorkerProxy(I, pEntry) {
-    const seg = I.tiny ? 28 : 48; /* finer, and down to the soft feet, so far islands have no long spikes (Ady, 13 Dec) */
+    const seg = I.tiny ? 40 : 80; /* fine enough to read as the same island from afar, and down to the soft feet (Ady, 13 Dec) */
     const minY = undefined;
     if (!worker) {
       const d = TERRA.buildGeometryData(I, seg, minY);
