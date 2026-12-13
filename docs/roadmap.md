@@ -17,7 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
-- 14 Dec 2026, Ady's Claude: opening camera like isles.noahsarkhive.net (#PR): its rig scaled to our boat. Island scale like that site is waiting on Ady: at its proportions an island would be about 66 units across our boat's scale, too small for passages wide enough for the oars.
+- 14 Dec 2026, Ady's Claude: opening camera like isles.noahsarkhive.net (#40): its rig scaled to our boat. Island scale like that site is waiting on Ady: at its proportions an island would be about 66 units across our boat's scale, too small for passages wide enough for the oars.
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
