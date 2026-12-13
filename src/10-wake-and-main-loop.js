@@ -24,7 +24,7 @@ const llEl=document.getElementById('ll'),latEl=document.getElementById('lat'),lo
 function llStep(s,dt){llT-=dt;if(llT>0)return;llT=.1;llEl.hidden=!!cz.on;if(cz.on)return;
   const la=GEO.lat0-s.z/GEO.unitsPerDeg,lo=GEO.lon0+s.x/(GEO.unitsPerDeg*Math.max(.05,Math.cos(GEO.lat0*Math.PI/180)));
   const a4=+la.toFixed(4),o4=+lo.toFixed(4);latEl.textContent=Math.abs(a4).toFixed(4)+'° '+(a4<0?'S':'N');lonEl.textContent=Math.abs(o4).toFixed(4)+'° '+(o4<0?'W':'E')}
-const fwd=new THREE.Vector3(),tmp=new THREE.Vector3(),camT=new THREE.Vector3();
+const fwd=new THREE.Vector3(),tmp=new THREE.Vector3(),camT=new THREE.Vector3(),LKT=new THREE.Vector3();
 function frame(){
   requestAnimationFrame(frame);
   if(innerWidth!==rw||innerHeight!==rh)resize();
@@ -40,7 +40,7 @@ function frame(){
   s.v-=s.v*DRAG*dt; if(!KK.u&&!KK.d&&Math.abs(s.v)<.02)s.v=0;
   // turning: slow pivot at rest, quicker when moving
   const steer=(KK.l?1:0)-(KK.r?1:0);
-  const rate=(TUNE.turn+TUNE.turnV*Math.min(Math.abs(s.v)/8,1))*(s.v<-.1?-1:1);
+  const rate=TUNE.turn+TUNE.turnV*Math.min(Math.abs(s.v)/8,1);   // left always swings the bow left, rowing backwards too (Ady, 13 Dec 2026: it used to flip like a car in reverse, so left turned her right)
   s.yv+=(steer*rate-s.yv)*Math.min(1,dt*TUNE.resp);
   const h0=s.h;s.h+=s.yv*dt;
   // move (bow is -x in the model)
@@ -101,10 +101,11 @@ function frame(){
   const zk=Math.max(0,Math.min(1,(zoom-.22)/.78)),LK=boat.position.y+9.6+(CAMD.look-9.6)*zk*zk*(3-2*zk);   // zooming in closes on the top of the box, not the mast head; the target rides the swell with her
   const ox=s.x+(rx*CU+fx2*CV)*mc,oz=s.z+(rz*CU+fz2*CV)*mc;
   camT.set(ox+hx*Math.cos(el)*dist,LK+.5+Math.sin(el)*dist,oz+hz*Math.cos(el)*dist);
+  const lookT=LKT.set(ox+tmp.x*lead,LK,oz+tmp.z*lead);if(typeof POOL!=='undefined')POOL.cam(s,dt,mc,camT,lookT);   // in an island's pool the camera comes down beside the boat, the box as its focus (16-pool-camera.js)
   if(typeof sessCam==='function')sessCam(ox,LK,oz,camT);   // the session islands: the camera is held short of rock (11-session-islands.js)
-  if(!czCam(dt,asp,tanV,ox+tmp.x*lead,LK,oz+tmp.z*lead,camT)){
+  if(!czCam(dt,asp,tanV,lookT.x,lookT.y,lookT.z,camT)){
   if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)));if(typeof sessCam==='function')sessCam(ox,LK,oz,cam.position)}
-  chiLookCam(ox+tmp.x*lead,LK,oz+tmp.z*lead,dt,camT);
+  chiLookCam(lookT.x,lookT.y,lookT.z,dt,camT);
   }
   surf.position.set(Math.round(s.x/25)*25,0,Math.round(s.z/25)*25);bed.position.set(s.x,-60,s.z);surf.material.uniforms.cam.value.copy(cam.position);bed.material.uniforms.cam.value.copy(cam.position);starMat.uniforms.t.value=s.t;
   updateFleet(dt,s);

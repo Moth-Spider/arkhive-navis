@@ -27,8 +27,8 @@ Noah's Arkhive: a 3D sea (three.js r147, plain scripts, no build step) with a gl
 - Do not edit `assets/boat.glb` or the chimera look casually; those are Ady's sculptural work.
 
 ## Code conventions
-- Classic scripts loaded in order from `index.html` (`src/01` to `src/14`, with `data/sessions.js` just before `src/11`); they share one global scope. See `docs/code-map.md`. Keep that order.
-- Check a new global name against the existing ones. Names already taken (not exhaustive): `SEA` (not `SW`, which is a swatch list in the customiser), `SWD`, `swDir`, `PU`, `swH`, `swUpdate`, `puAt`, `puFade`, `swW`, `swOm`, `swP0`, `swP1`, `CAVE` (not `CV`), `zCoast`, `zMouth`, `zT`, `zC`, `zW`, `cxz`, `hwE`, `chRad`, `chanTun`, `chanCh`, `chanAll`, `ceilY`, `chanFloor`, `platH`, `floorH`, `caveK`, `islM`, `islGround`, `HITP`, `R` (the renderer), `MR`, `rowStep`, `applyTheme`, `islTheme`, `surf`, `surfU`, `bed`, `zoom`, `zoomT`, `LK`, `CAMD`, `islBuild`, `islFire`, `islRebuild`, `CUT`, `CUTP`, `CAMS`, `CHIP`, `CHIS`, `SESSIONS`, `SESS`, `sessHit`, `sessGround`, `sessCam`, `LEDGER`, `WATER`, `SKY`.
+- Classic scripts loaded in order from `index.html` (`src/01` to `src/15`, with `data/sessions.js` just before `src/11`); they share one global scope. See `docs/code-map.md`. Keep that order.
+- Check a new global name against the existing ones. Names already taken (not exhaustive): `SEA` (not `SW`, which is a swatch list in the customiser), `SWD`, `swDir`, `PU`, `swH`, `swUpdate`, `puAt`, `puFade`, `swW`, `swOm`, `swP0`, `swP1`, `CAVE` (not `CV`), `zCoast`, `zMouth`, `zT`, `zC`, `zW`, `cxz`, `hwE`, `chRad`, `chanTun`, `chanCh`, `chanAll`, `ceilY`, `chanFloor`, `platH`, `floorH`, `caveK`, `islM`, `islGround`, `HITP`, `R` (the renderer), `MR`, `rowStep`, `applyTheme`, `islTheme`, `surf`, `surfU`, `bed`, `zoom`, `zoomT`, `LK`, `CAMD`, `islBuild`, `islFire`, `islRebuild`, `CUT`, `CUTP`, `CAMS`, `CHIP`, `CHIS`, `SESSIONS`, `SESS`, `sessHit`, `sessGround`, `sessCam`, `LEDGER`, `WATER`, `SKY`, `NAVDB`, `navdbRow`, `navdbMerge`, `navdbCover`, `navdbOffline`.
 - Use `/* */` comments when inserting into the long one-line statements.
 - The long lines are real. Do not reformat files (it makes every line a conflict). Prefer adding a new file to rewriting a big one.
 
@@ -39,4 +39,4 @@ Noah's Arkhive: a 3D sea (three.js r147, plain scripts, no build step) with a gl
 ## Where things are
 - `docs/roadmap.md`: the whole plan, stage by stage: what is done, in progress and left, who is on what, and what is free to pick up. Update its row in the same pull request when you start, finish or change an item
 - `docs/handover.md`: state of the site and open questions
-- `docs/locked-values.md`, `docs/code-map.md`, `docs/online-plan.md`
+- `docs/locked-values.md`, `docs/code-map.md`, `docs/online-plan.md`, `docs/live-sessions.md`

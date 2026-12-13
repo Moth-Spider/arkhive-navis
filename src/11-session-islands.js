@@ -281,7 +281,7 @@ const SESS={
             I.box.home=I.box.grp.position.clone();I.box.homeR=I.box.grp.rotation.y;
     });
   }
-  build();
+  build();SESS.rebuild=build;   // so 15-live-sessions.js can rebuild the islands once the live sessions arrive
   // start at the archipelago: just outside the mouth of the first session's passage, facing in (north)
   {const I=isl[0];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=state.camH=-Math.PI/2}
   // the main loop calls this after each move: land is solid, the passage and the open sea are not. It also opens and closes the boxes
@@ -313,7 +313,7 @@ const SESS={
         m.position.set(Math.cos(a)*ring*e,b.H*.5+(14+Math.sin(s.t*.9+j)*1.2)*e,Math.sin(a)*ring*e);m.rotation.y=s.t*.5+j;m.scale.setScalar(.2+.8*e)})});
     focusStep(dt);
     if(near){lamp.position.copy(near.box.grp.position);lamp.position.y+=near.box.H*4;   /* above the ring of items, not on the glass */lamp.intensity=1.2+.6*near.box.open}else lamp.intensity=0;
-    hud(!!near&&bd<SESS.openAt*1.2);if(!near)return;
+    hud(!!near&&bd<SESS.openAt*1.2);SESS.at=near;   /* the island the boat is at, for the pool view (16-pool-camera.js) */if(!near)return;
     // the boat never enters rock: its hull and its oars' reach (HITP, as at Yanartas) are tested where it would be; if any point is within SESS.draft of rock it stays where it was
     const I=near,sol=(x,z)=>hAt(I,x-I.cx,z-I.cz)>-SESS.draft,hit=(x,z,h)=>{const fx=-Math.cos(h),fz=Math.sin(h);for(const[a,b]of HITP)if(sol(x+fx*a-fz*b,z+fz*a+fx*b))return true;return false};
     if(hit(s.x,s.z,s.h)){if(!hit(px,pz,h0)){s.x=px;s.z=pz;s.h=h0;s.v=0;s.vb=0;s.yv=0}else if(s.v+s.vb>0){s.x=px;s.z=pz;s.v=0;s.vb=0}}
@@ -335,11 +335,14 @@ const SESS={
   const card=document.createElement('div');card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','item');
   card.style.cssText='position:fixed;z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 32px));padding:14px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-family:var(--font);font-size:13px;line-height:1.5';
   document.body.appendChild(card);
-  // until real covers come from the archive, a plain typeset cover: the title and author on the item's face
+  // a plain typeset cover: the title and author on the item's face (a real cover is drawn over it when there is one)
   function coverTex(it,w,h){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle='#f2efe8';x.fillRect(0,0,c.width,c.height);
     x.fillStyle='#111';const pad=44;let y=pad+40;const wrap=(txt,size,wt)=>{x.font=wt+' '+size+'px "DM Sans",Helvetica,Arial,sans-serif';let line='';for(const wd of String(txt).split(/\s+/)){const tr=line?line+' '+wd:wd;if(x.measureText(tr).width>c.width-pad*2&&line){x.fillText(line,pad,y);y+=size*1.15;line=wd}else line=tr}if(line){x.fillText(line,pad,y);y+=size*1.15}};
     wrap(it.title,Math.max(26,Math.min(46,900/Math.sqrt(String(it.title).length+20))),'500');y+=16;if(it.author)wrap(it.author,24,'400');
-    const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx}
+    const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;
+    /* a real cover when there is one (15-live-sessions.js: the archive's own, or Open Library): drawn over the typeset one when it arrives; if it fails the typeset cover stays */
+    if(it.cover){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(!im.naturalWidth)return;const k=Math.max(c.width/im.naturalWidth,c.height/im.naturalHeight),w2=im.naturalWidth*k,h2=im.naturalHeight*k;x.drawImage(im,(c.width-w2)/2,(c.height-h2)/2,w2,h2);tx.needsUpdate=true};im.src=it.cover}
+    return tx}
   function focusOn(I,j){const b=I.box,m=b.items.children[j];if(!m||b.open<.5)return;
     if(focus&&focus.m!==m)unfocus();
     const it=m.userData.it,g=m.geometry.parameters||{};
@@ -360,9 +363,10 @@ const SESS={
     // a point in front of the camera, a little to the right of the card, in the box's own space
     const D=40;cam.getWorldDirection(_d);_t.copy(cam.position).addScaledVector(_d,D);
     const right=new THREE.Vector3().crossVectors(_d,cam.up).normalize();_t.addScaledVector(right,D*.12);
+    /* in the pool view (16-pool-camera.js) it comes to the boat's side instead, so the boat, the box and the item are all in view */let Dd=D,fr=.5;if(typeof POOL!=='undefined'&&POOL.k>0){POOL.beside(_t);Dd=_t.distanceTo(cam.position);fr=.5+(POOL.item.frac-.5)*POOL.k}
     b.items.worldToLocal(_t);const k=Math.min(1,dt*4);m.position.lerp(_t,k);
     b.items.getWorldQuaternion(_q).invert().multiply(cam.quaternion);m.quaternion.slerp(_q,k);
-    const g=m.geometry.parameters||{},hh=g.height||(g.radius||1)*2,visH=2*D*Math.tan(cam.fov*Math.PI/360),sc=.5*visH/hh;m.scale.setScalar(m.scale.x+(sc-m.scale.x)*k)}
+    const g=m.geometry.parameters||{},hh=g.height||(g.radius||1)*2,visH=2*Dd*Math.tan(cam.fov*Math.PI/360),sc=fr*visH/hh;m.scale.setScalar(m.scale.x+(sc-m.scale.x)*k)}
   addEventListener('keydown',e=>{if(e.key==='Escape'&&focus){unfocus();e.stopPropagation()}});
   // keys: with the box open, enter brings the first item into focus; while one is in focus the arrows step through them (and do not steer the boat)
   addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
@@ -376,6 +380,8 @@ const SESS={
     const rc=cv.getBoundingClientRect();ndc.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(ndc,cam);
     const hit=ray.intersectObjects(near.box.items.children.filter(o=>o.visible),false)[0];if(hit)focusOn(near,near.box.items.children.indexOf(hit.object));else if(focus)unfocus()});
   // dev panel (key I): the dials, which encounter an island has, a jump to any island, copy values
+  // hide the sea-bed grid (dev only, not kept): the bed still draws its plain colour and still hides what lies below it; only its lines go. The line strength is zeroed just for the bed's own draw, so the theme and colour panels keep setting it as before
+  let bedOff=false;bed.onBeforeRender=()=>{if(bedOff){bedU.uLs._on=bedU.uLs.value;bedU.uLs.value=0}};bed.onAfterRender=()=>{if(bedU.uLs._on!==undefined){bedU.uLs.value=bedU.uLs._on;bedU.uLs._on=undefined}};
   let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['floor',-55,-8,1],['skirt',20,300,5],['draft',1,12,.5],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5],['cloud',0,1,.05]];
   const sel=(attr,opts)=>'<select '+attr+' style="font:inherit;background:transparent;color:var(--ink)">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
@@ -385,6 +391,7 @@ const SESS={
       dials.map(([k,a,b,st])=>'<label class=trow><span>'+k+'</span><output>'+SESS[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+SESS[k]+' data-k='+k+'></label>').join('')+
       '<div class=prow><span>glow</span><input type=color data-c=glow value='+SESS.glow+'><span></span></div>'+
       '<div class=prow><span>hide unvisited islands</span><input type=checkbox data-hide '+(SESS.hide?'checked':'')+'><button data-forget>forget visits</button></div>'+
+      '<div class=prow><span>hide sea-bed grid</span><input type=checkbox data-bedgrid '+(bedOff?'checked':'')+'><span></span></div>'+
       '<label class=trow><span>sessions attended (e.g. 1, 4, 17.1)</span><span></span><input data-att value="'+SESS.attended.join(', ')+'" style="grid-column:1/3;font:inherit;background:transparent;color:var(--ink);border:1px solid var(--line);padding:4px"></label>'+
       '<div class=pfoot><button data-copy>copy values</button></div>';
     document.body.appendChild(pan);let tm=0;const goSel=pan.querySelector('[data-go]'),encSel=pan.querySelector('[data-enc]');
@@ -393,6 +400,7 @@ const SESS={
       if(e.target.dataset.c){SESS.glow=e.target.value;glowMat.color.set(SESS.glow);haloMat.color.set(SESS.glow);lamp.color.set(SESS.glow)}});
     encSel.addEventListener('change',()=>{SESS.data[goSel.selectedIndex].enc=encSel.value;build()});
     pan.querySelector('[data-hide]').addEventListener('change',e=>{SESS.hide=e.target.checked});
+    pan.querySelector('[data-bedgrid]').addEventListener('change',e=>{bedOff=e.target.checked});
     pan.querySelector('[data-att]').addEventListener('change',e=>{SESS.attended=e.target.value.split(/[ ,]+/).map(Number).filter(v=>v>0)});
     pan.querySelector('[data-forget]').addEventListener('click',()=>{visited.clear();saveVisited()});
     pan.addEventListener('click',e=>{
