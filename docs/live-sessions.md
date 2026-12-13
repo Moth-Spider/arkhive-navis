@@ -24,7 +24,7 @@ Until it exists, the page logs one 404 for the live read and keeps the sheet cop
 create or replace view public.sea_sessions with (security_invoker = true) as
 select s.number, s.date, s.themes, s.location, s.is_next,
        coalesce((select jsonb_agg(jsonb_build_array(r.title, r.media, r.author, r.status,
-                                                   nullif(r.responding_to_title, ''), r.cover_path))
+                                                   nullif(r.responding_to_title, ''), r.cover_path)
                                   order by r.title)
                  from public.records r where r.session_id = s.id), '[]'::jsonb) as items
 from public.sessions s
