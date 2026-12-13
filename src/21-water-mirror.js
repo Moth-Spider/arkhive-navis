@@ -5,7 +5,7 @@
 // No made-up brightening: by day the bright sky washes over a dark glass reflection, by night the lit boat stands out on dark water.
 // Rain (MODES.rainAmt from 20) dims it and breaks it into finer, faster ripples.
 // WMIRROR.amount 0 turns it off. Islands are not mirrored (keeps it light and avoids the old "layer over everything" problem).
-const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1, rainDim: 0.6, rainRipple: 0.018, nightLift: 0 };   /* light follows the world (Ady, 13 Dec: "based on physics"): the mirrored boat is lit by the same sun, moon and sky as the boat, and Fresnel decides how strong it is */
+const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1, rainDim: 0.6, rainRipple: 0.018, nightLift: 0, solidGlass: false };   /* light follows the world (Ady, 13 Dec: "based on physics"): the mirrored boat is lit by the same sun, moon and sky as the boat, and Fresnel decides how strong it is */
 (function () {
   if (typeof surf === 'undefined' || typeof R === 'undefined') return;
   const L = 5, M = surf.material;
@@ -31,10 +31,8 @@ const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1,
   const tagBoat = () => { S.traverse(o => { if (o.isLight) o.layers.enable(L); });   /* every light, so the mirrored boat is lit as the boat is */
     if (typeof boat === 'undefined' || !boat) return false; glassM.length = 0;
     boat.traverse(o => { o.layers.enable(L); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach(m => { if (m.transmission > 0 && glassM.indexOf(m) < 0) glassM.push(m); }); }); return true; };
-  // The boat's glass is see-through (transmission). A see-through material shows a picture of what is behind it, which three.js
-  // renders once per draw and shares; in the mirror pass that picture was sometimes stale (after the boat-glass reflection cube in 14
-  // updates, every 4th frame), so the reflection flashed between the boat's colour and the sky (Ady, 13 Dec). In the mirror the glass
-  // is drawn solid, so every frame gives the same picture.
+  // WMIRROR.solidGlass true draws the boat's see-through glass solid in the mirror (darker, but cheaper); off by default so the
+  // reflection keeps the boat's colours.
   const glassM = [], glassT = [];
   // The real cause of the flashing (Ady, 13 Dec): the boat's glass reflects a cube picture (14) that is redrawn every few frames.
   // three.js then has to re-prepare that picture (PMREM) the first time a material uses it, and it did that in the middle of the
@@ -64,8 +62,8 @@ const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1,
       texM.copy(bias).multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse);
       const bg = scene.background, oc = R.getClearColor(new THREE.Color()), oa = R.getClearAlpha(), cp = R.clippingPlanes, ort = R.getRenderTarget(), sv = surf.visible;
       surf.visible = false; R.clippingPlanes = clip;
-      glassM.forEach((m, i) => { glassT[i] = m.transmission; m.transmission = 0; });
-      R.setRenderTarget(rt); R.clear(); render(scene, mc); glassM.forEach((m, i) => { m.transmission = glassT[i]; });   /* the boat as seen from under the sea, with the sky behind it so its glass has something to show */
+      if (WMIRROR.solidGlass) glassM.forEach((m, i) => { glassT[i] = m.transmission; m.transmission = 0; });
+      R.setRenderTarget(rt); R.clear(); render(scene, mc); if (WMIRROR.solidGlass) glassM.forEach((m, i) => { m.transmission = glassT[i]; });   /* the boat as seen from under the sea, with the sky behind it so its glass has something to show */
       scene.background = null; R.setClearColor(0x000000, 1); const om = scene.overrideMaterial; scene.overrideMaterial = maskM;
       R.setRenderTarget(rtM); R.clear(); render(scene, mc); scene.overrideMaterial = om;
       R.setRenderTarget(ort); R.clippingPlanes = cp; R.setClearColor(oc, oa); scene.background = bg; surf.visible = sv;
