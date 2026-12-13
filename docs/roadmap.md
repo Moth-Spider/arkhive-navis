@@ -124,7 +124,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.23 | 3D form for each media type, worked out from the media actually brought | open | open | | Yes, on the forms |
 | 1.24 | Session 10 ribbon of water: arcs overhead now; riding up it would be a much bigger build | undecided | | | Yes |
 | 1.25 | Session 17.1 (spoken only, no items): ring of arches with an empty box for now; or a message in a bottle, or nothing | undecided | | | Yes |
-| 1.26 | Island evenings: each island's passage holds its session's evening, moon phase and real weather (Open-Meteo archive, London, once per island; Ady chose, 13 Dec) | in PR | Ady | 20 | Look |
+| 1.26 | Island evenings: each island's passage holds its session's evening, moon phase and real weather (Open-Meteo archive, London, once per island; Ady chose, 13 Dec) | in PR #35 | Ady | 20 | Look |
 
 ## Phase 2: choosing and the private hull
 
