@@ -44,8 +44,8 @@ const SESS={
 (function(){
   const G=new THREE.Group();G.name='session-islands';S.add(G);
   const islW=islM.clone();islW.transmission=0;   // the islands' glass-rock under the water: no refraction, so it holds still (kept in step with the day/night theme in sessHit)
-  // the box is the same black glass as the boat's own box (06, B_box), with a faint glow of its own
-  const boxMat=new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:.05,transmission:.35,thickness:9,ior:1.55,attenuationColor:new THREE.Color(0x000000),attenuationDistance:1.2,specularIntensity:.6,envMapIntensity:.3,clearcoat:.4,clearcoatRoughness:.03,flatShading:true,emissive:new THREE.Color(SESS.glow),emissiveIntensity:.03});
+  // the box: black glass like the boat's own box (06, B_box), made clearer and more mirror-like (Ady, 12 Dec), with a faint glow of its own
+  const boxMat=new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:0,transmission:.55,thickness:6,ior:1.7,attenuationColor:new THREE.Color(0x000000),attenuationDistance:2,specularIntensity:1,envMapIntensity:1.1,clearcoat:1,clearcoatRoughness:0,flatShading:true,emissive:new THREE.Color(SESS.glow),emissiveIntensity:.03});
   const glowMat=new THREE.LineBasicMaterial({color:SESS.glow,transparent:true,opacity:.9});
   const itemMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.6,metalness:0});
   // an item you have clicked turns black and glows, so you can see which ones you have looked at
