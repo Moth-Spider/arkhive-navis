@@ -91,9 +91,9 @@ void main() {`;
   patch(islM); if (typeof islU !== 'undefined') patch(islU);
 
   function applyLandTo(m) {
+    if (m.userData.ltT > 0 && m.transmission !== +LAND.glass) m.transmission = +LAND.glass;   // in both displays: see-through land refracts the sea floor and made the near islands flash (Ady, 13 Dec)
     if (LIGHT) return;   // day mode keeps its own greys
     m.attenuationColor.set(LAND.tint); if (m !== (typeof islU !== 'undefined' ? islU : null)) m.color.set(LAND.colour);
-    if (m.userData.ltT > 0) m.transmission = +LAND.glass;
     m.roughness = +LAND.rough; m.clearcoat = +LAND.shine; m.envMapIntensity = +LAND.reflect; m.thickness = +LAND.depth;
     if (m.flatShading !== !!LAND.facets) { m.flatShading = !!LAND.facets; m.needsUpdate = true; }
   }
@@ -251,7 +251,7 @@ void main() {`;
     if (MODES.cur === 'time') { const m = Math.floor(Date.now() / 60000); if (m !== lastMin) { lastMin = m; applyMode(); } }   // follow the clock, once a minute
     requestAnimationFrame(loop);
   })();
-  let fr = 0; (function scanLoop() { if (++fr % 60 === 0) scan(); requestAnimationFrame(scanLoop); })();
+  let fr = 0; scan(); (function scanLoop() { if (++fr % 10 === 0) scan();   /* new land materials get the land look within a few frames, so nothing switches look in view */ requestAnimationFrame(scanLoop); })();
 
   // ---- 3. rain: thin streaks leaning with the wind round the camera, and small rings opening on the water
   const RN = 4000, rainU = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLen: { value: 7 }, uSp: { value: 120 }, uWind: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() }, uA: { value: 0.35 } };

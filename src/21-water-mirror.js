@@ -29,7 +29,13 @@ const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1,
     M.needsUpdate = true;
   };
   const tagBoat = () => { S.traverse(o => { if (o.isLight) o.layers.enable(L); });   /* every light, so the mirrored boat is lit as the boat is */
-    if (typeof boat === 'undefined' || !boat) return false; boat.traverse(o => o.layers.enable(L)); return true; };
+    if (typeof boat === 'undefined' || !boat) return false; glassM.length = 0;
+    boat.traverse(o => { o.layers.enable(L); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach(m => { if (m.transmission > 0 && glassM.indexOf(m) < 0) glassM.push(m); }); }); return true; };
+  // The boat's glass is see-through (transmission). A see-through material shows a picture of what is behind it, which three.js
+  // renders once per draw and shares; in the mirror pass that picture was sometimes stale (after the boat-glass reflection cube in 14
+  // updates, every 4th frame), so the reflection flashed between the boat's colour and the sky (Ady, 13 Dec). In the mirror the glass
+  // is drawn solid, so every frame gives the same picture.
+  const glassM = [], glassT = [];
   [typeof sun !== 'undefined' && sun, typeof hemi !== 'undefined' && hemi].forEach(l => l && l.layers.enable(L));
   const clip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3)], tgt = new THREE.Vector3(), dir = new THREE.Vector3(), sz = new THREE.Vector2();
   let tagged = 0, busy = false;
@@ -48,7 +54,8 @@ const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1,
       texM.copy(bias).multiply(mc.projectionMatrix).multiply(mc.matrixWorldInverse);
       const bg = scene.background, oc = R.getClearColor(new THREE.Color()), oa = R.getClearAlpha(), cp = R.clippingPlanes, ort = R.getRenderTarget(), sv = surf.visible;
       surf.visible = false; R.clippingPlanes = clip;
-      R.setRenderTarget(rt); R.clear(); render(scene, mc);   /* the boat as seen from under the sea, with the sky behind it so its glass has something to show */
+      glassM.forEach((m, i) => { glassT[i] = m.transmission; m.transmission = 0; });
+      R.setRenderTarget(rt); R.clear(); render(scene, mc); glassM.forEach((m, i) => { m.transmission = glassT[i]; });   /* the boat as seen from under the sea, with the sky behind it so its glass has something to show */
       scene.background = null; R.setClearColor(0x000000, 1); const om = scene.overrideMaterial; scene.overrideMaterial = maskM;
       R.setRenderTarget(rtM); R.clear(); render(scene, mc); scene.overrideMaterial = om;
       R.setRenderTarget(ort); R.clippingPlanes = cp; R.setClearColor(oc, oa); scene.background = bg; surf.visible = sv;
