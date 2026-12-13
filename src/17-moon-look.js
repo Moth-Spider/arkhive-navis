@@ -187,5 +187,5 @@ const MOON={on:false,
   const typing=e=>/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')||e.metaKey||e.ctrlKey;
   addEventListener('keydown',e=>{if(typing(e))return;if(e.code==='KeyM')setLook(!MOON.on);
     if(e.code==='KeyJ'){pan.hidden=!pan.hidden;if(!pan.hidden){draw();pan.querySelector('input').focus()}}});
-  if(/[?&]look=moon\b/.test(location.search))setLook(true);
+  if(/[?&]look=moon\b/.test(location.search)||window.MOON_START)setLook(true);   // MOON_START: set by a preview copy that should open in this look
 })();
