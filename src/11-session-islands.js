@@ -28,6 +28,10 @@ const SESS={
   openAt:90,      // the lid opens when the boat is this close to the box
   itemScale:6,    // items are at their real size times this (at real size a book is too small to read from the boat)
   glow:'#ffe7b3',
+  // visible and hidden islands, faked until members log in: islands of sessions you attended are clear; the rest sit under cloud until you sail into their waters
+  hide:true,      // false shows every island
+  cloud:.45,      // how thick the cloud over a hidden island is
+  attended:[],    // session numbers this player attended (from the archive later); a dev-panel field for now
   encounters:['pool','rocks','gorge'],
   data:SESSIONS.map(s=>({n:s.n,date:s.date,theme:s.theme,loc:s.loc,enc:s.enc||null,items:s.items.map(([title,media,author,status,re])=>({title,media,author,status,re}))}))
 };
@@ -40,6 +44,16 @@ const SESS={
   // a soft halo: one radial-gradient sprite texture shared by every box
   const haloTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.35,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
   const haloMat=new THREE.SpriteMaterial({map:haloTex,color:SESS.glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const cloudTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+    for(let k=0;k<26;k++){const px=60+Math.random()*136,py=70+Math.random()*116,r=30+Math.random()*60,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}
+    return new THREE.CanvasTexture(c)})();
+  const visited=new Set((()=>{try{return JSON.parse(localStorage.getItem('navis-visited')||'[]')}catch(_){return[]}})());   // only this browser's convenience; the real record comes from the archive later
+  const saveVisited=()=>{try{localStorage.setItem('navis-visited',JSON.stringify([...visited]))}catch(_){}};
+  const hidden=I=>SESS.hide&&!visited.has(I.s.n)&&!SESS.attended.includes(I.s.n);
+  function makeFog(I){const g=new THREE.Group(),n=I.tiny?5:10+Math.round(I.R/40);
+    for(let k=0;k<n;k++){const m=new THREE.SpriteMaterial({map:cloudTex,color:0xc9d3ce,transparent:true,opacity:SESS.cloud,depthWrite:false}),sp=new THREE.Sprite(m),a=k/n*Math.PI*2+Math.random(),rr=Math.sqrt(Math.random())*I.R*.85,s=I.R*(.9+Math.random()*.7);
+      sp.position.set(I.cx+Math.cos(a)*rr,15+Math.random()*45,I.cz+Math.sin(a)*rr);sp.scale.set(s,s*.55,1);sp.userData.ph=Math.random()*6.28;g.add(sp)}
+    I.fog={g,a:hidden(I)?1:0};g.visible=I.fog.a>0;return g}
   const lamp=new THREE.PointLight(SESS.glow,0,260,1.6);S.add(lamp);   // one light, moved to whichever box is nearest
   let isl=[];
   const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -130,7 +144,7 @@ const SESS={
       for(let k=0;k<p.count;k++){const x=p.getX(k),u=p.getZ(k),h=hAt(I,x,u);p.setY(k,h);keep[k]=h>-3||Math.hypot(x,u)<I.R*.95?1:0}
       const ix=g.index.array,kept=[];for(let k=0;k<ix.length;k+=3)if(keep[ix[k]]||keep[ix[k+1]]||keep[ix[k+2]])kept.push(ix[k],ix[k+1],ix[k+2]);g.setIndex(kept);   // drop the sea floor round the island: the sea is see-through
       g.computeVertexNormals();const m=new THREE.Mesh(g,islM);m.position.set(I.cx,0,I.cz);G.add(m);
-      makeBox(I);G.add(I.box.grp);
+      makeBox(I);G.add(I.box.grp);G.add(makeFog(I));
     });
   }
   build();
@@ -141,6 +155,9 @@ const SESS={
   window.sessHit=function(s,px,pz,h0){
     const dt=Math.min(.1,Math.max(0,s.t-lastT));lastT=s.t;
     near=null;for(const I of isl){const dx=s.x-I.cx,dz=s.z-I.cz;if(dx*dx+dz*dz<(I.R*1.3)**2){near=I;break}}
+    if(near&&!visited.has(near.s.n)){visited.add(near.s.n);saveVisited()}   // sailing into an island's waters is a visit
+    isl.forEach(I=>{const f=I.fog,want=hidden(I)?1:0;if(f.a!==want){f.a+=(want-f.a)*Math.min(1,dt*1.5);if(Math.abs(f.a-want)<.01)f.a=want}
+      f.g.visible=f.a>0;I.box.grp.visible=f.a<.6;if(f.g.visible)f.g.children.forEach(sp=>{sp.material.opacity=SESS.cloud*f.a;sp.position.y+=Math.sin(s.t*.2+sp.userData.ph)*.03})});
     let bd=1e9;
     isl.forEach(I=>{const b=I.box,d=Math.hypot(s.x-b.grp.position.x,s.z-b.grp.position.z),want=d<SESS.openAt?1:0;
       if(I===near)bd=d;
@@ -205,7 +222,7 @@ const SESS={
     const rc=cv.getBoundingClientRect();ndc.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(ndc,cam);
     const hit=ray.intersectObjects(near.box.items.children.filter(o=>o.visible),false)[0];if(hit)focusOn(near,near.box.items.children.indexOf(hit.object));else if(focus)unfocus()});
   // dev panel (key I): the dials, which encounter an island has, a jump to any island, copy values
-  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5]];
+  let pan=null;const dials=[['toYan',10,600,5],['gap',100,3000,25],['r0',60,1000,10],['rPer',0,100,1],['plateau',1,60,1],['cliff',5,300,5],['coast',0,.5,.01],['ridgeH',0,150,2],['crag',.3,3,.05],['stacks',0,12,1],['riverW',24,160,2],['meander',0,.4,.01],['pool',30,200,5],['gorgeH',0,200,5],['box',.3,4,.1],['openAt',20,400,5],['itemScale',1,20,.5],['cloud',0,1,.05]];
   const sel=(attr,opts)=>'<select '+attr+' style="font:inherit;background:transparent;color:var(--ink)">'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select>';
   function mk(){pan=document.createElement('div');pan.className='pnl';pan.style.left='max(16px,env(safe-area-inset-left,0px))';pan.style.right='auto';
     pan.innerHTML='<h2>session islands · draft</h2>'+
@@ -213,15 +230,20 @@ const SESS={
       '<div class=prow><span>its encounter</span>'+sel('data-enc',SESS.encounters)+'<span></span></div>'+
       dials.map(([k,a,b,st])=>'<label class=trow><span>'+k+'</span><output>'+SESS[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+SESS[k]+' data-k='+k+'></label>').join('')+
       '<div class=prow><span>glow</span><input type=color data-c=glow value='+SESS.glow+'><span></span></div>'+
+      '<div class=prow><span>hide unvisited islands</span><input type=checkbox data-hide '+(SESS.hide?'checked':'')+'><button data-forget>forget visits</button></div>'+
+      '<label class=trow><span>sessions attended (e.g. 1, 4, 17.1)</span><span></span><input data-att value="'+SESS.attended.join(', ')+'" style="grid-column:1/3;font:inherit;background:transparent;color:var(--ink);border:1px solid var(--line);padding:4px"></label>'+
       '<div class=pfoot><button data-copy>copy values</button></div>';
     document.body.appendChild(pan);let tm=0;const goSel=pan.querySelector('[data-go]'),encSel=pan.querySelector('[data-enc]');
     const syncEnc=()=>{encSel.value=isl[goSel.selectedIndex].enc};syncEnc();goSel.addEventListener('change',syncEnc);
     pan.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){SESS[k]=+e.target.value;e.target.previousElementSibling.textContent=SESS[k];clearTimeout(tm);tm=setTimeout(build,150)}
       if(e.target.dataset.c){SESS.glow=e.target.value;glowMat.color.set(SESS.glow);haloMat.color.set(SESS.glow);lamp.color.set(SESS.glow)}});
     encSel.addEventListener('change',()=>{SESS.data[goSel.selectedIndex].enc=encSel.value;build()});
+    pan.querySelector('[data-hide]').addEventListener('change',e=>{SESS.hide=e.target.checked});
+    pan.querySelector('[data-att]').addEventListener('change',e=>{SESS.attended=e.target.value.split(/[ ,]+/).map(Number).filter(v=>v>0)});
+    pan.querySelector('[data-forget]').addEventListener('click',()=>{visited.clear();saveVisited()});
     pan.addEventListener('click',e=>{
       if(e.target.dataset.gob!==undefined){const I=isl[goSel.selectedIndex];state.x=I.cx+riv(I,I.R*1.35);state.z=I.cz+I.R*1.35;state.h=-Math.PI/2;state.camH=state.h;state.v=0}
-      if(e.target.dataset.copy!==undefined){const o={};dials.forEach(([k])=>o[k]=SESS[k]);o.glow=SESS.glow;o.enc=SESS.data.filter(s=>s.enc).map(s=>[s.n,s.enc]);const t=JSON.stringify(o);navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});e.target.textContent='copied';setTimeout(()=>e.target.textContent='copy values',1200);console.log('SESS',t)}});
+      if(e.target.dataset.copy!==undefined){const o={};dials.forEach(([k])=>o[k]=SESS[k]);o.glow=SESS.glow;o.hide=SESS.hide;o.enc=SESS.data.filter(s=>s.enc).map(s=>[s.n,s.enc]);const t=JSON.stringify(o);navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});e.target.textContent='copied';setTimeout(()=>e.target.textContent='copy values',1200);console.log('SESS',t)}});
   }
   addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.metaKey&&!e.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')){if(!pan)mk();else pan.style.display=pan.style.display==='none'?'block':'none'}});
 })();
