@@ -47,6 +47,7 @@ function frame(){
   fwd.set(-Math.cos(s.h),0,Math.sin(s.h));
   const px0=s.x,pz0=s.z;if(s.vb===undefined){s.vb=0;s.fwdT=0;s.swP=0;s.swR=0}const vT=s.v+s.vb;s.x+=fwd.x*vT*dt;s.z+=fwd.z*vT*dt;
   if(Math.abs(s.z-ISL.z)<ISL.R*1.6&&islHit(s.x,s.z,fwd.x,fwd.z)){const f0x=-Math.cos(h0),f0z=Math.sin(h0);if(!islHit(px0,pz0,f0x,f0z)){s.x=px0;s.z=pz0;s.h=h0;s.v=0;s.vb=0;s.yv=0;fwd.set(f0x,0,f0z)}else if(s.v+s.vb>0){s.x=px0;s.z=pz0;s.v=0;s.vb=0}}   // the island is solid
+  if(window.sessHit)sessHit(s,px0,pz0,h0);   // the session islands are solid too, their rivers are not (11-session-islands.js)
   // the following wave: after she has rowed forward for a while, a long bump comes up from behind and carries her on
   swDir(dt);
   if(KK.u&&s.v>MAXV*.35)s.fwdT+=dt;else s.fwdT=Math.max(0,s.fwdT-dt*2);
@@ -100,8 +101,9 @@ function frame(){
   const zk=Math.max(0,Math.min(1,(zoom-.22)/.78)),LK=boat.position.y+9.6+(CAMD.look-9.6)*zk*zk*(3-2*zk);   // zooming in closes on the top of the box, not the mast head; the target rides the swell with her
   const ox=s.x+(rx*CU+fx2*CV)*mc,oz=s.z+(rz*CU+fz2*CV)*mc;
   camT.set(ox+hx*Math.cos(el)*dist,LK+.5+Math.sin(el)*dist,oz+hz*Math.cos(el)*dist);
+  if(typeof sessCam==='function')sessCam(ox,LK,oz,camT);   // the session islands: the camera is held short of rock (11-session-islands.js)
   if(!czCam(dt,asp,tanV,ox+tmp.x*lead,LK,oz+tmp.z*lead,camT)){
-  if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)))}
+  if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)));if(typeof sessCam==='function')sessCam(ox,LK,oz,cam.position)}
   chiLookCam(ox+tmp.x*lead,LK,oz+tmp.z*lead,dt,camT);
   }
   surf.position.set(Math.round(s.x/25)*25,0,Math.round(s.z/25)*25);bed.position.set(s.x,-60,s.z);surf.material.uniforms.cam.value.copy(cam.position);bed.material.uniforms.cam.value.copy(cam.position);starMat.uniforms.t.value=s.t;
