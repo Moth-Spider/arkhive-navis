@@ -36,6 +36,15 @@ const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1,
   // updates, every 4th frame), so the reflection flashed between the boat's colour and the sky (Ady, 13 Dec). In the mirror the glass
   // is drawn solid, so every frame gives the same picture.
   const glassM = [], glassT = [];
+  // The real cause of the flashing (Ady, 13 Dec): the boat's glass reflects a cube picture (14) that is redrawn every few frames.
+  // three.js then has to re-prepare that picture (PMREM) the first time a material uses it, and it did that in the middle of the
+  // mirror pass, which spoiled the mirror picture on exactly those frames. A one-pixel warm-up draw with the same pictures, before
+  // anything else, does that preparation where it harms nothing.
+  const warmS = new THREE.Scene(), warmM = new THREE.MeshStandardMaterial(), warmRT = new THREE.WebGLRenderTarget(1, 1), warmC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  warmS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), warmM)); warmC.position.z = 1;
+  const warmUp = () => { const seen = []; if (typeof boat === 'undefined' || !boat) return;
+    boat.traverse(o => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach(m => { const e = m.envMap; if (e && e.needsPMREMUpdate && seen.indexOf(e) < 0) seen.push(e); }));
+    seen.forEach(e => { if (warmM.envMap !== e) { warmM.envMap = e; warmM.needsUpdate = true; } render(warmS, warmC); }); };
   [typeof sun !== 'undefined' && sun, typeof hemi !== 'undefined' && hemi].forEach(l => l && l.layers.enable(L));
   const clip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3)], tgt = new THREE.Vector3(), dir = new THREE.Vector3(), sz = new THREE.Vector2();
   let tagged = 0, busy = false;
@@ -43,6 +52,7 @@ const WMIRROR = { on: true, amount: 0.92, low: 0.45, lift: 1, ripple: 0, res: 1,
   R.render = function (scene, camera) {
     if (!busy && scene === S && camera === cam && WMIRROR.on && WMIRROR.amount > 0) {
       busy = true;
+      { const o = R.getRenderTarget(); R.setRenderTarget(warmRT); warmUp(); R.setRenderTarget(o); }
       if (tagged++ % 10 === 0) tagBoat();   // the boat model loads late and its parts can change in the customiser
       patchShader();
       R.getDrawingBufferSize(sz); const w = Math.max(64, Math.round(sz.x * WMIRROR.res)), h = Math.max(64, Math.round(sz.y * WMIRROR.res));
