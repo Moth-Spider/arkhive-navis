@@ -13,6 +13,8 @@ const SESS = {
   tinyR: 110,      // radius of an in-between session's islet (3.1, 17.1)
   tinyGap: 140,
   kin: true,       // lay islands out by kinship (28), not along the date spiral
+  oralR: 620,      // a spoken-only session (no items, like 17.1): a much larger ring of arches round a mound with a herd (Ady, 13 Dec)
+  oralFar: 3200,   // and it lies far out, beyond the archipelago on the side away from Yanartas
   footGap: 60,     // sea bed left bare between two islands' underwater feet
   plateau: 14,     // height of the land above the sea
   cliff: 60,       // width of the slope from shore to plateau
