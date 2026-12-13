@@ -9,13 +9,13 @@
 // Only the aesthetic cues of Ady's reference picture are taken, none of its figures or objects.
 const MOON={on:false,
   sky:'#1d2030',sunCol:'#eef0e6',sunAz:180,sunEl:8,sunSize:52,sunSides:28,sunGlow:.55,skyClouds:false,islandMist:false,
-  water:'#3c404e',waterAlpha:.35,mirror:.8,ripple:.012,glyphs:true,glyphAlpha:.16,glyphCol:'#ffffff',bed:.12,shore:'#15171f',shoreFade:40,shoreLine:.2,dots:'#e8ecef',dotSize:2,
+  water:'#3c404e',waterAlpha:.35,mirror:.8,ripple:.008,glyphs:true,glyphAlpha:.16,glyphCol:'#ffffff',bed:.12,shore:'#15171f',shoreFade:40,shoreLine:.2,dots:'#e8ecef',dotSize:2,
   rock:'#22242e',rockTop:'#3b3e4b',speck:'#8e9099',speckAmt:.4,speckSize:.22,grain:.18,rim:.35,deep:'#1a1c26',
-  line:'#f4f5f0',lineW:1.4,lineSil:.035,lineRidge:.012,lineAmt:1,film:.06,vignette:.35,res:.5};
+  line:'#f4f5f0',lineW:1.4,lineSil:.035,lineRidge:.012,lineAmt:0,dust:'#eef0ee',dustEdge:1.1,dustTop:.45,dustGrain:1.2,dustSoft:1.6,film:.06,vignette:.35,res:1};
 (function(){
   if(typeof surf==='undefined'||typeof R==='undefined')return;
-  const DEF=Object.assign({},MOON);try{Object.assign(MOON,JSON.parse(localStorage.getItem('navis-moon')||'{}'),{on:false})}catch(_){}
-  const save=()=>{try{const o=Object.assign({},MOON);delete o.on;localStorage.setItem('navis-moon',JSON.stringify(o))}catch(_){}};
+  const DEF=Object.assign({},MOON);try{const o=JSON.parse(localStorage.getItem('navis-moon')||'{}');if((o.v||0)<2){delete o.res;delete o.ripple}if((o.v||0)<3)delete o.lineAmtObject.assign(MOON,o,{on:false})}catch(_){}   // v2 (13 Dec): sharper reflection and less ripple by default, so older saved values for those two are dropped
+  const save=()=>{try{const o=Object.assign({},MOON,{v:3});delete o.on;localStorage.setItem('navis-moon',JSON.stringify(o))}catch(_){}};
   const C=h=>new THREE.Color(h);
   // render targets keep display colours, as the screen does (three r147 writes linear into a target unless it is marked like this)
   const mkRT=(depth)=>{const t=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});t.texture.encoding=THREE.sRGBEncoding;t.isXRRenderTarget=true;
@@ -39,15 +39,15 @@ const MOON={on:false,
     SUN.scale.setScalar(rad);SUN.lookAt(cam.position.x,0,cam.position.z)};
 
   // ---- 2. rock: dark and matte, lighter on its tops, speckled with pale grain, a thin rim of light at the edges
-  const rockU={uBase:{value:C(MOON.rock)},uTop:{value:C(MOON.rockTop)},uSpeck:{value:C(MOON.speck)},uDeep:{value:C(MOON.deep)},uSpA:{value:MOON.speckAmt},uSpS:{value:MOON.speckSize},uGrain:{value:MOON.grain},uRim:{value:MOON.rim},uSun:{value:sunDir},uCamP:{value:cam.position}};
+  const rockU={uBase:{value:C(MOON.rock)},uTop:{value:C(MOON.rockTop)},uSpeck:{value:C(MOON.speck)},uDeep:{value:C(MOON.deep)},uSpA:{value:MOON.speckAmt},uSpS:{value:MOON.speckSize},uGrain:{value:MOON.grain},uRim:{value:MOON.rim},uSun:{value:sunDir},uCamP:{value:cam.position},uClip:{value:0},uDust:{value:C(MOON.dust)},uDE:{value:MOON.dustEdge},uDT:{value:MOON.dustTop},uDG:{value:MOON.dustGrain},uDS:{value:MOON.dustSoft}};   // uClip: on while the reflection is drawn, so it never shows the land under the water
   const rockM=new THREE.ShaderMaterial({extensions:{derivatives:true},uniforms:rockU,side:THREE.DoubleSide,
     vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:`varying vec3 w;uniform vec3 uBase,uTop,uSpeck,uDeep,uSun,uCamP;uniform float uSpA,uSpS,uGrain,uRim;
+    fragmentShader:`varying vec3 w;uniform vec3 uBase,uTop,uSpeck,uDeep,uSun,uCamP;uniform float uSpA,uSpS,uGrain,uRim,uClip,uDE,uDT,uDG,uDS;uniform vec3 uDust;
      float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
      float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
       return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
      float fb(vec3 p){return vn(p)*.55+vn(p*2.03)*.3+vn(p*4.1)*.15;}
-     void main(){vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 V=normalize(uCamP-w);if(dot(n,V)<0.)n=-n;
+     void main(){if(uClip>.5&&w.y<-.3)discard;vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 V=normalize(uCamP-w);if(dot(n,V)<0.)n=-n;
       float up=clamp(n.y,0.,1.);
       vec3 col=mix(uBase,uTop,smoothstep(.55,.98,up)*.8);
       float px=length(fwidth(w));   // how much ground one pixel covers: grain finer than a pixel fades to its average, so it does not shimmer
@@ -55,6 +55,10 @@ const MOON={on:false,
       col*=1.+uGrain*(h3(floor(w*2.7))-.5)*(1.-smoothstep(.15,.5,px*2.7));   // fine grain
       col*=.85+.3*max(dot(n,uSun),0.);
       float rim=pow(1.-max(dot(n,V),0.),4.)*uRim;col+=rim*vec3(.9);
+      // white dust (Ady, 13 Dec, in place of the hard white lines): a soft powdery layer, thickest towards the rock's edges as seen and on its tops, broken up by grain
+      float edge=pow(1.-max(dot(n,V),0.),uDS);float cover=clamp(edge*uDE+smoothstep(.6,1.,up)*uDT,0.,1.);
+      float dg=vn(w*uDG)*.6+vn(w*uDG*3.7)*.4;float fine=h3(floor(w*uDG*9.));float fz=1.-smoothstep(.2,.7,px*uDG*9.);   // fine powder fades where it would be finer than a pixel
+      float d=smoothstep(1.-cover,1.-cover+.35,dg)*mix(.75,.55+.45*fine,fz);col=mix(col,uDust,clamp(d,0.,1.)*cover*1.2);
       col=mix(col,uDeep,smoothstep(0.,-40.,w.y));   // darker under the water
       gl_FragColor=vec4(col,1.);}`});
   const SWAP=new Map();   // mesh -> its own material, to give back
@@ -74,7 +78,7 @@ const MOON={on:false,
     uWater:{value:C(MOON.water)},uWAl:{value:MOON.waterAlpha},uGlyA:{value:MOON.glyphAlpha},uGlyC:{value:C(MOON.glyphCol)},tMoonG:{value:gTex},uMoonPh:{value:0},
     tLandD:{value:rtLand.depthTexture},uShoreOn:{value:0},uRes:{value:new THREE.Vector2(1,1)},uNF2:{value:new THREE.Vector2(cam.near,cam.far)},uShore:{value:C(MOON.shore)},uShoreF:{value:MOON.shoreFade},uShoreL:{value:MOON.shoreLine}});
   if(!U.uCell)U.uCell={value:2.75};
-  const moonFrag=GL+`varying float vH;uniform vec3 uBG,uWater,uGlyC;uniform float uT,uCell,uMoonPh,uUseRefl,uMirror,uRipple,uWAl,uGlyA;uniform sampler2D tRefl,tMoonG,tLandD;uniform mat4 uTexM;uniform float uShoreOn,uShoreF,uShoreL;uniform vec2 uRes,uNF2;uniform vec3 uShore;
+  const moonFrag=GL+`varying float vH;uniform vec3 uBG,uWater,uGlyC;uniform float uT,uCell,uMoonPh,uUseRefl,uMirror,uRipple,uWAl,uGlyA;uniform vec4 uW[6];uniform float uOm[6];uniform sampler2D tRefl,tMoonG,tLandD;uniform mat4 uTexM;uniform float uShoreOn,uShoreF,uShoreL;uniform vec2 uRes,uNF2;uniform vec3 uShore;
    float lin(float d){return uNF2.x*uNF2.y/(uNF2.y-d*(uNF2.y-uNF2.x));}uniform vec4 uRip[${RN}];
    float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
    float wv(vec2 p){float w=sin(p.x*.05+uMoonPh)*cos(p.y*.05+uMoonPh*.8);w+=sin((p.x-p.y)*.03-uMoonPh*1.2)*.5;w+=cos((p.x+p.y)*.07+uMoonPh*.5)*.25;return clamp(w*.6,-1.,1.);}
@@ -83,9 +87,11 @@ const MOON={on:false,
     for(int i=0;i<${RN};i++){vec4 r=uRip[i];float age=uT-r.z;if(age<0.||age>${RLIFE.toFixed(1)}||r.w<=0.)continue;
       vec2 dv=wp-r.xy;float d=length(dv);float q=d-age*9.5-1.;float env=exp(-q*q/9.)*(1.-age/${RLIFE.toFixed(1)})*r.w/(1.+d*.12);
       dw+=dv/max(d,.3)*cos(q*1.3)*env*.85;}
-    vec3 n=normalize(cross(dFdx(w),dFdy(w)));if(n.y<0.)n=-n;
+    // the swell's own smooth slope (the same waves as the vertex shader), not the faceted one of its triangles, which made the reflection jump and flash
+    vec2 sg=vec2(0.);for(int i=0;i<6;i++){float ph=uW[i].z*dot(uW[i].xy,w.xz)-uOm[i]*uT+float(i)*1.7;sg+=uW[i].w*uW[i].z*cos(ph)*uW[i].xy;}
+    vec3 n=normalize(vec3(-sg.x,1.,-sg.y));
     vec3 V=normalize(cam-w);float fr=pow(1.-clamp(dot(n,V),0.,1.),5.);
-    vec4 pr=uTexM*vec4(w.x,0.,w.z,1.);vec2 uv=pr.xy/pr.w+(n.xz*.6+dw*.15)*uRipple;
+    vec4 pr=uTexM*vec4(w.x,0.,w.z,1.);vec2 uv=pr.xy/pr.w+(n.xz*.6+dw*.05)*uRipple;
     vec3 refl=texture2D(tRefl,clamp(uv,.001,.999)).rgb;
     float m=mix(uMirror,1.,fr)*uUseRefl;
     vec3 col=mix(uWater,refl,m);
@@ -152,7 +158,7 @@ const MOON={on:false,
     if(!MOON.on||busy||scene!==S)return _render(scene,camera);
     if(camera!==cam){U.uUseRefl.value=0;const r=_render(scene,camera);U.uUseRefl.value=1;return r}   // the boat's cube camera: her glass sees the glyph water, not a second reflection
     busy=true;const prevRT=R.getRenderTarget();sizeRTs();sunStep();
-    if(mirStep()){const sv=surf.visible;surf.visible=false;R.clippingPlanes=clip;R.setRenderTarget(rtRefl);R.clear();_render(scene,mir);R.clippingPlanes=[];surf.visible=sv;U.uUseRefl.value=1}else U.uUseRefl.value=0;
+    if(mirStep()){const sv=surf.visible,bv=bed.visible;surf.visible=false;bed.visible=false;R.clippingPlanes=clip;rockU.uClip.value=1;R.setRenderTarget(rtRefl);R.clear();_render(scene,mir);R.clippingPlanes=[];rockU.uClip.value=0;surf.visible=sv;bed.visible=bv;U.uUseRefl.value=1}else U.uUseRefl.value=0;
     const lm=camera.layers.mask;camera.layers.set(LAND);R.setRenderTarget(rtLand);R.clear();_render(scene,camera);camera.layers.mask=lm;U.uNF2.value.set(camera.near,camera.far);
     U.uShoreOn.value=1;R.setRenderTarget(rtMain);R.clear();_render(scene,camera);U.uShoreOn.value=0;
     postU.uT.value+=.016;postU.uNF.value.set(camera.near,camera.far);R.setRenderTarget(prevRT);_render(postS,postC);busy=false};
@@ -163,7 +169,7 @@ const MOON={on:false,
     S.background.set(MOON.sky);surfU.uBG.value.set(MOON.sky);U.uWater.value.set(MOON.water);U.uWAl.value=MOON.waterAlpha;U.uMirror.value=MOON.mirror;U.uRipple.value=MOON.ripple;
     U.uGlyA.value=MOON.glyphs?MOON.glyphAlpha:0;U.uGlyC.value.set(MOON.glyphCol);bedU.uLs.value=MOON.bed;
     sunMat.uniforms.uCol.value.set(MOON.sunCol);discMat.color.set(MOON.sunCol);sunMat.uniforms.uGlow.value=MOON.sunGlow;
-    rockU.uBase.value.set(MOON.rock);rockU.uTop.value.set(MOON.rockTop);rockU.uSpeck.value.set(MOON.speck);rockU.uDeep.value.set(MOON.deep);rockU.uSpA.value=MOON.speckAmt;rockU.uSpS.value=MOON.speckSize;rockU.uGrain.value=MOON.grain;rockU.uRim.value=MOON.rim;
+    rockU.uBase.value.set(MOON.rock);rockU.uTop.value.set(MOON.rockTop);rockU.uSpeck.value.set(MOON.speck);rockU.uDeep.value.set(MOON.deep);rockU.uSpA.value=MOON.speckAmt;rockU.uSpS.value=MOON.speckSize;rockU.uGrain.value=MOON.grain;rockU.uRim.value=MOON.rim;rockU.uDust.value.set(MOON.dust);rockU.uDE.value=MOON.dustEdge;rockU.uDT.value=MOON.dustTop;rockU.uDG.value=MOON.dustGrain;rockU.uDS.value=MOON.dustSoft;
     postU.uLine.value.set(MOON.line);postU.uLW.value=MOON.lineW;postU.uSil.value=MOON.lineSil;postU.uRid.value=MOON.lineRidge;postU.uLA.value=MOON.lineAmt;postU.uFilm.value=MOON.film;postU.uVig.value=MOON.vignette;
     const cl=S.getObjectByName('sky-clouds');if(cl)cl.visible=!!MOON.skyClouds;   // Ady (13 Dec): no clouds in the sky for now, in this look
     if(typeof SESS!=='undefined'&&saved)SESS.hide=MOON.islandMist?saved.hide:false;   // the cloud over unvisited islands (11): off in this look unless asked for
@@ -198,8 +204,8 @@ const MOON={on:false,
   // ---- the panel (key J): every value, "copy values" to lock them later, as with the other panels
   const F=[['look',null,'h','sky and sun'],['sky','sky','color'],['sunCol','sun','color'],['sunAz','sun direction (degrees)','range',0,360,1],['sunEl','sun height (degrees)','range',-5,40,.5],['sunSize','sun size (degrees across)','range',4,70,.5],['sunSides','sun sides','range',6,96,1],['sunGlow','sun glow','range',0,2,.01],['skyClouds','clouds in the sky','check'],['islandMist','cloud over unvisited islands','check'],
     ['water',null,'h','water'],['water','water colour','color'],['waterAlpha','see-through (low is clearer)','range',0,1,.01],['mirror','mirror','range',0,1,.01],['ripple','ripple in the reflection','range',0,.06,.001],['glyphs','N / A letters (key N)','check'],['glyphAlpha','letters strength','range',0,1,.01],['glyphCol','letters colour','color'],['bed','sea-bed grid','range',0,1,.01],['shore','water near land','color'],['shoreFade','calm water reaches (depth)','range',0,150,1],['shoreLine','line where water meets rock','range',0,1,.01],['dots','waterfall dots','color'],['dotSize','waterfall dot size (pixels)','range',1,6,.5],['res','reflection sharpness','range',.25,1,.05],
-    ['rock',null,'h','rock'],['rock','rock','color'],['rockTop','rock tops','color'],['speck','pale grain','color'],['speckAmt','pale grain amount','range',0,1,.01],['speckSize','pale grain size','range',.01,.4,.005],['grain','fine grain','range',0,1,.01],['rim','edge light','range',0,1.5,.01],['deep','rock under water','color'],
-    ['line',null,'h','lines and finish'],['line','line colour','color'],['lineW','line width','range',.5,4,.1],['lineSil','silhouette lines (low is more)','range',.005,.2,.001],['lineRidge','ridge lines (low is more)','range',.002,.08,.001],['lineAmt','line strength','range',0,1,.01],['film','film grain','range',0,.2,.005],['vignette','dark corners','range',0,1,.01]];
+    ['rock',null,'h','rock'],['rock','rock','color'],['rockTop','rock tops','color'],['speck','pale grain','color'],['speckAmt','pale grain amount','range',0,1,.01],['speckSize','pale grain size','range',.01,.4,.005],['grain','fine grain','range',0,1,.01],['rim','edge light','range',0,1.5,.01],['dust','white dust','color'],['dustEdge','dust towards the edges','range',0,1.5,.01],['dustTop','dust on the tops','range',0,1,.01],['dustGrain','dust grain size (low is bigger)','range',.2,6,.05],['dustSoft','dust edge softness (high is narrower)','range',.5,8,.1],['deep','rock under water','color'],
+    ['line',null,'h','lines and finish'],['line','line colour','color'],['lineW','line width','range',.5,4,.1],['lineSil','silhouette lines (low is more)','range',.005,.2,.001],['lineRidge','ridge lines (low is more)','range',.002,.08,.001],['lineAmt','hard white lines (off: dust instead)','range',0,1,.01],['film','film grain','range',0,.2,.005],['vignette','dark corners','range',0,1,.01]];
   const pan=document.createElement('div');pan.id='moon-panel';pan.hidden=true;pan.setAttribute('role','dialog');pan.setAttribute('aria-label','moon look panel');
   pan.style.cssText='position:fixed;left:12px;top:60px;z-index:30;background:rgba(14,16,24,.9);color:#eee;font:12px/1.5 system-ui,sans-serif;padding:10px 12px;border-radius:8px;max-height:80vh;overflow:auto;width:260px';
   function draw(){pan.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><strong>moon look (test)</strong><button data-x aria-label="close">×</button></div>
