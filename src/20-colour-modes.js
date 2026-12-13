@@ -124,12 +124,13 @@ void main() {`;
           float w=sqrt(max(0.,1.-min(p.y*p.y,1.)));
           float sd=max(q-1.,(k*w-x)*.7);   /* rough distance to the lit shape (inside the disc and past the terminator); the dark part is never drawn (Ady, 13 Dec) */
           float frac=.5-.5*k,A=uMA*step(0.,cd)*smoothstep(0.,.04,frac),o=max(sd,0.),fill=0.,g=0.;
-          if(uMS<.5){fill=smoothstep(.015,-.015,sd);g=exp(-o*9.)*.55+exp(-o*2.2)*.18*uMH;}   /* 0 glow: crisp lit shape, glow off its edge */
+          if(uMS<.5){fill=smoothstep(.015,-.015,sd);g=exp(-o*5.)*.6+exp(-o*1.4)*.22*uMH;}   /* 0 glow: crisp lit shape, glow off its edge */
           else if(uMS<1.5){fill=smoothstep(.25,-.3,sd)*.8;g=exp(-o*3.)*.5+exp(-o*.8)*.25*uMH;}   /* 1 mist: soft, blurred, as through haze or glass */
           else if(uMS<2.5){fill=1.-smoothstep(.0,.045,abs(sd+.02));g=exp(-o*14.)*.3+exp(-o*2.)*.07*uMH;}   /* 2 line: only the outline of the lit shape, like a drawing */
           else{vec2 cl=fract(p*7.)-.5;float cv=smoothstep(.12,-.12,sd);fill=(1.-smoothstep(0.,.07,length(cl)-.45*sqrt(cv)))*step(.01,cv);g=exp(-o*6.)*.25+exp(-o*1.8)*.08*uMH;}   /* 3 stipple: dots, like the water letters */
           float tex=.93+.07*sin(p.x*4.3+sin(p.y*3.1)*1.7)*sin(p.y*3.7+p.x*1.3);
-          c=mix(c,uMC*tex*1.25,clamp(fill,0.,1.)*A);c+=uMC*uMG*A*(.3+.7*frac)*g*(1.-clamp(fill,0.,1.));}
+          c=mix(c,uMC*tex*1.25,clamp(fill,0.,1.)*A);if(uMS>1.5)g*=smoothstep(-.02,.03,sd);   /* line and stipple: glow only outside the shape, the inside stays sky */
+          c+=uMC*uMG*A*(.3+.7*frac)*g*(1.-clamp(fill,0.,1.));}
         c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)+fract(sin(dot(gl_FragCoord.xy,vec2(39.346,11.135)))*24634.6345)-1.)*1.5/255.;   /* dither: no visible bands in the gradient (Ady, 13 Dec) */
         if(d.y<0.)c=uHor;gl_FragColor=vec4(c,1.);}`
   }));
