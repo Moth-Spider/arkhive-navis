@@ -46,7 +46,8 @@ function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;rw=w;rh=h;R.
 addEventListener('resize',resize);resize();
 
 // handling: every number the boat feels like is here, and the dev panel moves them live
-const TUNE_DEF={top:90,acc:40,brake:45,coast:.5,turn:.72,turnV:0,resp:5,row:2.5,rowSlow:0,heel:.6,pull:30,wake:1,rev:28.5,stop:12};
+/* top speed and pull 30% faster (Ady, 12 Dec 2026): were top 90, acc 40 */
+const TUNE_DEF={top:117,acc:52,brake:45,coast:.5,turn:.72,turnV:0,resp:5,row:2.5,rowSlow:0,heel:.6,pull:30,wake:1,rev:28.5,stop:12};
 const TUNE=Object.assign({},TUNE_DEF);
 let MAXV=TUNE.top,ACC=TUNE.acc,BRAKE=TUNE.brake,DRAG=TUNE.coast;
 function applyTune(){MAXV=TUNE.top;ACC=TUNE.acc;BRAKE=TUNE.brake;DRAG=TUNE.coast}
