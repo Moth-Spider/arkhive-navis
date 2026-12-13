@@ -25,19 +25,20 @@ const MODES = { cur: 'time', hour: 12, names: ['sunrise', 'morning', 'afternoon'
   };
   // the hour (device clock) at which each mood is at its fullest; between them the colours blend. Night holds from 21:30 to 04:30.
   const ANCHORS = [[4.5, 'night'], [6, 'sunrise'], [9, 'morning'], [14, 'afternoon'], [18, 'sunset'], [21.5, 'night'], [28.5, 'night']];
-  const MOON_DEF = { on: true, phase: 'today', manual: 0.5, colour: '#f3f1e6', size: 2.2, el: 26, az: 160, glow: 0.35 };
-  const RAIN_DEF = { on: false, strength: 0.5, streak: '#dfe6ee', streakAlpha: 0.35, length: 7, speed: 120, wind: 0.25, windDir: 40, rings: 0.6, ring: '#e8eef4', ringSize: 2.4 };
+  const MOON_DEF = { on: true, phase: 'today', manual: 0.5, colour: '#f6f3e8', size: 2.2, el: 26, az: 160, glow: 0.9, halo: 0.5 };
+  const STARS_DEF = { on: true, count: 4200, bright: 1, size: 2, twinkle: 0.35, colour: '#e9eeff' };
+  const RAIN_DEF = { on: false, strength: 1, streak: '#ffffff', streakAlpha: 0.37, length: 9, speed: 165, wind: 0.25, windDir: 40, rings: 1, ring: '#ffffff', ringSize: 0.5 };   // Ady's values, 13 Dec 2026 (on stays false until rain has a source: real weather or the panel)
   const CLOUDS = false;   // Ady, 13 Dec: no clouds in the sky for now; clouds get their own pass later
 
-  const KEY = 'navis-modes', VER = 2;
+  const KEY = 'navis-modes', VER = 3;
   const st = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) {} return s.v === VER ? s : {}; })();
   const LAND = Object.assign({}, LAND_DEF, st.land);
   const MODE = {}; MODES.names.forEach(n => { MODE[n] = Object.assign({}, MODE_DEF[n], st.modes && st.modes[n]); });
-  const MOON = Object.assign({}, MOON_DEF, st.moon), RAIN = Object.assign({}, RAIN_DEF, st.rain);
+  const MOON = Object.assign({}, MOON_DEF, st.moon), RAIN = Object.assign({}, RAIN_DEF, st.rain), STARS = Object.assign({}, STARS_DEF, st.stars);
   if (st.cur && (st.cur === 'off' || st.cur === 'time' || MODES.names.includes(st.cur))) MODES.cur = st.cur;
   let landOn = st.landOn !== undefined ? !!st.landOn : true;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: VER, cur: MODES.cur === 'dial' ? 'time' : MODES.cur, land: LAND, landOn, modes: MODE, moon: MOON, rain: RAIN })); } catch (_) {} };
-  MODES.LAND = LAND; MODES.MODE = MODE; MODES.MOON = MOON; MODES.RAIN = RAIN;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: VER, cur: MODES.cur === 'dial' ? 'time' : MODES.cur, land: LAND, landOn, modes: MODE, moon: MOON, rain: RAIN, stars: STARS })); } catch (_) {} };
+  MODES.LAND = LAND; MODES.MODE = MODE; MODES.MOON = MOON; MODES.RAIN = RAIN; MODES.STARS = STARS;
 
   // ---- 1. land texture: one shared set of uniforms, injected into every land material
   const LTU = { uLtSp: { value: new THREE.Color() }, uLtSpA: { value: 0 }, uLtSpS: { value: 3 }, uLtGr: { value: 0 },
@@ -102,28 +103,49 @@ void main() {`;
     if (landOn) patched.forEach(applyLandTo);
   }
 
-  let knob = null, tlab = null, pan = null, tab = 'land';   // set further down; declared here because applyMode can run early
+  let knob = null, tlab = null, pan = null, tab = 'land', starNight = 0;   // set further down; declared here because applyMode can run early
   // ---- 2. sky dome: horizon gradient, sun glow and the moon, drawn behind everything
   const skyU = { uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uGA: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) },
-    uMoon: { value: new THREE.Vector3(0, 1, 0) }, uMC: { value: new THREE.Color() }, uMA: { value: 0 }, uMR: { value: 0.02 }, uMPh: { value: 0.5 }, uMG: { value: 0.3 } };
+    uMoon: { value: new THREE.Vector3(0, 1, 0) }, uMC: { value: new THREE.Color() }, uMA: { value: 0 }, uMR: { value: 0.02 }, uMPh: { value: 0.5 }, uMG: { value: 0.3 }, uMH: { value: 0.5 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 48, 24), new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     vertexShader: 'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform vec3 uZen,uHor,uGlow,uSun,uMoon,uMC;uniform float uGA,uMA,uMR,uMPh,uMG;varying vec3 vD;
+    fragmentShader: `uniform vec3 uZen,uHor,uGlow,uSun,uMoon,uMC;uniform float uGA,uMA,uMR,uMPh,uMG,uMH;varying vec3 vD;
       void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.,1.);
         vec3 c=mix(uHor,uZen,pow(h,.55));float s=max(dot(d,normalize(uSun)),0.);c+=uGlow*uGA*(pow(s,8.)*.6+pow(s,90.)*.9)*(1.-h*.5);
         if(uMA>0.){vec3 m=normalize(uMoon),ax=normalize(cross(vec3(0.,1.,0.),m)),ay=cross(m,ax);
           float r=uMR,cd=dot(d,m);vec2 p=vec2(dot(d,ax),dot(d,ay))/r;float q=length(p);
-          float k=cos(6.2831853*uMPh),x=uMPh<.5?p.x:-p.x;   /* lit side: right while waxing, left while waning */
-          float lit=step(k*sqrt(max(0.,1.-p.y*p.y)),x);
-          float disc=(1.-smoothstep(.96,1.,q))*step(0.,cd);
-          float tex=.86+.14*sin(p.x*7.+sin(p.y*5.)*1.7)*sin(p.y*6.3);
+          float k=cos(6.2831853*uMPh),x=uMPh<.5?-p.x:p.x;   /* lit side: right while waxing, left while waning (as seen from the north) */
+          float w=sqrt(max(0.,1.-p.y*p.y));float lit=smoothstep(k*w-.06,k*w+.06,x);   /* soft terminator; the dark part of the face is not drawn at all (Ady, 13 Dec) */
+          float disc=(1.-smoothstep(.9,1.,q))*step(0.,cd);
+          float tex=.93+.07*sin(p.x*4.3+sin(p.y*3.1)*1.7)*sin(p.y*3.7+p.x*1.3);
           float frac=.5-.5*k;   /* share of the face that is lit, for the glow */
-          c=mix(c,uMC*tex*lit+c*.25*(1.-lit),disc*uMA);
-          c+=uMC*uMG*uMA*frac*exp(-max(0.,q-1.)*1.6)*(1.-disc)*.35;}
+          vec2 lc=vec2((uMPh<.5?1.:-1.)*(1.-frac)*.8,0.);float lq=length(p-lc*step(frac,.98));   /* glow centred on the lit part */
+          c=mix(c,uMC*tex*1.25,lit*disc*uMA);
+          float e=max(0.,q-1.);float g=exp(-e*7.)*.6+exp(-e*1.6)*.12*uMH;   /* thin bright rim glow plus a faint wide halo */   /* tight glow plus a wide soft halo */
+          vec2 n=p/max(q,1e-4);float xn=uMPh<.5?-n.x:n.x;float ln=smoothstep(k*sqrt(max(0.,1.-n.y*n.y))-.25,k*sqrt(max(0.,1.-n.y*n.y))+.25,xn);   /* glow only off the lit limb, so the dark part never shows its outline */
+          c+=uMC*uMG*uMA*(.3+.7*frac)*g*ln*(1.-disc)*step(0.,cd);}
         if(d.y<0.)c=uHor;gl_FragColor=vec4(c,1.);}`
   }));
   dome.name = 'sky-dome'; dome.renderOrder = -50; dome.frustumCulled = false; dome.visible = false; S.add(dome);
+  // stars: a fixed field of points on the far sky, more faint than bright, slowly twinkling; hidden by day and while it rains (Ady, 13 Dec)
+  const starU = { uA: { value: 0 }, uT: { value: 0 }, uSz: { value: 1.6 }, uTw: { value: 0.35 }, uCol: { value: new THREE.Color() } };
+  const starGeo = new THREE.BufferGeometry();
+  { const N = 6000, P = new Float32Array(N * 3), M = new Float32Array(N * 2); let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < N; i++) { const y = 0.02 + 0.98 * Math.pow(rnd(), 0.8), a = rnd() * 6.2831853, r = Math.sqrt(1 - y * y);
+      P.set([Math.cos(a) * r * 26000, y * 26000, Math.sin(a) * r * 26000], i * 3); M.set([Math.pow(rnd(), 6) * 0.85 + 0.15, rnd() * 6.28], i * 2); }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(P, 3)); starGeo.setAttribute('aM', new THREE.BufferAttribute(M, 2)); }
+  const stars = new THREE.Points(starGeo, new THREE.ShaderMaterial({ uniforms: starU, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'uniform float uT,uSz,uTw;attribute vec2 aM;varying float vB;void main(){vB=aM.x*(1.-uTw*.5+uTw*.5*sin(uT*(1.3+aM.y)+aM.y*9.));gl_PointSize=uSz*(.6+aM.x*1.8);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float uA;uniform vec3 uCol;varying float vB;void main(){vec2 q=gl_PointCoord-.5;float f=exp(-dot(q,q)*14.);gl_FragColor=vec4(uCol*vB*f*uA,1.);}' }));
+  stars.name = 'stars'; stars.renderOrder = -49; stars.frustumCulled = false; stars.visible = false; S.add(stars);
+  function applyStars(night) {
+    const rain = !!RAIN.on && RAIN.strength > 0;
+    const a = STARS.on && !rain ? (night === undefined ? starU.uA.value : night) * STARS.bright : 0;
+    starU.uA.value = a; stars.visible = a > 0.002 && dome.visible; starGeo.setDrawRange(0, Math.min(6000, STARS.count | 0));
+    starU.uSz.value = +STARS.size * (window.devicePixelRatio || 1); starU.uTw.value = +STARS.twinkle; starU.uCol.value.set(STARS.colour);
+  }
   const sunHome = sun.position.clone();
   let cloudMat = null;
   S.traverse(o => { if (!cloudMat && o.isSprite && o.parent && o.parent.name === 'sky-clouds') cloudMat = o.material; });
@@ -172,18 +194,19 @@ void main() {`;
     bedU.uLine.value.set(c.bed); if (bedU.uLs) bedU.uLs.value = +c.bedAlpha;
     if (cloudMat) { cloudMat.color.set(c.clouds); cloudMat.opacity = CLOUDS ? +c.cloudAlpha : 0; }
     dirOf(MOON.el, MOON.az, skyU.uMoon.value);
-    skyU.uMA.value = MOON.on ? c.night : 0; skyU.uMC.value.set(MOON.colour); skyU.uMR.value = MOON.size * Math.PI / 180; skyU.uMG.value = +MOON.glow;
+    skyU.uMA.value = MOON.on && !(RAIN.on && RAIN.strength > 0) ? c.night : 0;   /* no moon or stars while it rains */ skyU.uMC.value.set(MOON.colour); skyU.uMR.value = MOON.size * Math.PI / 180; skyU.uMG.value = +MOON.glow; skyU.uMH.value = +MOON.halo;
     skyU.uMPh.value = MOON.phase === 'today' ? moonPhase(Date.now()) : +MOON.manual;
+    starNight = c.night; applyStars(c.night);
     drawDial();
   }
   function leaveMode() {   // back to the plain Night/Day look
-    dome.visible = false; sun.position.copy(sunHome); sun.color.set(0xffffff); applyTheme(LIGHT);
+    dome.visible = false; stars.visible = false; sun.position.copy(sunHome); sun.color.set(0xffffff); applyTheme(LIGHT);
   }
   const _theme = applyTheme;
   applyTheme = function (l) { _theme(l); applyLand(); applyMode(); if (pan && !pan.hidden) draw(); };
   let lastMin = -1;
   (function loop() {
-    dome.position.copy(cam.position);
+    dome.position.copy(cam.position); stars.position.copy(cam.position); starU.uT.value = performance.now() / 1000;
     if (MODES.cur === 'time') { const m = Math.floor(Date.now() / 60000); if (m !== lastMin) { lastMin = m; applyMode(); } }   // follow the clock, once a minute
     requestAnimationFrame(loop);
   })();
@@ -221,7 +244,51 @@ void main() {`;
     const wd = RAIN.windDir * Math.PI / 180; rainU.uWind.value.set(Math.sin(wd) * RAIN.wind, Math.cos(wd) * RAIN.wind);
     rainU.uCol.value.set(RAIN.streak); rainU.uA.value = +RAIN.streakAlpha;
     ringU.uCol.value.set(RAIN.ring); ringU.uDen.value = RAIN.rings * Math.min(1, RAIN.strength * 1.3); ringU.uSz.value = +RAIN.ringSize;
+    if (dome.visible) applyMode(); else applyStars(starNight);
   }
+  MODES.rainAmt = () => (RAIN.on ? Math.min(1, +RAIN.strength) : 0);   // read by the water mirror (21)
+  // For real weather later (not wired: needs a decision on location). mmh = rain in mm per hour; wind in km/h and the degrees it blows from.
+  // Streak length runs from 1 (drizzle, ~0.3 mm/h) through Ady's 9 (moderate, ~4 mm/h) to 30 (downpour, 16 mm/h and more); opacity stays as set.
+  MODES.setWeather = (w) => {
+    const mmh = Math.max(0, +w.mmh || 0); RAIN.on = mmh > 0.05;
+    if (RAIN.on) {
+      RAIN.strength = Math.min(1, Math.max(0.08, mmh / 8));
+      const L = mmh <= 4 ? 1 + 8 * Math.max(0, Math.log(mmh / 0.3) / Math.log(4 / 0.3)) : 9 + 21 * Math.min(1, Math.log(mmh / 4) / Math.log(4));
+      RAIN.length = L / (0.6 + 0.8 * RAIN.strength);
+      if (w.windKmh !== undefined) RAIN.wind = Math.min(1.5, +w.windKmh / 40);
+      if (w.windFrom !== undefined) RAIN.windDir = (+w.windFrom + 180) % 360;
+    }
+    applyRain();
+  };
+  // Opt-in local weather (Ady, 13 Dec 2026). Off until the visitor ticks it. Then the browser asks for their location, which is rounded
+  // to one decimal (about 10 km) and sent only to Open-Meteo (free, no key, no account) for the current rain and wind. Nothing is kept:
+  // only the yes/no choice is saved on this device. Checked again every 15 minutes while the page is open.
+  const WX_KEY = 'navis-weather';
+  const WX = { on: (() => { try { return localStorage.getItem(WX_KEY) === 'on'; } catch (_) { return false; } })(), status: 'off', timer: 0 };
+  MODES.weather = WX;
+  const wxRedraw = () => { if (pan && !pan.hidden && tab === 'rain') draw(); };
+  function wxFetch() {
+    if (!WX.on) return;
+    if (!navigator.geolocation) { WX.status = 'not available on this device'; return; }
+    WX.status = 'asking for location';
+    navigator.geolocation.getCurrentPosition(pos => {
+      const la = Math.round(pos.coords.latitude * 10) / 10, lo = Math.round(pos.coords.longitude * 10) / 10;
+      WX.status = 'fetching';
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + la + '&longitude=' + lo + '&current=precipitation,wind_speed_10m,wind_direction_10m', { credentials: 'omit', referrerPolicy: 'no-referrer' })
+        .then(r => r.json()).then(j => {
+          const c = j && j.current; if (!c || !WX.on) return;
+          MODES.setWeather({ mmh: c.precipitation, windKmh: c.wind_speed_10m, windFrom: c.wind_direction_10m });
+          WX.status = (c.precipitation > 0.05 ? 'raining, ' + c.precipitation + ' mm in the last hour' : 'dry') + ' (checked ' + new Date().toTimeString().slice(0, 5) + ')';
+          wxRedraw();
+        }).catch(() => { WX.status = 'weather service not reachable'; wxRedraw(); });
+    }, () => { WX.status = 'location not shared'; wxRedraw(); }, { enableHighAccuracy: false, maximumAge: 1800000, timeout: 20000 });
+  }
+  MODES.setLocalWeather = (on) => {
+    WX.on = !!on; try { localStorage.setItem(WX_KEY, WX.on ? 'on' : 'off'); } catch (_) {}
+    clearInterval(WX.timer);
+    if (WX.on) { wxFetch(); WX.timer = setInterval(wxFetch, 900000); } else { WX.status = 'off'; Object.assign(RAIN, RAIN_DEF, st.rain || {}); applyRain(); }
+  };
+  if (WX.on) setTimeout(() => MODES.setLocalWeather(true), 0);
   const t0 = performance.now();
   (function rainLoop() {
     if (rainLines.visible) { const t = (performance.now() - t0) / 1000; rainU.uT.value = t; ringU.uT.value = t; rainU.uCam.value.copy(cam.position);
@@ -270,7 +337,9 @@ void main() {`;
     ['water', 'water', 'color'], ['letters', 'water letters and lines', 'color'], ['waterAlpha', 'water opacity', 'range', 0, 1, 0.01],
     ['bed', 'sea-bed grid', 'color'], ['bedAlpha', 'sea-bed grid strength', 'range', 0, 1, 0.01]];
   const MOON_F = [['on', 'moon at night', 'check'], ['colour', 'moon colour', 'color'], ['size', 'moon size (degrees)', 'range', 0.5, 8, 0.1], ['el', 'moon height (degrees)', 'range', 2, 80, 1],
-    ['az', 'moon direction (degrees)', 'range', 0, 360, 1], ['glow', 'moon glow', 'range', 0, 2, 0.01], ['manual', 'phase when not today (0 new, 0.5 full)', 'range', 0, 1, 0.01]];
+    ['az', 'moon direction (degrees)', 'range', 0, 360, 1], ['glow', 'moon glow', 'range', 0, 3, 0.01], ['halo', 'wide soft halo', 'range', 0, 2, 0.01], ['manual', 'phase when not today (0 new, 0.5 full)', 'range', 0, 1, 0.01]];
+  const STARS_F = [['on', 'stars at night', 'check'], ['count', 'how many', 'range', 200, 6000, 100], ['bright', 'brightness', 'range', 0, 2, 0.01], ['size', 'size', 'range', 0.5, 5, 0.1],
+    ['twinkle', 'twinkle', 'range', 0, 1, 0.01], ['colour', 'star colour', 'color']];
   const RAIN_F = [['on', 'rain', 'check'], ['strength', 'strength (drizzle to downpour)', 'range', 0, 1, 0.01], ['streak', 'streak colour', 'color'], ['streakAlpha', 'streak opacity', 'range', 0, 1, 0.01],
     ['length', 'streak length', 'range', 1, 30, 0.5], ['speed', 'falling speed', 'range', 20, 400, 5], ['wind', 'wind lean', 'range', 0, 1.5, 0.01], ['windDir', 'wind direction (degrees)', 'range', 0, 360, 1],
     ['rings', 'rings on the water', 'range', 0, 1, 0.01], ['ring', 'ring colour', 'color'], ['ringSize', 'ring size', 'range', 0.5, 8, 0.1]];
@@ -287,14 +356,14 @@ void main() {`;
   document.body.append(dial, btn, pan);
   let edit = MODES.names.includes(MODES.cur) ? MODES.cur : 'sunrise';
   const fmt = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
-  const values = () => tab === 'land' ? JSON.stringify({ land: LAND }) : tab === 'rain' ? JSON.stringify({ rain: RAIN }) : JSON.stringify({ mode: edit, values: MODE[edit], moon: MOON });
+  const values = () => tab === 'land' ? JSON.stringify({ land: LAND }) : tab === 'rain' ? JSON.stringify({ rain: RAIN }) : JSON.stringify({ mode: edit, values: MODE[edit], moon: MOON, stars: STARS });
   const fields = (F, o, grp) => F.map(([k, l, t, a, b, s]) => {
     const v = o[k], id = 'cm-' + grp + '-' + k, d = `data-g="${grp}" data-k="${k}"`;
     if (t === 'color') return `<label for="${id}">${l}<input id="${id}" type="color" ${d} value="${v}"></label>`;
     if (t === 'check') return `<label for="${id}">${l}<input id="${id}" type="checkbox" ${d} ${v ? 'checked' : ''}></label>`;
     return `<label for="${id}">${l} <span><input id="${id}" type="range" min="${a}" max="${b}" step="${s}" ${d} value="${v}"> <output>${fmt(v)}</output></span></label>`;
   }).join('');
-  const GROUPS = { land: LAND, moon: MOON, rain: RAIN };
+  const GROUPS = { land: LAND, moon: MOON, rain: RAIN, stars: STARS };
   function draw() {
     const T = (id, l) => `<button type="button" data-tab="${id}" aria-pressed="${tab === id}">${l}</button>`;
     const head = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="tabs">${T('land', 'land')}${T('sky', 'sky and sea')}${T('rain', 'rain')}</span><button type="button" data-x aria-label="close">×</button></div>`;
@@ -303,12 +372,13 @@ void main() {`;
       body = `<label for="cm-landon">use these land values<input id="cm-landon" type="checkbox" data-landon ${landOn ? 'checked' : ''}></label>` +
         (LIGHT ? '<p style="opacity:.7;margin:4px 0">Day mode keeps its greys; switch Display to Night to see land colours.</p>' : '') + fields(LAND_F, LAND, 'land');
     } else if (tab === 'rain') {
-      body = '<p style="opacity:.75;margin:4px 0">A first look: fine streaks leaning with the wind and small rings opening on the water. Not yet tied to real weather.</p>' + fields(RAIN_F, RAIN, 'rain');
+      body = '<p style="opacity:.75;margin:4px 0">Your values are the defaults. Rain shows when this is ticked; it is not yet tied to real weather. With real weather the strength, streak length (1 for drizzle up to 30 for a downpour), lean and direction would follow it.</p>' + `<label for="cm-wx">use my local weather<input id="cm-wx" type="checkbox" data-wx ${WX.on ? 'checked' : ''}></label>` +
+        `<p style="opacity:.7;margin:2px 0 6px">Off unless you tick it. Your browser then asks for your location; a rough version (about 10 km) goes only to Open-Meteo to read the current rain and wind. Nothing is stored except this choice. Now: ${WX.status}.</p>` + fields(RAIN_F, RAIN, 'rain');
     } else {
       body = `<label for="cm-show">showing <select id="cm-show" data-show><option value="time" ${MODES.cur === 'time' || MODES.cur === 'dial' ? 'selected' : ''}>through the day (clock or dial)</option>${MODES.names.map(n => `<option ${MODES.cur === n ? 'selected' : ''}>${n}</option>`).join('')}<option value="off" ${MODES.cur === 'off' ? 'selected' : ''}>off (plain Night / Day)</option></select></label>` +
         `<label for="cm-edit">editing <select id="cm-edit" data-edit>${MODES.names.map(n => `<option ${edit === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` +
         (LIGHT ? '<p style="opacity:.7;margin:4px 0">Modes show in Night display; switch Display to Night.</p>' : '') + fields(MODE_F, MODE[edit], 'mode') +
-        `<h4>moon (shows as night falls)</h4><label for="cm-phase">phase<select id="cm-phase" data-phase><option value="today" ${MOON.phase === 'today' ? 'selected' : ''}>today's real phase</option><option value="manual" ${MOON.phase === 'manual' ? 'selected' : ''}>set by hand</option></select></label>` + fields(MOON_F, MOON, 'moon');
+        `<h4>moon (shows as night falls)</h4><label for="cm-phase">phase<select id="cm-phase" data-phase><option value="today" ${MOON.phase === 'today' ? 'selected' : ''}>today's real phase</option><option value="manual" ${MOON.phase === 'manual' ? 'selected' : ''}>set by hand</option></select></label>` + fields(MOON_F, MOON, 'moon') + '<h4>stars (night only, hidden while it rains)</h4>' + fields(STARS_F, STARS, 'stars');
     }
     pan.innerHTML = head + body + `<p style="margin:8px 0 2px;opacity:.8">values (copy into the chat to lock them in, or paste here and apply)</p><textarea data-vals aria-label="values">${values()}</textarea>` +
       `<div><button type="button" data-copy>copy values</button><button type="button" data-apply>apply pasted</button><button type="button" data-reset>reset ${tab === 'land' ? 'land' : tab === 'rain' ? 'rain' : edit}</button></div>`;
@@ -323,6 +393,7 @@ void main() {`;
       if (g === 'land') { LAND[k] = v; if (!landOn) { landOn = true; const c = pan.querySelector('[data-landon]'); if (c) c.checked = true; } applyLand(); }
       else if (g === 'rain') { RAIN[k] = v; applyRain(); }
       else if (g === 'moon') { MOON[k] = v; if (k === 'manual') MOON.phase = 'manual'; applyMode(); }
+      else if (g === 'stars') { STARS[k] = v; applyStars(starNight); }
       else { MODE[edit][k] = v; if (MODES.cur !== edit) { MODES.cur = edit; const s = pan.querySelector('[data-show]'); if (s) s.value = edit; } applyMode(); }
       const o = t.parentElement.querySelector('output'); if (o) o.textContent = fmt(v);
       save(); refreshVals(); return;
@@ -333,6 +404,7 @@ void main() {`;
     const t = e.target;
     if (t.dataset.show !== undefined) { const was = MODES.cur; MODES.cur = t.value; if (MODES.names.includes(t.value)) edit = t.value; if (MODES.cur === 'off' && was !== 'off') leaveMode(); else applyMode(); save(); draw(); }
     if (t.dataset.edit !== undefined) { edit = t.value; MODES.cur = edit; applyMode(); save(); draw(); }
+    if (t.dataset.wx !== undefined) { MODES.setLocalWeather(t.checked); draw(); }
     if (t.dataset.phase !== undefined) { MOON.phase = t.value; applyMode(); save(); refreshVals(); }
   });
   pan.addEventListener('click', e => {
@@ -345,7 +417,7 @@ void main() {`;
         const o = JSON.parse(pan.querySelector('[data-vals]').value);
         if (o.land) { Object.assign(LAND, o.land); landOn = true; tab = 'land'; applyLand(); }
         if (o.rain) { Object.assign(RAIN, o.rain); tab = 'rain'; applyRain(); }
-        if (o.moon) Object.assign(MOON, o.moon);
+        if (o.moon) Object.assign(MOON, o.moon); if (o.stars) Object.assign(STARS, o.stars);
         if (o.mode && MODE[o.mode] && o.values) { Object.assign(MODE[o.mode], o.values); edit = MODES.cur = o.mode; tab = 'sky'; }
         applyMode(); save(); draw();
       } catch (_) { t.textContent = 'could not read those values'; }
@@ -353,7 +425,7 @@ void main() {`;
     if (t.dataset.reset !== undefined) {
       if (tab === 'land') { Object.assign(LAND, LAND_DEF); restoreLand(); applyLand(); }
       else if (tab === 'rain') { Object.assign(RAIN, RAIN_DEF); applyRain(); }
-      else { MODE[edit] = Object.assign({}, MODE_DEF[edit]); Object.assign(MOON, MOON_DEF); applyMode(); }
+      else { MODE[edit] = Object.assign({}, MODE_DEF[edit]); Object.assign(MOON, MOON_DEF); Object.assign(STARS, STARS_DEF); applyMode(); }
       save(); draw();
     }
   });

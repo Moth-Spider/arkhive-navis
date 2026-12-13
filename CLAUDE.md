@@ -15,7 +15,7 @@ Noah's Arkhive: a 3D sea (three.js r147, plain scripts, no build step) with a gl
 
 ## Hard rules
 - **No secrets in the repo, ever**: no keys, tokens, passwords, service-account files, `.env`. `.gitignore` covers the usual ones, but do not rely on it. If one is committed by mistake, tell the others at once and rotate it.
-- No tracking, analytics, ads or third-party scripts beyond three.js from the CDN.
+- No tracking, analytics, ads or third-party scripts beyond three.js from the CDN. One agreed exception (Ady, 13 Dec 2026): the opt-in "use my local weather" switch in `20` sends a rounded location (about 10 km) to Open-Meteo, only after the visitor ticks it; nothing is stored but the choice.
 - Nothing personal is collected. Any shared-sea data must be anonymous (see `docs/online-plan.md`).
 - Do not change the **locked values** (`docs/locked-values.md`) without Ady's say-so. In particular `ISL.z` stays 2430 for testing until Ady says to restore 27420.
 - Do not remove things Ady removed (towers, tombs, cypress grove, outside flames) or "fix" things Ady likes (the plume, the crater bowl, the mossy green).
