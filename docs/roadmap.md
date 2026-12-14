@@ -24,6 +24,8 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 - 14 Dec 2026, Ady's Claude: kinship layout (#36, Ady 13 Dec: islands by kinship, never a date line; bonds: responding to > shared author > shared media kinds). New `src/28-kinship.js`.
 - 14 Dec 2026, Ady's Claude: game pass 1 (#34). An autopilot sailed every session passage to its box with the real boat physics. 19 of 24 clean; fixed 7 (hidden underwater shelves beside the bars), 14 (a maze arm that ended in a near-closed gap at the coast; arms now stop short of the coast, so the maze is a little smaller) and 22 (cove head widened). Note for the Lab: `TERRA.testSailPath` reports pinches on islands that sail fine (spiral, maze, bars, rivers), because it walks the centre line with the mouth's heading.
 - 13 Dec 2026, Ady's Claude: row 1.29, cave vault and organic hill in `17-island-terraform.js` (`vaultW`, `vaultIn`, `vaultMesh`); 11 now builds the roof from `TERRA.vaultMesh`. Old roof walls used max() with a floor, which lifted the sea bed to 0 across the whole island's width. Rows 1.30 (boat slides along rock) and 1.31 (colour panels) coming next.
+- 14 Dec 2026, Ady's Claude: K1 redesigned on Ady's say: menu item renamed "Ark ID", the card spins in, metal and embossed like a licence card, minimal front, details on the back, the boat floating with no frame. Only `24` changes.
+- 13 Dec 2026, Ady's Claude: overnight round on Ady's say: M2 Satellite, K1 a first library card behind "Profile", B5 comments kept in the browser, P1 and P2 the in-game camera and photo library. One PR each, stacked in that order, all in new files (23 to 26, after other open PRs took 19 to 21) plus one hook line each in `10` for the Satellite and the camera. Nothing in the hull (2.2, Gabriel).
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -180,7 +182,7 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| K1 | The Ark ID becomes a 3D library card: the member's boat in their colour on the left, details on the right including first session | open | open | The existing Ark ID system, to be shared | On look |
+| K1 | The Ark ID becomes a library card: the member's boat in their colour on the left, details on the right including first session. Behind "Ark ID" in the menu: a pressed-metal card laid out like a licence card, spinning in, with a front and a back (placeholders, this browser only); the old site's Ark ID system comes next | in PR #31, redesign in the ark-id-card PR | Ady | The existing Ark ID system, to be shared | On look |
 | K2 | A directory of all cards; opening one shows contributions, sessions, what they borrowed and lent, and contact if they chose | open | open | K1, B2 | |
 | K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? Can a card be hidden entirely? |
 
