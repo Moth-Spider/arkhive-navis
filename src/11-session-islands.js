@@ -211,8 +211,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       list.push([o, o.material]);
       o.material = Array.isArray(o.material) ? ms.map(m => m === islW ? low : m === islM || m === roofMat ? top : m) : (o.material === islW ? low : top);
     });
-    const sketch = SESS.unvisitedLook === 'lines' || SESS.unvisitedLook === 'dots' || SESS.unvisitedLook === 'contours';
-    if (sketch) low.visible = false;   // drawn lines under the water read as a wide flat disc round the island: keep them to the land above it
+    if (SESS.unvisitedLook !== 'glass') low.visible = false;   // under the water these looks read as a wide flat disc round the island: keep them to the land above it
     slot.glass = { t: 0, top, low, a0: [baseA(top), baseA(low)], list, fade: null };
   }
   function undoGlass(slot) {
