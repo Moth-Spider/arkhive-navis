@@ -33,8 +33,8 @@ const SESS = {
   glow: '#ffe7b3',
   // visibility & streaming
   hide: true,              // unvisited islands sit under cloud
-  glassFirst: true,
-  glassOpacity: 0.2,       // how much of an unvisited glass island you see (Ady, 14 Dec: glassy and almost transparent, not white)        // glass before stone (Ady, 13 Dec): an island you have not reached is clear glass, and turns to stone as you enter it
+  glassFirst: true,        // glass before stone (Ady, 13 Dec): an island you have not reached is clear glass, and turns to stone as you enter it
+  glassOpacity: 0.2,       // how much of an unvisited glass island you see (Ady, 14 Dec: glassy and almost transparent, not white)
   stoneR: 1.05,            // ...when the boat comes within this many island radii of its centre (the passage mouth)
   stoneSecs: 2.6,          // how long the turning takes
   cloud: .45,              // cloud thickness over hidden islands
