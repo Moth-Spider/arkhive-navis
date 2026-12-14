@@ -322,13 +322,49 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     return g;
   }
 
+  // Waterfalls in the rain's look (Ady, 14 Dec 2026): thin white streaks like the rain in 20 (Ady's rain values: colour #ffffff,
+  // opacity 0.37, length 9, speed 165), falling straight down the face, and at the foot small droplets that leap up and fall back,
+  // with rings opening on the water. All moved on the GPU from one shared clock (FALLU.uT), so a fall costs nothing per frame on the CPU.
+  const FALLU = { uT: { value: 0 }, uCol: { value: new THREE.Color(0xffffff) }, uA: { value: 0.37 * 1.5 }, uLen: { value: 9 * 1.6 }, uSp: { value: 165 } };
+  const fallLineMat = new THREE.ShaderMaterial({ uniforms: FALLU, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uT,uLen,uSp;attribute vec3 aF;attribute float aEnd;varying float vE,vY;
+      void main(){float top=position.y,y=top-mod(aF.x*top+uT*uSp*(.85+.3*aF.y),top+uLen);vec3 p=vec3(position.x,y+uLen*aEnd,position.z);
+        vE=aEnd;vY=p.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader: 'uniform vec3 uCol;uniform float uA;varying float vE,vY;void main(){if(vY<0.)discard;gl_FragColor=vec4(uCol,uA*(1.-vE*.7));}' });
+  const fallDropMat = new THREE.ShaderMaterial({ uniforms: FALLU, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uT;attribute vec3 aF;varying float vA;
+      void main(){float life=.55+.5*aF.y,ph=fract(uT/life+aF.x),tt=ph*life;float up=10.+16.*aF.z,out=(aF.y-.5)*14.;
+        vec3 p=position+vec3(out*tt*cos(aF.x*40.),up*tt-30.*tt*tt,out*tt*sin(aF.x*40.)+6.*tt);p.y=max(p.y,.3);
+        vA=1.-ph;vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(180./-mv.z,1.,6.);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: 'uniform vec3 uCol;uniform float uA;varying float vA;void main(){vec2 c=gl_PointCoord-.5;if(dot(c,c)>.25)discard;gl_FragColor=vec4(uCol,min(1.,uA*1.6)*vA);}' });
+  const fallRingMat = new THREE.ShaderMaterial({ uniforms: FALLU, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform float uT;uniform vec3 uCol;varying vec2 vP;
+      float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+      void main(){const float C=4.5;float a=0.;
+        for(int k=0;k<2;k++){vec2 o=vec2(float(k)*.5);vec2 gg=floor(vP/C+o);float h=hs(gg+float(k)*7.);if(h>.7)continue;
+          vec2 cc=vec2(hs(gg+3.1),hs(gg+5.7))*.6+.2;vec2 ff=vP/C+o-gg;float ph=fract(uT*(1.2+h)+h*13.);
+          a+=(1.-ph)*smoothstep(.04,0.,abs(length(ff-cc)-ph*.45));}
+        gl_FragColor=vec4(uCol,a*.75);}` });
   function makeCrystals(cx, cz, w, top, n, fallsList) {
-    const im = new THREE.InstancedMesh(crysGeo, crysMat, n); im.frustumCulled = false;
-    const P = [];
-    for (let k = 0; k < n; k++) P.push({ x: (Math.random() - .5) * w, z: (Math.random() - .5) * 6, y: Math.random() * top, v: 18 + Math.random() * 14, ph: Math.random() * 6.3, s: .5 + Math.random() * .9 });
-    im.userData = { P, top, cx, cz, w };
-    fallsList.push(im);
-    return im;
+    const g = new THREE.Group(), N = Math.round(n * 1.6), D = Math.round(n * .5);
+    const lp = new Float32Array(N * 6), lf = new Float32Array(N * 6), le = new Float32Array(N * 2);
+    for (let k = 0; k < N; k++) {
+      const x = cx + (Math.random() - .5) * w, z = cz + (Math.random() - .5) * 6, f = [Math.random(), Math.random(), Math.random()];
+      lp.set([x, top, z, x, top, z], k * 6); lf.set([...f, ...f], k * 6); le[k * 2] = 0; le[k * 2 + 1] = 1;
+    }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aF', new THREE.BufferAttribute(lf, 3)); lg.setAttribute('aEnd', new THREE.BufferAttribute(le, 1));
+    lg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, top / 2, cz), w + top);
+    const lines = new THREE.LineSegments(lg, fallLineMat); lines.frustumCulled = false; g.add(lines);
+    const dp = new Float32Array(D * 3), df = new Float32Array(D * 3);
+    for (let k = 0; k < D; k++) { dp.set([cx + (Math.random() - .5) * w, 0.4, cz + (Math.random() - .5) * 8], k * 3); df.set([Math.random(), Math.random(), Math.random()], k * 3); }
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dg.setAttribute('aF', new THREE.BufferAttribute(df, 3));
+    const drops = new THREE.Points(dg, fallDropMat); drops.frustumCulled = false; g.add(drops);
+    const rg = new THREE.PlaneGeometry(w + 24, 34).rotateX(-Math.PI / 2); rg.translate(cx, 0.8, cz + 6);
+    const rings = new THREE.Mesh(rg, fallRingMat); rings.renderOrder = 2; g.add(rings);
+    g.userData = { top, cx, cz, w };
+    fallsList.push(g);
+    return g;
   }
 
   function makeRibbon(I, ribbonsList, ownMats) {
@@ -781,20 +817,8 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   // ---- Per-frame animation helpers (ONLY tick the active hot island!) ----
   function stepSlotAnimations(slot, dt, t) {
     if (!slot) return;
-    // Falling water crystals
-    for (const im of slot.falls) {
-      const { P, top, cx, cz, w } = im.userData;
-      for (let k = 0; k < P.length; k++) {
-        const q = P[k];
-        q.y -= q.v * dt;
-        if (q.y < -1) { q.y = top; q.x = (Math.random() - .5) * w; }
-        _ce.set(t * 2 + q.ph, t * 1.3 + q.ph, 0); _cq.setFromEuler(_ce);
-        const sh = q.s * (.6 + .4 * Math.sin(t * 9 + q.ph * 3));
-        _cs.set(sh, sh * 1.6, sh); _cp.set(cx + q.x, q.y, cz + q.z);
-        _cm.compose(_cp, _cq, _cs); im.setMatrixAt(k, _cm);
-      }
-      im.instanceMatrix.needsUpdate = true;
-    }
+    // Falling water: the streaks, droplets and rings move in their shaders
+    FALLU.uT.value = t;
     // Arcing water ribbon
     for (const im of slot.ribbons) {
       const { Q, at } = im.userData;
