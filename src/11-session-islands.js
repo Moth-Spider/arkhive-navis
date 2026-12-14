@@ -119,12 +119,16 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
   // a far glass island: pale and clear-looking (a stand-in has no refraction pass, so shine stands in for see-through)
   function glassSilMat(m) {
-    m.color.setHex(0xa9c1cf); m.emissive.setHex(0x000000); m.roughness = 0.05; m.clearcoat = 0.6; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.5;
-    m.opacity = SESS.glassOpacity;
-    if (m.flatShading !== true || !m.transparent) { m.flatShading = true; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }
+    const L = SESS.unvisitedLook, sketch = L === 'lines' || L === 'dots' || L === 'contours';
+    if (L === 'obsidian') { m.color.setHex(0x060608); m.roughness = 0.06; m.clearcoat = 1; m.envMapIntensity = 1.3; m.opacity = 1; }
+    else if (sketch) { m.color.copy(inkU.value); m.opacity = 0.3; }
+    else { m.color.setHex(0xa9c1cf); m.roughness = 0.05; m.clearcoat = 0.6; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.5; m.opacity = SESS.glassOpacity; }
+    m.emissive.setHex(sketch ? m.color.getHex() : 0x000000);   // a far stand-in has no detail of its own: lines, dots and contours all show as its wire edges
+    const tr = L !== 'obsidian';
+    if (m.flatShading !== true || m.transparent !== tr || m.wireframe !== sketch) { m.flatShading = true; m.transparent = tr; m.depthWrite = !tr; m.wireframe = sketch; m.needsUpdate = true; }
   }
   function matchSilMat(m) {
-    if (m.transparent) { m.transparent = false; m.depthWrite = true; m.opacity = 1; m.needsUpdate = true; }   // back from glass
+    if (m.transparent || m.wireframe) { m.transparent = false; m.wireframe = false; m.depthWrite = true; m.opacity = 1; m.needsUpdate = true; }   // back from glass
     if (LIGHT || islM.transmission > 0.01) return;   // day mode and see-through land keep the old silhouette look (a far proxy has no refraction pass)
     m.color.copy(islM.color); m.emissive.copy(islM.emissive); m.emissiveIntensity = islM.emissiveIntensity;
     m.roughness = islM.roughness; m.clearcoat = islM.clearcoat; m.clearcoatRoughness = islM.clearcoatRoughness;
@@ -168,37 +172,85 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   const stone = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-stone') || '[]'); } catch (_) { return []; } })());
   const saveStone = () => { try { localStorage.setItem('navis-stone', JSON.stringify([...stone])); } catch (_) {} };
   const glassy = (I) => SESS.glassFirst && !stone.has(I.s.n) && !SESS.attended.includes(I.s.n);
-  // clear glass, like the boat's but without its colour; and under water a pale glass without refraction (refraction made it shimmer)
-  // see-through by plain transparency, not transmission: transmission against a bright sky read as milky white (Ady, 14 Dec)
-  const glassTopT = new THREE.MeshPhysicalMaterial({ color: 0xa9c1cf, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.2,
-    specularIntensity: 0.6, envMapIntensity: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.04, flatShading: true });
-  const glassLowT = new THREE.MeshPhysicalMaterial({ color: 0xbfd2de, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.12, depthWrite: false, specularIntensity: 1, envMapIntensity: 0.9, clearcoat: 0.6 });
+  // ---- How an island you have not reached looks (Ady, 14 Dec 2026: glass alone "is not doing it justice"; five looks to compare) ----
+  // glass: nearly clear glass. lines: the island drawn in fine lines. dots: stippled in dots. contours: rings of equal height, like a
+  // survey drawing. obsidian: black glossy volcanic glass. Switch with the "unvisited" button (bottom left) or the U key; the choice is
+  // kept in the browser (navis-unvisited). Entering the passage, the look fades out while the stone fades in.
+  const LOOKS = ['glass', 'lines', 'dots', 'contours', 'obsidian'];
+  SESS.unvisitedLook = (() => { try { const v = localStorage.getItem('navis-unvisited'); return LOOKS.includes(v) ? v : 'glass'; } catch (_) { return 'glass'; } })();
+  const inkU = { value: new THREE.Color(0xe3edf3) };   // line/dot colour: pale on a dark sea, dark ink on a pale one (set each frame)
+  const sketchMat = (mode, fill) => new THREE.ShaderMaterial({ uniforms: { uCol: inkU, uA: { value: 1 }, uMode: { value: mode }, uFill: { value: fill } }, transparent: true, depthWrite: false, extensions: { derivatives: true },
+    vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `uniform vec3 uCol;uniform float uA,uMode,uFill;varying vec3 vW;
+      float dots(vec2 p){vec2 g=fract(p/3.2)-.5;return smoothstep(.2,.1,length(g));}
+      void main(){float a;
+        if(uMode<.5){float h=vW.y/5.;float f=abs(fract(h)-.5);float w=fwidth(h)*1.2;a=smoothstep(w,0.,f-.5+w*1.5)+uFill;}   /* contours every 5 units of height */
+        else{vec3 n=abs(normalize(cross(dFdx(vW),dFdy(vW))));n/=n.x+n.y+n.z;a=dots(vW.yz)*n.x+dots(vW.xz)*n.y+dots(vW.xy)*n.z+uFill;}
+        if(a<.01)discard;gl_FragColor=vec4(uCol,min(1.,a)*uA);}` });
+  function lookMats(name) {
+    if (name === 'lines') return [new THREE.MeshBasicMaterial({ color: inkU.value, wireframe: true, transparent: true, opacity: 0.5, depthWrite: false }), new THREE.MeshBasicMaterial({ color: inkU.value, wireframe: true, transparent: true, opacity: 0.18, depthWrite: false })];
+    if (name === 'dots') return [sketchMat(1, 0.04), sketchMat(1, 0)];
+    if (name === 'contours') return [sketchMat(0, 0.05), sketchMat(0, 0)];
+    if (name === 'obsidian') return [new THREE.MeshPhysicalMaterial({ color: 0x060608, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.3, flatShading: true, transparent: true, opacity: 1 }),
+      new THREE.MeshPhysicalMaterial({ color: 0x0b0c10, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.7, depthWrite: false, envMapIntensity: 1 })];
+    // glass: see-through by plain transparency, not transmission (transmission against a bright sky read as milky white, Ady 14 Dec)
+    return [new THREE.MeshPhysicalMaterial({ color: 0xa9c1cf, metalness: 0, roughness: 0.04, transparent: true, opacity: SESS.glassOpacity, specularIntensity: 0.6, envMapIntensity: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.04, flatShading: true }),
+      new THREE.MeshPhysicalMaterial({ color: 0xbfd2de, metalness: 0, roughness: 0.08, transparent: true, opacity: SESS.glassOpacity * 0.6, depthWrite: false, specularIntensity: 1, envMapIntensity: 0.9, clearcoat: 0.6 })];
+  }
+  const baseA = (m) => m.uniforms ? 1 : m.opacity;
+  const setA = (m, a) => { if (m.uniforms) m.uniforms.uA.value = a; else m.opacity = a; };
   function applyGlass(slot) {
-    const top = glassTopT.clone(), low = glassLowT.clone(); top.opacity = SESS.glassOpacity; low.opacity = SESS.glassOpacity * 0.6; top.envMap = low.envMap = islM.envMap; slot.ownMats.push(top, low);
+    const [top, low] = lookMats(SESS.unvisitedLook); if (top.envMap !== undefined) top.envMap = islM.envMap; if (low.envMap !== undefined) low.envMap = islM.envMap; slot.ownMats.push(top, low);
     const list = [];
     slot.root.traverse(o => {
-      if (!o.isMesh || (slot.box && isInside(o, slot.box.grp))) return;
+      if (!o.isMesh || o.userData.lookOverlay || (slot.box && isInside(o, slot.box.grp))) return;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       if (!ms.some(m => m === islM || m === islW || m === roofMat)) return;
       list.push([o, o.material]);
       o.material = Array.isArray(o.material) ? ms.map(m => m === islW ? low : m === islM || m === roofMat ? top : m) : (o.material === islW ? low : top);
     });
-    slot.glass = { t: 0, top, low, list };
+    slot.glass = { t: 0, top, low, a0: [baseA(top), baseA(low)], list, fade: null };
+  }
+  function undoGlass(slot) {
+    const G = slot.glass; if (!G) return;
+    G.list.forEach(([o, m]) => { o.material = m; const ov = o.children.find(c => c.userData.lookOverlay); if (ov) o.remove(ov); });
+    slot.glass = null;
   }
   const isInside = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
-  // the turning: the glass clouds over and darkens into the land's own look, then the stone takes its place
+  // the turning: the stone fades in under the look while the look fades away, then the stone's own materials take over
   function stepGlass(slot, dt, go) {
     const G = slot.glass; if (!G) return;
+    if (go && !G.fade) {
+      const fTop = islM.clone(), fLow = islW.clone(), fRoof = roofMat.clone(); [fTop, fLow, fRoof].forEach(m => { m.transparent = true; m.opacity = 0; }); slot.ownMats.push(fTop, fLow, fRoof);
+      G.fade = [fTop, fLow, fRoof];
+      G.list.forEach(([o, m]) => {
+        const map = (x) => x === islW ? fLow : x === roofMat ? fRoof : x === islM ? fTop : x;
+        const ov = new THREE.Mesh(o.geometry, o.material); ov.userData.lookOverlay = true; ov.renderOrder = 3; o.add(ov);
+        o.material = Array.isArray(m) ? m.map(map) : map(m);
+      });
+    }
     if (go) G.t = Math.min(1, G.t + dt / SESS.stoneSecs);
     const e = G.t * G.t * (3 - 2 * G.t);
-    const o0 = SESS.glassOpacity; G.top.opacity = o0 + (1 - o0) * e; G.top.roughness = 0.04 + (islM.roughness - 0.04) * e;
-    G.top.color.setHex(0xa9c1cf).lerp(islM.color, e); G.top.clearcoat = 0.6 + (islM.clearcoat - 0.6) * e;
-    G.low.opacity = o0 * 0.6 + (1 - o0 * 0.6) * e; G.low.color.setHex(0xbfd2de).lerp(islW.color, e);
-    if (G.t >= 1) {
-      G.list.forEach(([o, m]) => { o.material = m; }); slot.glass = null;
-      stone.add(slot.I.s.n); saveStone();
-    }
+    setA(G.top, G.a0[0] * (1 - e)); setA(G.low, G.a0[1] * (1 - e));
+    if (G.fade) G.fade.forEach((m, k) => { m.opacity = k === 1 ? e : Math.min(1, e * 1.4); m.depthWrite = e > 0.5; });
+    if (G.t >= 1) { undoGlass(slot); stone.add(slot.I.s.n); saveStone(); }
   }
+  SESS.setUnvisitedLook = (name) => {
+    if (!LOOKS.includes(name)) return;
+    SESS.unvisitedLook = name; try { localStorage.setItem('navis-unvisited', name); } catch (_) {}
+    hotCache.forEach((sl) => { if (sl.glass && !sl.glass.fade) { undoGlass(sl); applyGlass(sl); } });
+    const b = document.getElementById('look-btn'); if (b) b.textContent = 'unvisited: ' + name;
+  };
+  SESS.looks = LOOKS;
+  (() => {   // the switch: a small button bottom left, under "colours", and the U key; both step to the next look
+    const b = document.createElement('button'); b.id = 'look-btn'; b.type = 'button'; b.textContent = 'unvisited: ' + SESS.unvisitedLook;
+    b.setAttribute('aria-label', 'change how islands you have not visited look');
+    b.style.cssText = 'position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:8;font:12px system-ui,sans-serif;padding:6px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(10,12,12,.7);color:#eee;cursor:pointer';
+    const next = () => SESS.setUnvisitedLook(LOOKS[(LOOKS.indexOf(SESS.unvisitedLook) + 1) % LOOKS.length]);
+    b.addEventListener('click', (e) => { e.stopPropagation(); next(); b.blur(); });
+    addEventListener('keydown', (e) => { if (e.code === 'KeyU' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) next(); });
+    (document.body ? Promise.resolve() : new Promise(r => addEventListener('DOMContentLoaded', r, { once: true }))).then(() => document.body.appendChild(b));
+  })();
   const lamp = new THREE.PointLight(SESS.glow, 0, 260, 1.6); S.add(lamp);
 
   // Shared crystal & upstream flow primitives
@@ -973,6 +1025,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     }
     proxyEntries.forEach((p, k) => { if (p.silMat) { const J = isl.find(X => X.key === k); if (J && glassy(J)) glassSilMat(p.silMat); else matchSilMat(p.silMat); } });
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
+    { const bg = (S.fog && S.fog.color) || (S.background && S.background.isColor ? S.background : null); if (bg) inkU.value.setHex(bg.r * .3 + bg.g * .55 + bg.b * .15 > 0.5 ? 0x1c2a33 : 0xe3edf3); hotCache.forEach((sl) => { if (sl.glass) [sl.glass.top, sl.glass.low].forEach(m => { if (m.isMeshBasicMaterial) m.color.copy(inkU.value); }); }); }
     hotCache.forEach((sl) => { if (sl.glass) stepGlass(sl, dt, Math.hypot(s.x - sl.I.cx, s.z - sl.I.cz) < sl.I.R * SESS.stoneR); });
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
