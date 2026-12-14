@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 14 Dec 2026, Ady's Claude: K1 redesigned on Ady's say: menu item renamed "Ark ID", the card spins in, metal and embossed like a licence card, minimal front, details on the back, the boat floating with no frame. Only `24` changes.
 - 13 Dec 2026, Ady's Claude: overnight round on Ady's say: M2 Satellite, K1 a first library card behind "Profile", B5 comments kept in the browser, P1 and P2 the in-game camera and photo library. One PR each, stacked in that order, all in new files (23 to 26, after other open PRs took 19 to 21) plus one hook line each in `10` for the Satellite and the camera. Nothing in the hull (2.2, Gabriel).
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
@@ -169,7 +170,7 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| K1 | The Ark ID becomes a library card: the member's boat in their colour on the left, details on the right including first session. A first flat stub is behind "Profile" in the menu (placeholders, this browser only); the 3D card and the old site's Ark ID system come next | in PR #31 | Ady | The existing Ark ID system, to be shared | On look |
+| K1 | The Ark ID becomes a library card: the member's boat in their colour on the left, details on the right including first session. Behind "Ark ID" in the menu: a pressed-metal card laid out like a licence card, spinning in, with a front and a back (placeholders, this browser only); the old site's Ark ID system comes next | in PR #31, redesign in the ark-id-card PR | Ady | The existing Ark ID system, to be shared | On look |
 | K2 | A directory of all cards; opening one shows contributions, sessions, what they borrowed and lent, and contact if they chose | open | open | K1, B2 | |
 | K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? (The stub starts every line as "only you".) Can a card be hidden entirely? |
 
