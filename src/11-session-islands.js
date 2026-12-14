@@ -119,7 +119,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
   // a far glass island: pale and clear-looking (a stand-in has no refraction pass, so shine stands in for see-through)
   function glassSilMat(m) {
-    m.color.setHex(0xbfd2de); m.emissive.setHex(0x000000); m.roughness = 0.05; m.clearcoat = 1; m.clearcoatRoughness = 0.04; m.envMapIntensity = 1.2;
+    m.color.setHex(0xa9c1cf); m.emissive.setHex(0x000000); m.roughness = 0.05; m.clearcoat = 0.6; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.5;
     m.opacity = SESS.glassOpacity;
     if (m.flatShading !== true || !m.transparent) { m.flatShading = true; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }
   }
@@ -170,8 +170,8 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   const glassy = (I) => SESS.glassFirst && !stone.has(I.s.n) && !SESS.attended.includes(I.s.n);
   // clear glass, like the boat's but without its colour; and under water a pale glass without refraction (refraction made it shimmer)
   // see-through by plain transparency, not transmission: transmission against a bright sky read as milky white (Ady, 14 Dec)
-  const glassTopT = new THREE.MeshPhysicalMaterial({ color: 0xbfd2de, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.2,
-    specularIntensity: 1, envMapIntensity: 1.1, clearcoat: 1, clearcoatRoughness: 0.04, flatShading: true });
+  const glassTopT = new THREE.MeshPhysicalMaterial({ color: 0xa9c1cf, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.2,
+    specularIntensity: 0.6, envMapIntensity: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.04, flatShading: true });
   const glassLowT = new THREE.MeshPhysicalMaterial({ color: 0xbfd2de, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.12, depthWrite: false, specularIntensity: 1, envMapIntensity: 0.9, clearcoat: 0.6 });
   function applyGlass(slot) {
     const top = glassTopT.clone(), low = glassLowT.clone(); top.opacity = SESS.glassOpacity; low.opacity = SESS.glassOpacity * 0.6; top.envMap = low.envMap = islM.envMap; slot.ownMats.push(top, low);
@@ -192,7 +192,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     if (go) G.t = Math.min(1, G.t + dt / SESS.stoneSecs);
     const e = G.t * G.t * (3 - 2 * G.t);
     const o0 = SESS.glassOpacity; G.top.opacity = o0 + (1 - o0) * e; G.top.roughness = 0.04 + (islM.roughness - 0.04) * e;
-    G.top.color.setHex(0xbfd2de).lerp(islM.color, e); G.top.clearcoat = 1 + (islM.clearcoat - 1) * e;
+    G.top.color.setHex(0xa9c1cf).lerp(islM.color, e); G.top.clearcoat = 0.6 + (islM.clearcoat - 0.6) * e;
     G.low.opacity = o0 * 0.6 + (1 - o0 * 0.6) * e; G.low.color.setHex(0xbfd2de).lerp(islW.color, e);
     if (G.t >= 1) {
       G.list.forEach(([o, m]) => { o.material = m; }); slot.glass = null;
