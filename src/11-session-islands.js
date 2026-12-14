@@ -115,13 +115,19 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
   // a far glass island: pale and clear-looking (a stand-in has no refraction pass, so shine stands in for see-through)
   function glassSilMat(m) {
-    const L = SESS.unvisitedLook, sketch = L === 'lines' || L === 'dots' || L === 'contours';
-    if (L === 'obsidian') { m.color.setHex(0x060608); m.roughness = 0.06; m.clearcoat = 1; m.envMapIntensity = 1.3; m.opacity = 1; }
-    else if (sketch) { m.color.copy(inkU.value); m.opacity = 0.3; }
-    else { m.color.setHex(0xa9c1cf); m.roughness = 0.05; m.clearcoat = 0.6; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.5; m.opacity = SESS.glassOpacity; }
-    m.emissive.setHex(sketch ? m.color.getHex() : 0x000000);   // a far stand-in has no detail of its own: lines, dots and contours all show as its wire edges
-    const tr = L !== 'obsidian';
-    if (m.flatShading !== true || m.transparent !== tr || m.wireframe !== sketch) { m.flatShading = true; m.transparent = tr; m.depthWrite = !tr; m.wireframe = sketch; m.needsUpdate = true; }
+    m.color.setHex(0xa9c1cf); m.emissive.setHex(0x000000); m.roughness = 0.05; m.clearcoat = 0.6; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.5;
+    m.opacity = SESS.glassOpacity;
+    if (m.flatShading !== true || !m.transparent) { m.flatShading = true; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }
+  }
+  // far stand-ins in the other looks wear their own shared material (not the land's, which 20 paints with the land texture)
+  const proxyLook = {};
+  function proxyLookMat(name) {
+    if (!proxyLook[name]) {
+      const m = name === 'lines' ? sketchMat(2, 0, 0.45) : name === 'dots' ? sketchMat(1, 0.03, 0.9) : name === 'contours' ? sketchMat(0, 0.04, 0.9)
+        : new THREE.MeshPhysicalMaterial({ color: 0x060608, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3, envMap: islM.envMap });
+      m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 4; proxyLook[name] = m;
+    }
+    return proxyLook[name];
   }
   function matchSilMat(m) {
     if (m.transparent || m.wireframe) { m.transparent = false; m.wireframe = false; m.depthWrite = true; m.opacity = 1; m.needsUpdate = true; }   // back from glass
@@ -175,19 +181,19 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   const LOOKS = ['glass', 'lines', 'dots', 'contours', 'obsidian'];
   SESS.unvisitedLook = (() => { try { const v = localStorage.getItem('navis-unvisited'); return LOOKS.includes(v) ? v : 'glass'; } catch (_) { return 'glass'; } })();
   const inkU = { value: new THREE.Color(0xe3edf3) };   // line/dot colour: pale on a dark sea, dark ink on a pale one (set each frame)
-  const sketchMat = (mode, fill) => new THREE.ShaderMaterial({ uniforms: { uCol: inkU, uA: { value: 1 }, uMode: { value: mode }, uFill: { value: fill } }, transparent: true, depthWrite: false, extensions: { derivatives: true },
+  const sketchMat = (mode, fill, a = 1) => new THREE.ShaderMaterial({ uniforms: { uCol: inkU, uA: { value: a }, uMode: { value: mode }, uFill: { value: fill } }, transparent: true, depthWrite: false, wireframe: mode > 1.5, extensions: { derivatives: true },
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform vec3 uCol;uniform float uA,uMode,uFill;varying vec3 vW;
       float dots(vec2 p){vec2 g=fract(p/3.2)-.5;return smoothstep(.2,.1,length(g));}
-      void main(){float a;
-        if(uMode<.5){float h=vW.y/5.;float f=abs(fract(h)-.5);float w=fwidth(h)*1.2;a=smoothstep(w,0.,f-.5+w*1.5)+uFill;}   /* contours every 5 units of height */
+      void main(){float a;if(vW.y<-.5)discard;   /* only the land above the sea */
+        if(uMode>1.5)a=1.;else if(uMode<.5){float h=vW.y/5.;float f=abs(fract(h)-.5);float w=fwidth(h)*1.2;a=smoothstep(w,0.,f-.5+w*1.5)+uFill;}   /* contours every 5 units of height */
         else{vec3 n=abs(normalize(cross(dFdx(vW),dFdy(vW))));n/=n.x+n.y+n.z;a=dots(vW.yz)*n.x+dots(vW.xz)*n.y+dots(vW.xy)*n.z+uFill;}
         if(a<.01)discard;gl_FragColor=vec4(uCol,min(1.,a)*uA);}` });
   function lookMats(name) {
-    if (name === 'lines') return [new THREE.MeshBasicMaterial({ color: inkU.value, wireframe: true, transparent: true, opacity: 0.5, depthWrite: false }), new THREE.MeshBasicMaterial({ color: inkU.value, wireframe: true, transparent: true, opacity: 0.18, depthWrite: false })];
+    if (name === 'lines') return [sketchMat(2, 0, 0.55), sketchMat(2, 0, 0)];
     if (name === 'dots') return [sketchMat(1, 0.04), sketchMat(1, 0)];
     if (name === 'contours') return [sketchMat(0, 0.05), sketchMat(0, 0)];
-    if (name === 'obsidian') return [new THREE.MeshPhysicalMaterial({ color: 0x060608, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.3, flatShading: true }),
+    if (name === 'obsidian') return [new THREE.MeshPhysicalMaterial({ color: 0x060608, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 0.6, flatShading: true }),
       new THREE.MeshPhysicalMaterial({ color: 0x0b0c10, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.7, depthWrite: false, envMapIntensity: 1 })];
     // glass: see-through by plain transparency, not transmission (transmission against a bright sky read as milky white, Ady 14 Dec)
     return [new THREE.MeshPhysicalMaterial({ color: 0xa9c1cf, metalness: 0, roughness: 0.04, transparent: true, opacity: SESS.glassOpacity, specularIntensity: 0.6, envMapIntensity: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.04, flatShading: true }),
@@ -998,9 +1004,9 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       roofMat.envMap = islM.envMap; roofMat.attenuationColor.copy(islM.attenuationColor); roofMat.needsUpdate = true;
       proxyEntries.forEach((p) => { if (p.silMat) syncSilMatTheme(p.silMat); });
     }
-    proxyEntries.forEach((p, k) => { if (p.silMat) { const J = isl.find(X => X.key === k); if (J && glassy(J)) glassSilMat(p.silMat); else matchSilMat(p.silMat); } });
+    proxyEntries.forEach((p, k) => { if (p.silMat) { const J = isl.find(X => X.key === k), gl = J && glassy(J), own = gl && SESS.unvisitedLook !== 'glass'; if (p.silMesh) p.silMesh.material = own ? proxyLookMat(SESS.unvisitedLook) : p.silMat; if (gl && !own) glassSilMat(p.silMat); else matchSilMat(p.silMat); } });
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
-    { const bg = S.background && S.background.isColor ? S.background : null; if (bg) inkU.value.setHex(bg.r * .3 + bg.g * .55 + bg.b * .15 > 0.5 ? 0x1c2a33 : 0xe3edf3); hotCache.forEach((sl) => { if (sl.glass) [sl.glass.top, sl.glass.low].forEach(m => { if (m.isMeshBasicMaterial) m.color.copy(inkU.value); }); }); }
+    { const bg = S.background && S.background.isColor ? S.background : null; if (bg) inkU.value.setHex(bg.r * .3 + bg.g * .55 + bg.b * .15 > 0.5 ? 0x1c2a33 : 0xe3edf3); }
     hotCache.forEach((sl) => { if (sl.glass) stepGlass(sl, dt, Math.hypot(s.x - sl.I.cx, s.z - sl.I.cz) < sl.I.R * SESS.stoneR); });
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
