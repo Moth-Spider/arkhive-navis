@@ -38,6 +38,7 @@ const SESS = {
   hide: true,              // unvisited islands sit under cloud (only while veil is on)
   veil: false,             // Ady, 13 Dec 2026: no fog or cloud over any island; unvisited islands need another way to stand out (to be chosen)
   glassFirst: true,        // glass before stone (Ady, 13 Dec): an island you have not reached is clear glass, and turns to stone as you enter it
+  glassOpacity: 0.2,       // how much of an unvisited glass island you see (Ady, 14 Dec: glassy and almost transparent, not white)
   stoneR: 1.05,            // ...when the boat comes within this many island radii of its centre (the passage mouth)
   stoneSecs: 2.6,          // how long the turning takes
   cloud: .45,              // cloud thickness over hidden islands
@@ -118,10 +119,12 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
   // a far glass island: pale and clear-looking (a stand-in has no refraction pass, so shine stands in for see-through)
   function glassSilMat(m) {
-    m.color.setHex(0xe9f1f8); m.emissive.setHex(0x0b1016); m.roughness = 0.05; m.clearcoat = 1; m.clearcoatRoughness = 0.04; m.envMapIntensity = 1.6;
-    if (m.flatShading !== true) { m.flatShading = true; m.needsUpdate = true; }
+    m.color.setHex(0xbfd2de); m.emissive.setHex(0x000000); m.roughness = 0.05; m.clearcoat = 1; m.clearcoatRoughness = 0.04; m.envMapIntensity = 1.2;
+    m.opacity = SESS.glassOpacity;
+    if (m.flatShading !== true || !m.transparent) { m.flatShading = true; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }
   }
   function matchSilMat(m) {
+    if (m.transparent) { m.transparent = false; m.depthWrite = true; m.opacity = 1; m.needsUpdate = true; }   // back from glass
     if (LIGHT || islM.transmission > 0.01) return;   // day mode and see-through land keep the old silhouette look (a far proxy has no refraction pass)
     m.color.copy(islM.color); m.emissive.copy(islM.emissive); m.emissiveIntensity = islM.emissiveIntensity;
     m.roughness = islM.roughness; m.clearcoat = islM.clearcoat; m.clearcoatRoughness = islM.clearcoatRoughness;
@@ -166,11 +169,12 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   const saveStone = () => { try { localStorage.setItem('navis-stone', JSON.stringify([...stone])); } catch (_) {} };
   const glassy = (I) => SESS.glassFirst && !stone.has(I.s.n) && !SESS.attended.includes(I.s.n);
   // clear glass, like the boat's but without its colour; and under water a pale glass without refraction (refraction made it shimmer)
-  const glassTopT = new THREE.MeshPhysicalMaterial({ color: 0xf4f8ff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 40, ior: 1.5,
-    attenuationColor: new THREE.Color(0xd6e8ff), attenuationDistance: 600, specularIntensity: 1, envMapIntensity: 0.85, clearcoat: 0.5, clearcoatRoughness: 0.05, flatShading: true });
-  const glassLowT = new THREE.MeshPhysicalMaterial({ color: 0xd4e6f2, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.32, depthWrite: false, specularIntensity: 1, envMapIntensity: 0.9, clearcoat: 0.6 });
+  // see-through by plain transparency, not transmission: transmission against a bright sky read as milky white (Ady, 14 Dec)
+  const glassTopT = new THREE.MeshPhysicalMaterial({ color: 0xbfd2de, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.2,
+    specularIntensity: 1, envMapIntensity: 1.1, clearcoat: 1, clearcoatRoughness: 0.04, flatShading: true });
+  const glassLowT = new THREE.MeshPhysicalMaterial({ color: 0xbfd2de, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.12, depthWrite: false, specularIntensity: 1, envMapIntensity: 0.9, clearcoat: 0.6 });
   function applyGlass(slot) {
-    const top = glassTopT.clone(), low = glassLowT.clone(); top.envMap = low.envMap = islM.envMap; slot.ownMats.push(top, low);
+    const top = glassTopT.clone(), low = glassLowT.clone(); top.opacity = SESS.glassOpacity; low.opacity = SESS.glassOpacity * 0.6; top.envMap = low.envMap = islM.envMap; slot.ownMats.push(top, low);
     const list = [];
     slot.root.traverse(o => {
       if (!o.isMesh || (slot.box && isInside(o, slot.box.grp))) return;
@@ -187,9 +191,9 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     const G = slot.glass; if (!G) return;
     if (go) G.t = Math.min(1, G.t + dt / SESS.stoneSecs);
     const e = G.t * G.t * (3 - 2 * G.t);
-    G.top.transmission = (1 - e) * 1 + e * islM.transmission; G.top.roughness = 0.04 + (islM.roughness - 0.04) * e;
-    G.top.color.setHex(0xf4f8ff).lerp(islM.color, e); G.top.clearcoat = 0.5 + (islM.clearcoat - 0.5) * e;
-    G.low.opacity = 0.32 + 0.68 * e; G.low.color.setHex(0xd4e6f2).lerp(islW.color, e);
+    const o0 = SESS.glassOpacity; G.top.opacity = o0 + (1 - o0) * e; G.top.roughness = 0.04 + (islM.roughness - 0.04) * e;
+    G.top.color.setHex(0xbfd2de).lerp(islM.color, e); G.top.clearcoat = 1 + (islM.clearcoat - 1) * e;
+    G.low.opacity = o0 * 0.6 + (1 - o0 * 0.6) * e; G.low.color.setHex(0xbfd2de).lerp(islW.color, e);
     if (G.t >= 1) {
       G.list.forEach(([o, m]) => { o.material = m; }); slot.glass = null;
       stone.add(slot.I.s.n); saveStone();
