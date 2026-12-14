@@ -128,6 +128,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   function proxyLookMat(name) {
     if (!proxyLook[name]) {
       const m = name === 'lines' ? sketchMat(2, 0, 0.45) : name === 'dots' ? sketchMat(1, 0.03, 0.9) : name === 'contours' ? sketchMat(0, 0.04, 0.9)
+        : AURA[name] !== undefined ? auraMat(AURA[name], 0.9)
         : new THREE.MeshPhysicalMaterial({ color: 0x060608, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3, envMap: islM.envMap });
       m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 4; proxyLook[name] = m;
     }
@@ -182,7 +183,11 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   // glass: nearly clear glass. lines: the island drawn in fine lines. dots: stippled in dots. contours: rings of equal height, like a
   // survey drawing. obsidian: black glossy volcanic glass. Switch with the "unvisited" button (bottom left) or the U key; the choice is
   // kept in the browser (navis-unvisited). Entering the passage, the look fades out while the stone fades in.
-  const LOOKS = ['glass', 'lines', 'dots', 'contours', 'obsidian'];
+  // Five more (Ady, 14 Dec, unsure of the first five): halo: only the island's edges glow, like a rim of light, its body clear.
+  // pearl: mother-of-pearl, colours that shift as you sail round it. mirror: polished metal that gives back the sky round it.
+  // stars: a faint body scattered with points of light that twinkle. tide: slow bands of light that rise up the island from the shore.
+  const LOOKS = ['glass', 'lines', 'dots', 'contours', 'obsidian', 'halo', 'pearl', 'mirror', 'stars', 'tide'];
+  const AURA = { halo: 0, pearl: 1, stars: 2, tide: 3, mirror: 4 };
   SESS.unvisitedLook = (() => { try { const v = localStorage.getItem('navis-unvisited'); return LOOKS.includes(v) ? v : 'glass'; } catch (_) { return 'glass'; } })();
   const inkU = { value: new THREE.Color(0xe3edf3) };   // line/dot colour: pale on a dark sea, dark ink on a pale one (set each frame)
   const sketchMat = (mode, fill, a = 1) => new THREE.ShaderMaterial({ uniforms: { uCol: inkU, uA: { value: a }, uMode: { value: mode }, uFill: { value: fill } }, transparent: true, depthWrite: false, wireframe: mode > 1.5, extensions: { derivatives: true },
@@ -193,7 +198,23 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
         if(uMode>1.5)a=1.;else if(uMode<.5){float h=vW.y/5.;float f=abs(fract(h)-.5);float w=fwidth(h)*1.2;a=smoothstep(w,0.,f-.5+w*1.5)+uFill;}   /* contours every 5 units of height */
         else{vec3 n=abs(normalize(cross(dFdx(vW),dFdy(vW))));n/=n.x+n.y+n.z;a=dots(vW.yz)*n.x+dots(vW.xz)*n.y+dots(vW.xy)*n.z+uFill;}
         if(a<.01)discard;gl_FragColor=vec4(uCol,min(1.,a)*uA);}` });
+  const auraT = { value: 0 }, auraBg = { value: new THREE.Color(0x9fb8c8) };   // seconds and the sky's colour, set each frame
+  const auraMat = (mode, a = 1) => new THREE.ShaderMaterial({ uniforms: { uCol: inkU, uBg: auraBg, uA: { value: a }, uMode: { value: mode }, uT: auraT }, transparent: true, depthWrite: mode === 1 || mode === 4, extensions: { derivatives: true },
+    vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `uniform vec3 uCol,uBg;uniform float uA,uMode,uT;varying vec3 vW;
+      float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float star(vec2 p,float px){vec2 c=floor(p/7.);float h=h21(c);if(h<.45)return 0.;vec2 o=(c+.2+.6*vec2(h21(c+3.1),h21(c+7.7)))*7.;float r=max(.6,px*2.2);
+        return smoothstep(r,r*.3,length(p-o))*(.55+.45*sin(uT*(1.5+h*2.)+h*60.));}   /* sparse points, each twinkling at its own pace */
+      void main(){if(vW.y<-.5)discard;   /* only the land above the sea */
+        vec3 n=normalize(cross(dFdx(vW),dFdy(vW))),v=normalize(cameraPosition-vW);if(dot(n,v)<0.)n=-n;float nv=clamp(dot(n,v),0.,1.);vec3 col=uCol;float a;
+        if(uMode<.5)a=pow(1.-nv,1.6)*1.4+.04;   /* halo: edges facing away glow */
+        else if(uMode<1.5){float k=nv*.9+vW.y*.025+uT*.02;vec3 ir=.5+.5*cos(6.2832*(k+vec3(0.,.33,.67)));col=mix(vec3(.93,.92,.95),ir,.22)*(.55+.45*max(n.y,0.))+pow(1.-nv,3.)*.35;a=.92;}   /* pearl: thin-film colours by view angle */
+        else if(uMode<2.5){float px=length(fwidth(vW));vec3 m=abs(n);m/=m.x+m.y+m.z;a=(star(vW.yz,px)*m.x+star(vW.xz,px)*m.y+star(vW.xy,px)*m.z)*1.6+.08;}
+        else if(uMode<3.5){float b=fract(vW.y/14.-uT*.07);a=smoothstep(0.,.12,b)*smoothstep(.45,.12,b)*.85*(.4+.6*smoothstep(0.,6.,vW.y))+.06+pow(1.-nv,3.)*.25;}   /* tide: bands rising from the shore */
+        if(uMode>3.5){vec3 r=reflect(-v,n);col=mix(uBg*.62,min(vec3(1.),uBg*1.12+.06),smoothstep(-.25,.55,r.y))*(.82+.18*max(n.y,0.))+pow(max(dot(r,normalize(vec3(.3,.8,.2))),0.),60.)*.6;a=1.;}   /* mirror: gives back the sky's own colour, brighter facing up */
+        if(a<.01)discard;gl_FragColor=vec4(col,min(1.,a)*uA);}` });
   function lookMats(name) {
+    if (AURA[name] !== undefined) return [auraMat(AURA[name]), auraMat(AURA[name], 0)];
     if (name === 'lines') return [sketchMat(2, 0, 0.55), sketchMat(2, 0, 0)];
     if (name === 'dots') return [sketchMat(1, 0.04), sketchMat(1, 0)];
     if (name === 'contours') return [sketchMat(0, 0.05), sketchMat(0, 0)];
@@ -1032,7 +1053,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     }
     proxyEntries.forEach((p, k) => { if (p.silMat) { const J = isl.find(X => X.key === k), gl = J && glassy(J), own = gl && SESS.unvisitedLook !== 'glass'; if (p.silMesh) p.silMesh.material = own ? proxyLookMat(SESS.unvisitedLook) : p.silMat; if (gl && !own) glassSilMat(p.silMat); else matchSilMat(p.silMat); } });
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
-    { const bg = S.background && S.background.isColor ? S.background : null; if (bg) inkU.value.setHex(bg.r * .3 + bg.g * .55 + bg.b * .15 > 0.5 ? 0x1c2a33 : 0xe3edf3); }
+    { const bg = S.background && S.background.isColor ? S.background : null; auraT.value = performance.now() / 1000; if (bg) auraBg.value.copy(bg); if (bg) inkU.value.setHex(bg.r * .3 + bg.g * .55 + bg.b * .15 > 0.5 ? 0x1c2a33 : 0xe3edf3); }
     hotCache.forEach((sl) => { if (sl.glass) stepGlass(sl, dt, Math.hypot(s.x - sl.I.cx, s.z - sl.I.cz) < sl.I.R * SESS.stoneR); });
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
