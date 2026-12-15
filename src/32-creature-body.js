@@ -36,7 +36,8 @@ A.body=function(spec){const S=spec.spine,F=[],bones=[],n=S.length-1,root=spec.ro
   const rmin=Math.max(.05,Math.min(...S.map(s=>Math.min(s.h,s.w)))),N=Math.max(8,Math.min(400,Math.ceil(L/(rmin*.5))));
   for(let j=0;j<=N;j++){const t=j/N,a=along(S,t),e=.5/N,T=A.sub(along(S,Math.min(1,t+e)).p,along(S,Math.max(0,t-e)).p),fr=frame(T),seg=Math.min(n-1,Math.floor(t*n));
     const ax=Math.max(L/N*1.5,.55*Math.min(a.h,a.w));
-    F.push(A.ell(a.p,V(ax,Math.max(.02,a.h),Math.max(.02,a.w)),k,0,0,fr.m,false,spec.spineTag||'body',bi['spine'+seg]))}
+    let tag=spec.spineTag||'body';for(const r of spec.spineTags||[])if(t>=r.from&&t<=(r.to==null?1:r.to))tag=r.tag;
+    F.push(A.ell(a.p,V(ax,Math.max(.02,a.h),Math.max(.02,a.w)),k,0,0,fr.m,false,tag,bi['spine'+seg]))}
   // limbs: tapered tubes from joint to joint, each segment its own bone, hung from the spine's bone where the limb meets it
   for(const Lm of spec.limbs||[]){const sides=Lm.mirror?[['R',1],['L',-1]]:[['',1]],seg=Math.min(n-1,Math.max(0,Math.floor(Lm.from||0))),kb=Lm.blend==null?.4:Lm.blend;
     for(const [sfx,s] of sides){if(Lm.joints.some(j=>j.length!==4))throw new Error(Lm.name+': each joint is [x,y,z,r]');const J=Lm.joints.map(j=>({p:V(j[0],j[1],j[2]*s),r:j[3]}));let parent=bi['spine'+seg];
@@ -44,12 +45,21 @@ A.body=function(spec){const S=spec.spine,F=[],bones=[],n=S.length-1,root=spec.ro
         F.push(A.cone(J[i].p,J[i+1].p,J[i].r,J[i+1].r,i?kb*.6:kb,Lm.tag||'limb',b))}}}
   // free shapes
   for(const s of spec.shapes||[]){const b=s.bone in bi?bi[s.bone]:0;F.push(A.ell(P(s.c),P(s.r),s.k==null?.5:s.k,s.rz||0,0,null,!!s.sub,s.tag||'body',b))}
-  // the grid's box: round every shape, with room for its blend
-  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],grow=(p,r)=>{const q=[p.x,p.y,p.z];for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],q[i]-r);hi[i]=Math.max(hi[i],q[i]+r)}};
-  for(const f of F){const m=f.k+.6;if(f.t===0)grow(f.c,f.b+m);else{grow(f.a,Math.max(f.r1,f.r2)+m);grow(f.b,Math.max(f.r1,f.r2)+m)}}
+  // the rig: which bones are legs (limbs whose tip is near the ground), the spine from tail to head, for motion (A5)
+  const legs=[],arms=[];let pair=0;
+  for(const Lm of spec.limbs||[]){const tip=Lm.joints[Lm.joints.length-1],isLeg=Lm.leg!=null?Lm.leg:tip[1]<1.5,sides=Lm.mirror?[['R',1],['L',-1]]:[['',1]];
+    for(const [sfx,s] of sides){const ch=Lm.joints.slice(0,-1).map((_,i)=>bi[Lm.name+sfx+i]);(isLeg?legs:arms).push({name:Lm.name+sfx,bones:ch,side:s,pair,claws:!!Lm.claws})}pair++}
+  const spineBones=[];for(let i=0;i<n;i++)spineBones.push(bi['spine'+i]);
   const colors=Object.assign({body:'#ffffff',limb:'#000000'},spec.colors||{});
-  const opts={lo,hi,h:spec.h||.2,paint:{colors,blend:1,nb:bones.length,maskTags:spec.mask||['body']}};
-  return {F,bones,opts,index:bi}};
+  const opts={lo:null,hi:null,h:spec.h||.2,paint:{colors,blend:1,nb:bones.length,maskTags:spec.mask||['body']}};
+  const out={F,bones,opts,index:bi,rig:{legs,arms,spine:spineBones,head:spineBones[n-1],tail:spineBones[0]},spec};A.bounds(out);return out};
+// the grid's box: round every shape, with room for its blend
+A.bounds=function(b){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],grow=(p,r)=>{const q=[p.x,p.y,p.z];for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],q[i]-r);hi[i]=Math.max(hi[i],q[i]+r)}};
+  for(const f of b.F){if(f.sub)continue;const m=f.k+.6;if(f.t===0)grow(f.c,f.b+m);else{grow(f.a,Math.max(f.r1,f.r2)+m);grow(f.b,Math.max(f.r1,f.r2)+m)}}
+  b.opts.lo=lo;b.opts.hi=hi;return b};
+// where a spine stretch is: the point at t (0 tail .. 1 head), its height and width, its frame, and the bone that carries it
+A.spineAt=function(b,t){const S=b.spec.spine,n=S.length-1,a=along(S,t),e=.5/Math.max(8,n*8),fr=frame(A.sub(along(S,Math.min(1,t+e)).p,along(S,Math.max(0,t-e)).p));
+  return Object.assign(a,{fr,bone:b.index['spine'+Math.min(n-1,Math.floor(t*n))]})};
 
 // a coarser grid for while a handle is dragged (the same body, fewer points)
 A.coarse=(opts,h=.45)=>Object.assign({},opts,{h:Math.max(opts.h,h)});

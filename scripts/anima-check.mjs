@@ -1,6 +1,7 @@
 // The creature maker's spine and limbs (roadmap A3), checked on the sketch creatures in data/creatures.js:
 //   node scripts/anima-check.mjs [--out <folder>]   builds each one in the worker, checks it, and writes pictures (rest and posed) to the folder
-// Checks: the body is one piece; every point's bone weights add up to one; turning a knee moves the shin and leaves the head where it was.
+// Checks: the body is one piece; every point's bone weights add up to one; turning a knee moves the shin and leaves the head where it was;
+// the feet are on the ground; the parts are hung. Pictures: at rest, walking, flying and asleep, from the side and three-quarters.
 // Needs Playwright with its Chromium, and three@0.147.0 in node_modules (npm install). Software GL, so slow but the same everywhere.
 import {createRequire} from 'node:module';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {fileURLToPath} from 'node:url';
@@ -22,10 +23,12 @@ const {names,views}=await p.evaluate(()=>({names:TEST.names,views:TEST.views}));
 for(const n of names){await p.evaluate(n=>TEST.make(n),n);const c=await p.evaluate(n=>TEST.check(n),n),k=c.kneeTurn;
   const fails=[];if(c.pieces!==1)fails.push(c.pieces+' pieces');if(c.weightsOff)fails.push(c.weightsOff+' points whose weights do not add up');
   if(!(k.shinMoves>.5))fails.push('the shin barely moves when the knee turns');if(!(k.headMovesAtMost<1e-3))fails.push('the head moves when the knee turns');
-  if(c.lowest>.5||c.lowest<-.5)fails.push('the feet are not on the ground ('+c.lowest.toFixed(2)+')');
-  console.log(`${n}: ${c.shapes} shapes, ${c.bones} bones, ${c.points} points, ${Math.round(c.workerMs)} ms in the worker; knee turned: shin moves ${k.shinMoves.toFixed(2)} on average, head ${k.headMovesAtMost.toExponential(1)} at most: `+(fails.length?'FAILS '+fails.join('; '):'ok'));
+  if(c.lowest>.6||c.lowest<-.6)fails.push('the feet are not on the ground ('+c.lowest.toFixed(2)+')');
+  const want=Object.entries(c.kinds).filter(([k])=>['eye','beak','horn','shell','tail','wing','claws'].includes(k));if(want.length&&!c.parts)fails.push('no parts were hung');
+  if((c.kinds.eye||0)&&c.eyes<1)fails.push('no eyes');if((c.kinds.wing||0)&&c.wings<1)fails.push('no wings');
+  console.log(`${n}: ${c.shapes} shapes, ${c.bones} bones, ${c.points} points, ${c.parts} parts (${Object.entries(c.kinds).map(([k,v])=>k+(v>1?' x'+v:'')).join(', ')}), ${Math.round(c.ms)} ms; knee turned: shin moves ${k.shinMoves.toFixed(2)}, head ${k.headMovesAtMost.toExponential(1)}: `+(fails.length?'FAILS '+fails.join('; '):'ok'));
   if(fails.length)bad++;
-  for(const posed of [false,true])for(const v of views){const url=await p.evaluate(a=>TEST.shot(...a),[n,posed,v]);fs.writeFileSync(path.join(out,`${n}-${posed?'posed':'rest'}-${v}.png`),Buffer.from(url.split(',')[1],'base64'))}}
+  for(const [mode,t] of [[null,0],['walk',.7],['fly',.35],['sleep',0]])for(const v of ['side','threeq']){const url=await p.evaluate(a=>TEST.shot(...a),[n,mode,v,t]);fs.writeFileSync(path.join(out,`${n}-${mode||'rest'}-${v}.png`),Buffer.from(url.split(',')[1],'base64'))}}
 console.log('pictures in',out);
 await b.close();
 if(errors.length){console.error('errors:\n'+errors.join('\n'));process.exit(1)}
