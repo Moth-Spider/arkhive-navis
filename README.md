@@ -31,4 +31,4 @@ The next step is an asynchronous shared sea: ghost ships of people who are onlin
 
 ## Licence
 
-MIT, copyright Moth London and Spider London. See `LICENSE`. It covers everything in this repo, the code and the models (boat and chimera) alike.
+MIT, copyright Moth London and Spider London. See `LICENSE`. It covers everything in this repo, the code and the models (boat and chimera) alike. The one exception is the eagle (`assets/eagle.glb`), which is "Eagle - Stylized 3D Model" by AnimalMesh 3D under CC BY-NC 4.0 (non-commercial, with credit); see `assets/eagle.LICENSE.md`.
