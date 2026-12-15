@@ -37,6 +37,10 @@ const SESS = {
   // visibility & streaming
   hide: true,              // unvisited islands sit under cloud (only while veil is on)
   veil: false,             // Ady, 13 Dec 2026: no fog or cloud over any island; unvisited islands need another way to stand out (to be chosen)
+  glassFirst: true,        // glass before stone (Ady, 13 Dec): an island you have not reached is clear glass, and turns to stone as you enter it
+  glassOpacity: 0.2,       // how much of an unvisited glass island you see (Ady, 14 Dec: glassy and almost transparent, not white)
+  stoneR: 1.05,            // ...when the boat comes within this many island radii of its centre (the passage mouth)
+  stoneSecs: 2.6,          // how long the turning takes
   cloud: .45,              // cloud thickness over hidden islands
   attended: [],            // sessions this player attended
   streamMode: 'active-only', // 'active-only' (1-2 nearby hot glass islands + horizon silhouettes) | 'nearby-2'
@@ -113,7 +117,25 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     m.needsUpdate = true;
   }
   // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
+  // a far glass island: pale and clear-looking (a stand-in has no refraction pass, so shine stands in for see-through)
+  function glassSilMat(m) {
+    m.color.setHex(0xa9c1cf); m.emissive.setHex(0x000000); m.roughness = 0.05; m.clearcoat = 0.6; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.5;
+    m.opacity = SESS.glassOpacity;
+    if (m.flatShading !== true || !m.transparent) { m.flatShading = true; m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }
+  }
+  // far stand-ins in the other looks wear their own shared material (not the land's, which 20 paints with the land texture)
+  const proxyLook = {};
+  function proxyLookMat(name) {
+    if (!proxyLook[name]) {
+      const m = name === 'lines' ? sketchMat(2, 0, 0.45) : name === 'dots' ? sketchMat(1, 0.03, 0.9) : name === 'contours' ? sketchMat(0, 0.04, 0.9)
+        : AURA[name] !== undefined ? auraMat(AURA[name], 0.9)
+        : new THREE.MeshPhysicalMaterial({ color: 0x060608, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3, envMap: islM.envMap });
+      m.polygonOffset = true; m.polygonOffsetFactor = 2; m.polygonOffsetUnits = 4; proxyLook[name] = m;
+    }
+    return proxyLook[name];
+  }
   function matchSilMat(m) {
+    if (m.transparent || m.wireframe) { m.transparent = false; m.wireframe = false; m.depthWrite = true; m.opacity = 1; m.needsUpdate = true; }   // back from glass
     if (LIGHT || islM.transmission > 0.01) return;   // day mode and see-through land keep the old silhouette look (a far proxy has no refraction pass)
     m.color.copy(islM.color); m.emissive.copy(islM.emissive); m.emissiveIntensity = islM.emissiveIntensity;
     m.roughness = islM.roughness; m.clearcoat = islM.clearcoat; m.clearcoatRoughness = islM.clearcoatRoughness;
@@ -153,6 +175,110 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
 
   const visited = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-visited') || '[]'); } catch (_) { return []; } })());
   const saveVisited = () => { try { localStorage.setItem('navis-visited', JSON.stringify([...visited])); } catch (_) {} };
+  // glass before stone: islands of sessions you attended are stone from the start; any other stays glass until you sail into it
+  const stone = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-stone') || '[]'); } catch (_) { return []; } })());
+  const saveStone = () => { try { localStorage.setItem('navis-stone', JSON.stringify([...stone])); } catch (_) {} };
+  const glassy = (I) => SESS.glassFirst && !stone.has(I.s.n) && !SESS.attended.includes(I.s.n);
+  // ---- How an island you have not reached looks (Ady, 14 Dec 2026: glass alone "is not doing it justice"; five looks to compare) ----
+  // glass: nearly clear glass. lines: the island drawn in fine lines. dots: stippled in dots. contours: rings of equal height, like a
+  // survey drawing. obsidian: black glossy volcanic glass. Switch with the "unvisited" button (bottom left) or the U key; the choice is
+  // kept in the browser (navis-unvisited). Entering the passage, the look fades out while the stone fades in.
+  // Five more (Ady, 14 Dec, unsure of the first five): halo: only the island's edges glow, like a rim of light, its body clear.
+  // pearl: mother-of-pearl, colours that shift as you sail round it. mirror: polished metal that gives back the sky round it.
+  // stars: a faint body scattered with points of light that twinkle. tide: slow bands of light that rise up the island from the shore.
+  const LOOKS = ['glass', 'lines', 'dots', 'contours', 'obsidian', 'halo', 'pearl', 'mirror', 'stars', 'tide'];
+  const AURA = { halo: 0, pearl: 1, stars: 2, tide: 3, mirror: 4 };
+  SESS.unvisitedLook = (() => { try { const v = localStorage.getItem('navis-unvisited'); return LOOKS.includes(v) ? v : 'glass'; } catch (_) { return 'glass'; } })();
+  const inkU = { value: new THREE.Color(0xe3edf3) };   // line/dot colour: pale on a dark sea, dark ink on a pale one (set each frame)
+  const sketchMat = (mode, fill, a = 1) => new THREE.ShaderMaterial({ uniforms: { uCol: inkU, uA: { value: a }, uMode: { value: mode }, uFill: { value: fill } }, transparent: true, depthWrite: false, wireframe: mode > 1.5, extensions: { derivatives: true },
+    vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `uniform vec3 uCol;uniform float uA,uMode,uFill;varying vec3 vW;
+      float dots(vec2 p){vec2 g=fract(p/3.2)-.5;return smoothstep(.2,.1,length(g));}
+      void main(){float a;if(vW.y<-.5)discard;   /* only the land above the sea */
+        if(uMode>1.5)a=1.;else if(uMode<.5){float h=vW.y/5.;float f=abs(fract(h)-.5);float w=fwidth(h)*1.2;a=smoothstep(w,0.,f-.5+w*1.5)+uFill;}   /* contours every 5 units of height */
+        else{vec3 n=abs(normalize(cross(dFdx(vW),dFdy(vW))));n/=n.x+n.y+n.z;a=dots(vW.yz)*n.x+dots(vW.xz)*n.y+dots(vW.xy)*n.z+uFill;}
+        if(a<.01)discard;gl_FragColor=vec4(uCol,min(1.,a)*uA);}` });
+  const auraT = { value: 0 }, auraBg = { value: new THREE.Color(0x9fb8c8) };   // seconds and the sky's colour, set each frame
+  const auraMat = (mode, a = 1) => new THREE.ShaderMaterial({ uniforms: { uCol: inkU, uBg: auraBg, uA: { value: a }, uMode: { value: mode }, uT: auraT }, transparent: true, depthWrite: mode === 1 || mode === 4, extensions: { derivatives: true },
+    vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `uniform vec3 uCol,uBg;uniform float uA,uMode,uT;varying vec3 vW;
+      float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float star(vec2 p,float px){vec2 c=floor(p/7.);float h=h21(c);if(h<.45)return 0.;vec2 o=(c+.2+.6*vec2(h21(c+3.1),h21(c+7.7)))*7.;float r=max(.6,px*2.2);
+        return smoothstep(r,r*.3,length(p-o))*(.55+.45*sin(uT*(1.5+h*2.)+h*60.));}   /* sparse points, each twinkling at its own pace */
+      void main(){if(vW.y<-.5)discard;   /* only the land above the sea */
+        vec3 n=normalize(cross(dFdx(vW),dFdy(vW))),v=normalize(cameraPosition-vW);if(dot(n,v)<0.)n=-n;float nv=clamp(dot(n,v),0.,1.);vec3 col=uCol;float a;
+        if(uMode<.5)a=pow(1.-nv,1.6)*1.4+.04;   /* halo: edges facing away glow */
+        else if(uMode<1.5){float k=nv*.9+vW.y*.025+uT*.02;vec3 ir=.5+.5*cos(6.2832*(k+vec3(0.,.33,.67)));col=mix(vec3(.93,.92,.95),ir,.22)*(.55+.45*max(n.y,0.))+pow(1.-nv,3.)*.35;a=.92;}   /* pearl: thin-film colours by view angle */
+        else if(uMode<2.5){float px=length(fwidth(vW));vec3 m=abs(n);m/=m.x+m.y+m.z;a=(star(vW.yz,px)*m.x+star(vW.xz,px)*m.y+star(vW.xy,px)*m.z)*1.6+.08;}
+        else if(uMode<3.5){float b=fract(vW.y/14.-uT*.07);a=smoothstep(0.,.12,b)*smoothstep(.45,.12,b)*.85*(.4+.6*smoothstep(0.,6.,vW.y))+.06+pow(1.-nv,3.)*.25;}   /* tide: bands rising from the shore */
+        if(uMode>3.5){vec3 r=reflect(-v,n);col=mix(uBg*.62,min(vec3(1.),uBg*1.12+.06),smoothstep(-.25,.55,r.y))*(.82+.18*max(n.y,0.))+pow(max(dot(r,normalize(vec3(.3,.8,.2))),0.),60.)*.6;a=1.;}   /* mirror: gives back the sky's own colour, brighter facing up */
+        if(a<.01)discard;gl_FragColor=vec4(col,min(1.,a)*uA);}` });
+  function lookMats(name) {
+    if (AURA[name] !== undefined) return [auraMat(AURA[name]), auraMat(AURA[name], 0)];
+    if (name === 'lines') return [sketchMat(2, 0, 0.55), sketchMat(2, 0, 0)];
+    if (name === 'dots') return [sketchMat(1, 0.04), sketchMat(1, 0)];
+    if (name === 'contours') return [sketchMat(0, 0.05), sketchMat(0, 0)];
+    if (name === 'obsidian') return [new THREE.MeshPhysicalMaterial({ color: 0x060608, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 0.6, flatShading: true }),
+      new THREE.MeshPhysicalMaterial({ color: 0x0b0c10, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.7, depthWrite: false, envMapIntensity: 1 })];
+    // glass: see-through by plain transparency, not transmission (transmission against a bright sky read as milky white, Ady 14 Dec)
+    return [new THREE.MeshPhysicalMaterial({ color: 0xa9c1cf, metalness: 0, roughness: 0.04, transparent: true, opacity: SESS.glassOpacity, specularIntensity: 0.6, envMapIntensity: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.04, flatShading: true }),
+      new THREE.MeshPhysicalMaterial({ color: 0xbfd2de, metalness: 0, roughness: 0.08, transparent: true, opacity: SESS.glassOpacity * 0.6, depthWrite: false, specularIntensity: 1, envMapIntensity: 0.9, clearcoat: 0.6 })];
+  }
+  const baseA = (m) => m.uniforms ? 1 : m.opacity;
+  const setA = (m, a) => { if (m.uniforms) m.uniforms.uA.value = a; else m.opacity = a; };
+  function applyGlass(slot) {
+    const [top, low] = lookMats(SESS.unvisitedLook); if (top.envMap !== undefined) top.envMap = islM.envMap; if (low.envMap !== undefined) low.envMap = islM.envMap; slot.ownMats.push(top, low);
+    const list = [];
+    slot.root.traverse(o => {
+      if (!o.isMesh || o.userData.lookOverlay || (slot.box && isInside(o, slot.box.grp))) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (!ms.some(m => m === islM || m === islW || m === roofMat)) return;
+      list.push([o, o.material]);
+      o.material = Array.isArray(o.material) ? ms.map(m => m === islW ? low : m === islM || m === roofMat ? top : m) : (o.material === islW ? low : top);
+    });
+    if (SESS.unvisitedLook !== 'glass') low.visible = false;   // under the water these looks read as a wide flat disc round the island: keep them to the land above it
+    slot.glass = { t: 0, top, low, a0: [baseA(top), baseA(low)], list, fade: null };
+  }
+  function undoGlass(slot) {
+    const G = slot.glass; if (!G) return;
+    G.list.forEach(([o, m]) => { o.material = m; const ov = o.children.find(c => c.userData.lookOverlay); if (ov) o.remove(ov); });
+    slot.glass = null;
+  }
+  const isInside = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
+  // the turning: the stone fades in under the look while the look fades away, then the stone's own materials take over
+  function stepGlass(slot, dt, go) {
+    const G = slot.glass; if (!G) return;
+    if (go && !G.fade) {
+      const fTop = islM.clone(), fLow = islW.clone(), fRoof = roofMat.clone(); [fTop, fLow, fRoof].forEach(m => { m.transparent = true; m.opacity = 0; }); slot.ownMats.push(fTop, fLow, fRoof);
+      G.fade = [fTop, fLow, fRoof]; if (!G.top.transparent) { G.top.transparent = true; G.top.needsUpdate = true; }
+      G.list.forEach(([o, m]) => {
+        const map = (x) => x === islW ? fLow : x === roofMat ? fRoof : x === islM ? fTop : x;
+        const ov = new THREE.Mesh(o.geometry, o.material); ov.userData.lookOverlay = true; ov.renderOrder = 3; o.add(ov);
+        o.material = Array.isArray(m) ? m.map(map) : map(m);
+      });
+    }
+    if (go) G.t = Math.min(1, G.t + dt / SESS.stoneSecs);
+    const e = G.t * G.t * (3 - 2 * G.t);
+    setA(G.top, G.a0[0] * (1 - e)); setA(G.low, G.a0[1] * (1 - e));
+    if (G.fade) G.fade.forEach((m, k) => { m.opacity = k === 1 ? e : Math.min(1, e * 1.4); m.depthWrite = e > 0.5; });
+    if (G.t >= 1) { undoGlass(slot); stone.add(slot.I.s.n); saveStone(); }
+  }
+  SESS.setUnvisitedLook = (name) => {
+    if (!LOOKS.includes(name)) return;
+    SESS.unvisitedLook = name; try { localStorage.setItem('navis-unvisited', name); } catch (_) {}
+    hotCache.forEach((sl) => { if (sl.glass && !sl.glass.fade) { undoGlass(sl); applyGlass(sl); } });
+    const b = document.getElementById('look-btn'); if (b) b.textContent = 'unvisited: ' + name;
+  };
+  SESS.looks = LOOKS;
+  (() => {   // the switch: a small button bottom left, under "colours", and the U key; both step to the next look
+    const b = document.createElement('button'); b.id = 'look-btn'; b.type = 'button'; b.textContent = 'unvisited: ' + SESS.unvisitedLook;
+    b.setAttribute('aria-label', 'change how islands you have not visited look');
+    b.style.cssText = 'position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:8;font:12px system-ui,sans-serif;padding:6px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(10,12,12,.7);color:#eee;cursor:pointer';
+    const next = () => SESS.setUnvisitedLook(LOOKS[(LOOKS.indexOf(SESS.unvisitedLook) + 1) % LOOKS.length]);
+    b.addEventListener('click', (e) => { e.stopPropagation(); next(); b.blur(); });
+    addEventListener('keydown', (e) => { if (e.code === 'KeyU' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) next(); });
+    (document.body ? Promise.resolve() : new Promise(r => addEventListener('DOMContentLoaded', r, { once: true }))).then(() => document.body.appendChild(b));
+  })();
   const lamp = new THREE.PointLight(SESS.glow, 0, 260, 1.6); S.add(lamp);
 
   // Shared crystal & upstream flow primitives
@@ -613,6 +739,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     root.add(slot.fog.g);
     const ft = makeFeatures(I, slot);
     if (ft.children.length) { slot.ftGrp = ft; root.add(ft); }
+    if (glassy(I)) applyGlass(slot);
 
     hotLayer.add(root);
     hotCache.set(I.key, slot);
@@ -924,8 +1051,10 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       roofMat.envMap = islM.envMap; roofMat.attenuationColor.copy(islM.attenuationColor); roofMat.needsUpdate = true;
       proxyEntries.forEach((p) => { if (p.silMat) syncSilMatTheme(p.silMat); });
     }
-    proxyEntries.forEach((p) => { if (p.silMat) matchSilMat(p.silMat); });
+    proxyEntries.forEach((p, k) => { if (p.silMat) { const J = isl.find(X => X.key === k), gl = J && glassy(J), own = gl && SESS.unvisitedLook !== 'glass'; if (p.silMesh) p.silMesh.material = own ? proxyLookMat(SESS.unvisitedLook) : p.silMat; if (gl && !own) glassSilMat(p.silMat); else matchSilMat(p.silMat); } });
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
+    { const bg = S.background && S.background.isColor ? S.background : null; auraT.value = performance.now() / 1000; if (bg) auraBg.value.copy(bg); if (bg) inkU.value.setHex(bg.r * .3 + bg.g * .55 + bg.b * .15 > 0.5 ? 0x1c2a33 : 0xe3edf3); }
+    hotCache.forEach((sl) => { if (sl.glass) stepGlass(sl, dt, Math.hypot(s.x - sl.I.cx, s.z - sl.I.cz) < sl.I.R * SESS.stoneR); });
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
 
@@ -1304,7 +1433,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     glowMat.color.set(hex); haloMat.color.set(hex); lamp.color.set(hex);
     boxMat.emissive.set(hex);
   };
-  SESS.forgetVisits = () => { visited.clear(); saveVisited(); };
+  SESS.forgetVisits = () => { visited.clear(); saveVisited(); stone.clear(); saveStone(); };
   SESS.teleportTo = (n, wx, wz, heading) => {
     const I = SESS.getIsland(n);
     if (!I) return;
