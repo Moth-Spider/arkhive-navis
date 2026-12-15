@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 15 Dec 2026, Gabriel's Claude: A2 merged (#45) on Gabriel's say. Claimed A3: spine and limbs in `src/32-creature-body.js` (`ANIMA.body`, `ANIMA.skin`), two rough sketch creatures in `data/creatures.js` (two legs, four legs) and `npm run check:anima`. Ady's herd (`29`) is a likely first use for A8.
 - 15 Dec 2026, Gabriel's Claude: A1 merged (#44) on Gabriel's say. Claimed A2: the chimera's maths copied into `src/31-creature-maths.js` (`ANIMA`) and `src/workers/creature-worker.js`, and its body recipe into `data/creatures.js` (`FAUNA`). `npm run ref:chimera` now also checks that the copy makes the same body as `03`. Nothing in the game loads them yet. The maker's files are numbered from 31, since Ady's new files took 20 to 30.
 - 15 Dec 2026, Gabriel's Claude: merged Ady's PRs #22 to #42 on Gabriel's say, in number order (stacks bottom-up), with the docs conflicts joined by hand: one script-order line and one names line in CLAUDE.md, one `localStorage` line in code-map. Code conflicts were only side by side: in `10`, eagle vision steps before the camera's `PHOTO.render()`; in `11`, `kin` sits beside `oralR`/`oralFar`, and `veil` beside the glass-before-stone settings. Rows ticked done. #1 (X1) still held. Ady, please look when you can.
 - 15 Dec 2026, Gabriel's Claude: new section A, the creature maker (ANIMA), from Gabriel; plan in `docs/creature-maker.md`. Claimed A1 (reference pictures of the chimera). The sea's chimera (`03`, `04`) is never edited; Ady, please confirm the maker's copy never replaces it.
@@ -227,8 +228,8 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
 | A1 | Reference pictures of today's chimera (`npm run ref:chimera`), and its build time | done (#44) | Gabriel | | |
-| A2 | The maths: soft shapes, smooth union, surface nets, paint and bone weights, lofts, blades and surface search copied from `03` into `31` and a worker; the chimera's body rebuilt from them, the same as `03`'s number for number (the shaders move to A4) | in PR | Gabriel | A1 | |
-| A3 | Spine and limbs; bones and weights made from the shape | next | | A2 | |
+| A2 | The maths: soft shapes, smooth union, surface nets, paint and bone weights, lofts, blades and surface search copied from `03` into `31` and a worker; the chimera's body rebuilt from them, the same as `03`'s number for number (the shaders move to A4) | done (#45) | Gabriel | A1 | |
+| A3 | Spine and limbs; bones and weights made from the shape (`32`, `npm run check:anima`) | in PR | Gabriel | A2 | |
 | A4 | Parts that snap to the skin; the chimera's parts as parts, with its glass, rim and pattern shaders | open | | A3 | How close the maker's chimera is |
 | A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character | open | | A4 | |
 | A6 | An eagle built in the maker | open | | A5 | On look |
