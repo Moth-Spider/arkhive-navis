@@ -99,4 +99,14 @@ const chimera={name:'chimera',by:'ekabo donyi ezhava',PH,MOUTH,COL,
   field(){return chimeraField(PH,MOUTH)},
   // the options for ANIMA.mesh / ANIMA.build: a step of h (.12 is 03's; bigger is coarser and quicker, for dragging)
   opts(h){return Object.assign({},this.grid,{h:h||this.grid.h,paint:{colors:{body:COL.body,head:COL.head,comb:COL.comb,wattle:COL.wattle,legs:COL.legs},blend:COL.softBlend,nb:16,maskTags:['body','head']}})}};
-return {chimera,chimeraField}})();
+// sketches for the spine and limbs (A3): rough first creatures to test the layout, the bones and the weights on, not finished looks.
+// Same units as the chimera (it is about 25 long): x forward, y up, z to the right; the feet stand on y 0.
+const wader={name:'wader',sketch:true,   // two long legs, a long neck
+  spine:[{x:-7,y:10.5,h:.35,w:.45},{x:-3.5,y:10.2,h:2.3,w:2.4},{x:0,y:10.6,h:3,w:2.9},{x:3.2,y:11.4,h:2.6,w:2.4},{x:5.2,y:13.6,h:1.1,w:1},{x:6.4,y:16.4,h:.8,w:.75},{x:8.2,y:18.2,h:1.35,w:1.1},{x:11.2,y:17.4,h:.3,w:.25}],
+  limbs:[{name:'leg',from:2,mirror:true,joints:[[-.4,9.2,1.4,1.1],[.8,5.4,1.3,.55],[-.4,1.1,1.25,.32],[2.2,.25,1.25,.22]]}],
+  colors:{body:'#ffffff',limb:'#000000'}};
+const grazer={name:'grazer',sketch:true,   // four legs, a heavy body, a low head
+  spine:[{x:-10,y:12.5,h:.3,w:.3},{x:-6.5,y:11.4,h:3,w:2.8},{x:-1.5,y:11.2,h:3.5,w:3.2},{x:3.5,y:11.8,h:3.3,w:3},{x:6.6,y:13.4,h:1.7,w:1.5},{x:9.4,y:13.2,h:1.7,w:1.3},{x:11.6,y:11.6,h:1,w:.9}],
+  limbs:[{name:'hind',from:1,mirror:true,joints:[[-6.4,9.4,1.8,1.6],[-6.8,5,1.9,.75],[-6.2,1,1.9,.45],[-6,.35,1.9,.5]]},{name:'fore',from:3,mirror:true,joints:[[3.8,9.4,1.8,1.5],[4.1,5,1.9,.65],[3.9,1,1.9,.45],[4.1,.35,1.9,.5]]}],
+  colors:{body:'#ffffff',limb:'#000000'}};
+return {chimera,chimeraField,sketches:{wader,grazer}}})();

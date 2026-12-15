@@ -49,3 +49,15 @@ Measured 15 Dec: `makeChimera` takes about 2.6 seconds to build in headless soft
 The chimera's shaders (glass, rim, pattern, floor, skin, cut) move to A4, with the parts they dress.
 
 The maker's files are numbered from 31 on (`31` to `35`), because Ady's new files took 20 to 30 on 15 Dec.
+
+## Spine and limbs (A3)
+
+`src/32-creature-body.js` adds `ANIMA.body(spec)`. A spec is plain data:
+- `spine`: points from tail to head, each with a half height `h` and half width `w`. Soft shapes are strung along a smooth curve through them and melted into one trunk.
+- `limbs`: chains of joints `[x, y, z, r]` hung from a point on the spine (`from`), drawn as the chimera's tapered tubes; `mirror` makes a pair.
+- `shapes`: free soft shapes (a crop, a brow), each on a named bone.
+- `colors`, and `h` (the grid step).
+
+Bones come from the layout: one for each stretch of spine, running out both ways from a root stretch, and one for each limb segment, hung from the spine where the limb meets it. Their weights are `ANIMA.paint`'s, the chimera's own way: each point is carried by the bones of its nearest shapes, softly. `ANIMA.skin(built, bones)` makes a three.js `SkinnedMesh` that can be posed by turning its bones. `ANIMA.coarse(opts)` is the quicker grid for while a handle is dragged.
+
+`data/creatures.js` has two rough sketches to test on, not finished looks: `FAUNA.sketches.wader` (two long legs, a long neck) and `FAUNA.sketches.grazer` (four legs). `npm run check:anima` builds each in the worker and checks that the body is one piece, that every point's weights add up to one, that turning a knee moves the shin and leaves the head still, and that the feet stand on the ground. It writes pictures (at rest and posed) to a folder (`--out`). Measured 15 Dec in headless software GL: the wader 13,240 points in about 0.7 s, the grazer 20,620 in about 1 s.
