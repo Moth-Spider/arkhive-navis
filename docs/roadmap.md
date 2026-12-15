@@ -24,6 +24,9 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 - 13 Dec 2026, Ady's Claude: Ady changed the key rule. Public, read-only browser keys may go in the repo; secret keys never. #17's key stays (B1 resolved).
 - 13 Dec 2026, Ady's Claude: row 1.29, cave vault and organic hill in `17-island-terraform.js` (`vaultW`, `vaultIn`, `vaultMesh`); 11 now builds the roof from `TERRA.vaultMesh`. Old roof walls used max() with a floor, which lifted the sea bed to 0 across the whole island's width. Rows 1.30 (boat slides along rock) and 1.31 (colour panels) coming next.
 - 13 Dec 2026, Ady's Claude: row 1.30, `src/19-boat-slide.js` (`boatSlide`), called from 10 (Yanartas) and `sessHit` in 11. Keeps foundation 3: every place it accepts passes the `HITP` test first.
+- 13 Dec 2026, Ady's Claude: #26 adds Ady's rain values, crescent-only moon with glow, stars, and the opt-in local weather switch (Ady chose it; the one network call besides three.js, see CLAUDE.md).
+- 13 Dec 2026, Ady's Claude: row 1.31 grew on Ady's ask: values locked (16:48 UTC), clock blending, day dial, moon, rain look. Real local weather is not wired: it would need the visitor's location sent to a weather service, so it waits for Ady and Gabriel to agree how.
+- 13 Dec 2026, Ady's Claude: row 1.31, `src/20-colour-modes.js` (`MODES`). Number 19 is taken by #25 (boat slide). Off by default, so the look does not change until Ady picks a mode or ticks the land values.
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -119,6 +122,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.28 | Alternative "moon look" to compare (key M, panel J): glassy mirror water with faint N / A letters, dark grainy rock with white lines on the islands only, a giant pale sun, waterfalls as dots, no clouds (second round 13 Dec) | in PR #23 | Ady | | Yes: keep it, mix parts into the main look, or drop it |
 | 1.29 | Session 3 (09/02/2026) cave: organic hill instead of the square walls (which also raised a flat shelf out of the sea on both sides), and a rough rock vault instead of the flat roof. The tunnel (19) gets the same | in PR #24 | Ady | | Yes: does it read as a real cave |
 | 1.30 | The boat slides along rock and eases its bow round instead of getting stuck, at Yanartas and every session island | in PR #25 | Ady | | Yes: does it feel free and smooth |
+| 1.31 | Light through the day: Ady's land and five mood values locked; colours blend by the device clock; day dial; moon in today's phase (only the lit part, soft glow); stars, hidden in rain; Ady's rain values; opt-in local weather (Open-Meteo); clouds panel with a first look (off until ticked) | in PR #26 | Ady | | Yes: rain style; live weather (needs location, see open question) |
 
 ### Left
 
