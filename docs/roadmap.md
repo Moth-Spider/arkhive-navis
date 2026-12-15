@@ -190,9 +190,9 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| K1 | The Ark ID becomes a 3D library card: the member's boat in their colour on the left, details on the right including first session | open | open | The existing Ark ID system, to be shared | On look |
+| K1 | The Ark ID becomes a library card: the member's boat in their colour on the left, details on the right including first session. A first flat stub is behind "Profile" in the menu (placeholders, this browser only); the 3D card and the old site's Ark ID system come next | in PR #31 | Ady | The existing Ark ID system, to be shared | On look |
 | K2 | A directory of all cards; opening one shows contributions, sessions, what they borrowed and lent, and contact if they chose | open | open | K1, B2 | |
-| K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? Can a card be hidden entirely? |
+| K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? (The stub starts every line as "only you".) Can a card be hidden entirely? |
 
 ## Phase 7: camera and gallery
 
