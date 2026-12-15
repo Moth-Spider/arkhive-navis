@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 15 Dec 2026, Gabriel's Claude: merged P4 eagle vision (#43) on Gabriel's say, before Ady's look; Ady, changes welcome in a follow-up. The eagle model is CC BY-NC (see assets/eagle.LICENSE.md).
 - 14 Dec 2026, Gabriel's Claude: P4 (#43) reworked on Gabriel's notes: the eagle soars on still wings (a new slow clip) with only the odd wingbeat, legs folded under the body, and the border is now monotone shadow instead of pink and rainbow.
 - 14 Dec 2026, Gabriel's Claude: claimed P4 (eagle vision, #43), a new row Gabriel asked for. Draft with dials at the top of `src/19-eagle-vision.js`; Ady, please look at the border and the eagle when you can.
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
@@ -182,7 +183,7 @@ The game starts front end only. The archive's data (books and records, members, 
 | P1 | In-game camera (key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | open | open | | On the effects |
 | P2 | Personal photo library | open | open | P1 | |
 | P3 | Sending a photo to the main site's gallery, only when its member chooses | open | open | P2, B2 | |
-| P4 | Eagle vision (Shift+E, or the menu): an eagle follows the boat, wandering on its own; the camera rides above and behind it, over its wing; a monotone shadow border in the sea's style | in PR #43 | Gabriel | | On feel and look |
+| P4 | Eagle vision (Shift+E, or the menu): an eagle follows the boat, wandering on its own; the camera rides above and behind it, over its wing; a monotone shadow border in the sea's style | done (#43) | Gabriel | | On feel and look |
 
 ## Phase 8: the Forest of members
 
