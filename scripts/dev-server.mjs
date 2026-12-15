@@ -1,5 +1,5 @@
 // Local dev server for arkhive-navis:
-// Serves static files + mounts /api/island-specs against Vercel Blob (using .env.local)
+// Serves static files + mounts /api/island-specs (and /api/creature-specs, the creature maker's) against Vercel Blob (using .env.local)
 // or a git-ignored .local-island-specs.json fallback when offline.
 
 import http from 'node:http';
@@ -31,6 +31,8 @@ function loadEnvFile(filePath) {
 loadEnvFile(path.join(ROOT, '.env.local'));
 
 const apiMod = await import('../api/island-specs.js');
+const creatureMod = await import('../api/creature-specs.js');
+const CREATURE_FALLBACK = path.join(ROOT, '.local-creature-specs.json');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -132,11 +134,49 @@ async function handleApi(req, res) {
   res.end(JSON.stringify({ ok: false, error: 'Method not allowed' }));
 }
 
+// the creature maker's kept creatures (maker.html): the real handler with a Blob token, else a git-ignored local file, changed the same way
+async function handleCreatures(req, res) {
+  const chunks = [];
+  for await (const ch of req) chunks.push(ch);
+  const bodyBuf = Buffer.concat(chunks);
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const webReq = new Request(`http://localhost:${PORT}${req.url}`, {
+      method: req.method,
+      headers: req.headers,
+      body: req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS' ? undefined : bodyBuf,
+    });
+    const webRes = await (creatureMod[req.method] || creatureMod.GET)(webReq);
+    res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+    res.end(Buffer.from(await webRes.arrayBuffer()));
+    return;
+  }
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  let cur = { version: 0, updatedAt: null, creatures: {} };
+  try { if (fs.existsSync(CREATURE_FALLBACK)) cur = JSON.parse(fs.readFileSync(CREATURE_FALLBACK, 'utf8')); } catch (_) {}
+  if (req.method === 'GET') { res.end(JSON.stringify({ ok: true, store: 'local-file', persistent: false, ...cur })); return; }
+  if (req.method === 'PUT' || req.method === 'POST') {
+    let body = {};
+    try { body = JSON.parse(bodyBuf.toString('utf8') || '{}'); } catch (_) {}
+    const { next, error } = creatureMod.applyAction(cur, body, new Date().toISOString());
+    if (error) { res.writeHead(400); res.end(JSON.stringify({ ok: false, error })); return; }
+    fs.writeFileSync(CREATURE_FALLBACK, JSON.stringify(next, null, 2));
+    res.end(JSON.stringify({ ok: true, store: 'local-file', persistent: false, ...next }));
+    return;
+  }
+  res.writeHead(405);
+  res.end(JSON.stringify({ ok: false, error: 'Method not allowed' }));
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
     if (pathname === '/api/island-specs') {
       await handleApi(req, res);
+      return;
+    }
+    if (pathname === '/api/creature-specs') {
+      await handleCreatures(req, res);
       return;
     }
     let rel = pathname === '/' ? '/index.html' : pathname;

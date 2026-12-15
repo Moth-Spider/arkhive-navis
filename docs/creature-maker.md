@@ -99,3 +99,18 @@ Each part finds the skin the way `03` seats the chimera's eyes: from inside the 
 Its wings are wider than the body is long, so `ANIMA.motion` has it soar on still wings with the odd beat, as Gabriel asked of the eagle in `19` (14 Dec). Its look is matte rather than the chimera's glass, so the dark body and white head read.
 
 It is our own, made the chimera's way, so it is free of the eagle model's CC BY-NC licence (`assets/eagle.LICENSE.md`). Eagle vision (`19`) keeps its model for now; swapping it for this one would be a later choice for Gabriel and Ady.
+
+## The maker page (A7)
+
+`maker.html` (code in `src/35-creature-maker.js`, `ANIMA.maker`) is the lab tool: open it at `/maker.html` on the site, or `/maker.html#eagle` (or `#chimera`, `#wader`, `#grazer`, or a kept creature's id) to start from one. It is not linked from the sea. The tabs follow the Spore order:
+- **Start**: a FAUNA creature, a kept one, a JSON file, or *Surprise me* (two of them blended at random and nudged).
+- **Shape**: drag the white handles (the spine, tail to head) and the grey ones (the limbs' joints; a pair moves together) in 3D. Click one to size it; add or remove spine points, joints, limbs; add a pair of legs; stand it on the ground. While a handle is dragged the body is meshed roughly, then finely when it is let go. Ctrl+Z undoes.
+- **Parts**: add any kind; *put it where I click* puts it on the skin where you click (on a spine creature as along/around/forward, so it stays put when the body changes; on the chimera as a point and a normal). Every number the part has is a slider.
+- **Paint**: colours by tag (body, limbs, a head of its own colour), the pattern, and glass, shine and reflect. A change of look alone does not rebuild the body.
+- **Try it**: stand, walk, fly, sleep, walk about, day or night, and the manner dials (speed, stride, bounce, sway, blink, stagger).
+- **Blend**: two creatures met in the middle (`ANIMA.maker.blend(a, b, t)`): the spines and each limb's joints laid out at the same number of points and matched point for point; parts matched kind by kind; colours, look and manner mixed; anything only one has goes with whichever side is nearer. Stands the result on the ground.
+- **Keep**: saved on the server under a name (`api/creature-specs.js`: the same private Vercel Blob store as the island lab, `creatures/state.json`). Only what ANIMA reads is kept, nothing about who made it. Without a store it keeps them in the browser and says so. Download or open a JSON file too.
+
+Ady's chimera keeps herself: her body is built from `03`'s numbers and cannot be pulled about in Shape. Her parts, paint and manner can change, and she can be blended: before halfway the body stays hers, past it the other's takes over. The sea's chimera is never touched by the maker.
+
+`npm run check:maker` drives the page as a person would (every start builds; a handle pulled and undone; legs added by the button walk; a horn put on by clicking the head; paint; blends; keep and let go; a surprise; no console errors) and writes pictures of the page.
