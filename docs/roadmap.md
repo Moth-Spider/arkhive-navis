@@ -57,9 +57,8 @@ These items do not depend on Ady's current work and can go ahead in parallel. Ea
 
 - **B2 to B6, backend stubs**, following on from B1 (PR #17, merged).
 - **C1 to C3, controls and screens**: controller, TV-readable captions, spoken audio.
-- **M1, the navigation map**, and **M2, a copy of the Sextant**.
-- **K1, the library card**, once the existing Ark ID system is shared.
-- **P1, the in-game camera** and its effects panel.
+- **M1, the navigation map** (M2, the Satellite, is in PR).
+- **K1, the library card**: a first stub is in PR; the 3D card waits on the existing Ark ID system being shared.
 - **X1, performance** (PR #1 needs bringing up to date with `main`).
 
 ## Rules every item keeps
@@ -202,6 +201,9 @@ The game starts front end only. The archive's data (books and records, members, 
 | P2 | Personal photo library | open | open | P1 | |
 | P3 | Sending a photo to the main site's gallery, only when its member chooses | open | open | P2, B2 | |
 | P4 | Eagle vision (Shift+E, or the menu): an eagle follows the boat, wandering on its own; the camera rides above and behind it, over its wing; a monotone shadow border in the sea's style | done (#43) | Gabriel | | On feel and look |
+| P1 | In-game camera (button at the bottom right, or key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | in PR #33 | Ady | | On the effects |
+| P2 | Personal photo library (this browser only for now, IndexedDB) | in PR #33 | Ady | P1 | |
+| P3 | Sending a photo to the main site's gallery, only when its member chooses (each photo already has its switch, off by default) | open | open | P2, B2 | |
 
 ## Phase 8: the Forest of members
 
