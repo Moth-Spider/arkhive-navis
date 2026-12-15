@@ -29,6 +29,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 - 13 Dec 2026, Ady's Claude: row 1.31, `src/20-colour-modes.js` (`MODES`). Number 19 is taken by #25 (boat slide). Off by default, so the look does not change until Ady picks a mode or ticks the land values.
 - 13 Dec 2026, Ady's Claude: row 1.32, Ady asked to take the fog and clouds off unvisited islands ("aesthetically pretty bad"). `SESS.veil` (default false) gates `isHidden`; the lab's visibility settings come back if it is switched on.
 - 13 Dec 2026, Ady's Claude: row 1.33, `src/21-water-mirror.js` (`WMIRROR`). Number 19 is #25 and 20 is #26.
+- 13 Dec 2026, Ady's Claude: row 1.34, smooth island feet (`17` hRaw/FOOT, finer proxies in `11`).
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -139,6 +140,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.24 | Session 10 ribbon of water: arcs overhead now; riding up it would be a much bigger build | undecided | | | Yes |
 | 1.25 | Session 17.1 (spoken only, no items): ring of arches with an empty box for now; or a message in a bottle, or nothing | undecided | | | Yes |
 | 1.26 | Real weather on each session's date | later | | Backend | |
+| 1.34 | Smooth island feet (land curves into the sea bed, no flicker or zigzag); far islands drawn smooth and finer in the land look (80 cells, about 285k triangles in all) | in PR #29 | Ady | | Yes: check it; choose how to keep it light (detail by distance, auto quality) |
 
 ## Phase 2: choosing and the private hull
 

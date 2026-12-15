@@ -88,12 +88,12 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       envMap: islM.envMap,
       emissive: new THREE.Color(LIGHT ? 0x000000 : 0x150826),
       emissiveIntensity: LIGHT ? 0 : .22,
-      flatShading: true,
+      flatShading: false,   /* smooth, like the near island (Ady, 13 Dec: far islands looked blocky) */
       polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
+      polygonOffsetFactor: 2,   /* pushed behind, never in front: where the stand-in and the full island overlap, the full island always wins */
+      polygonOffsetUnits: 4,    /* (with -1 they fought for the same pixels and the water near islands flashed; Ady, 13 Dec) */
     });
-    m.userData.uCut = uCut;
+    m.userData.uCut = uCut; m.userData.landLike = true;   /* 20's land colours and texture apply to far islands too */
     m.customProgramCacheKey = () => 'sess-bayer-out';
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uCut = uCut;
@@ -108,6 +108,14 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     m.emissive.set(LIGHT ? 0x000000 : 0x150826);
     m.emissiveIntensity = LIGHT ? 0 : .22;
     m.needsUpdate = true;
+  }
+  // far islands wear the near islands' look: copy islM's colour, shine and facets every frame (cheap), so the land values chosen in 20 reach them too (Ady, 13 Dec: far islands looked pink until visited)
+  function matchSilMat(m) {
+    if (LIGHT || islM.transmission > 0.01) return;   // day mode and see-through land keep the old silhouette look (a far proxy has no refraction pass)
+    m.color.copy(islM.color); m.emissive.copy(islM.emissive); m.emissiveIntensity = islM.emissiveIntensity;
+    m.roughness = islM.roughness; m.clearcoat = islM.clearcoat; m.clearcoatRoughness = islM.clearcoatRoughness;
+    m.envMapIntensity = islM.envMapIntensity; m.specularIntensity = islM.specularIntensity;
+    if (m.flatShading !== islM.flatShading) { m.flatShading = islM.flatShading; m.needsUpdate = true; }
   }
 
   const seen = new Set((() => { try { return JSON.parse(localStorage.getItem('navis-looked') || '[]'); } catch (_) { return []; } })());
@@ -226,8 +234,8 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
   }
 
   function requestWorkerProxy(I, pEntry) {
-    const seg = I.tiny ? 20 : 30;
-    const minY = -10;
+    const seg = I.tiny ? 40 : 80; /* fine enough to read as the same island from afar, and down to the soft feet (Ady, 13 Dec) */
+    const minY = undefined;
     if (!worker) {
       const d = TERRA.buildGeometryData(I, seg, minY);
       const g = buildThreeGeoFromBuffers(d);
@@ -905,6 +913,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       roofMat.envMap = islM.envMap; roofMat.attenuationColor.copy(islM.attenuationColor); roofMat.needsUpdate = true;
       proxyEntries.forEach((p) => { if (p.silMat) syncSilMatTheme(p.silMat); });
     }
+    proxyEntries.forEach((p) => { if (p.silMat) matchSilMat(p.silMat); });
     const dt = Math.min(.1, Math.max(0, s.t - lastT)); lastT = s.t;
     const inGod = !!(window.ISLAND_LAB && ISLAND_LAB.godMode);
     const inChart = inGod && ISLAND_LAB.viewMode === 'overview';
@@ -996,7 +1005,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
         if (p) p.curBlend = curB;
 
         const showHot = !!slot && curB > 0.005;
-        const showSil = useSil && p && p.silMesh && p.ready && curB < 0.995;
+        const showSil = useSil && p && p.silMesh && p.ready && curB < 0.5;   /* the stand-in is gone by the time the full island is half in, so the two are never drawn fully together */
 
         if (slot) {
           slot.root.visible = showHot;
@@ -1027,7 +1036,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
           p.grp.visible = !!(showSil || showProxyMist);
           if (p.silMesh) {
             p.silMesh.visible = !!showSil;
-            if (showSil && p.silMat) p.silMat.userData.uCut.value = curB;
+            if (showSil && p.silMat) p.silMat.userData.uCut.value = Math.min(1, curB * 2);
           }
           p.mistGrp.visible = showProxyMist;
           if (showProxyMist) {
