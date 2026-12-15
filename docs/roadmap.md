@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 15 Dec 2026, Gabriel's Claude: A5 merged (#49). A6: an eagle built in the maker from a spine, two legs and parts (`FAUNA.eagle`): our own, so free of the eagle model's CC BY-NC licence. It soars, as Gabriel asked of the eagle in `19`. Eagle vision keeps its model for now.
 - 15 Dec 2026, Gabriel's Claude: A4 merged (#48). A5: motion worked out from the body (`34`): two-joint IK feet that stay planted, gait by leg count, flap or soar by span, sway, glances, blinks, sleep, and character dials.
 - 15 Dec 2026, Gabriel's Claude: A3 merged (#47) on Gabriel's say; he asked for A4 to A7 overnight, each merged as it passes its checks. A4: parts that snap to the skin, the chimera's looks, and the chimera as a maker creature (her exact body, a skeleton from 03's bone places, the maker's own parts where hers are). Ady, please say how close the maker's chimera is (A4's "waiting on Ady").
 - 15 Dec 2026, Gabriel's Claude: A2 merged (#45) on Gabriel's say. Claimed A3: spine and limbs in `src/32-creature-body.js` (`ANIMA.body`, `ANIMA.skin`), two rough sketch creatures in `data/creatures.js` (two legs, four legs) and `npm run check:anima`. Ady's herd (`29`) is a likely first use for A8.
@@ -233,8 +234,8 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 | A2 | The maths: soft shapes, smooth union, surface nets, paint and bone weights, lofts, blades and surface search copied from `03` into `31` and a worker; the chimera's body rebuilt from them, the same as `03`'s number for number (the shaders move to A4) | done (#45) | Gabriel | A1 | |
 | A3 | Spine and limbs; bones and weights made from the shape (`32`, `npm run check:anima`) | done (#47) | Gabriel | A2 | |
 | A4 | Parts that snap to the skin; the chimera's parts as parts, with its glass, rim and pattern shaders (`33`) | done (#48) | Gabriel | A3 | How close the maker's chimera is |
-| A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character (`34`) | in PR | Gabriel | A4 | |
-| A6 | An eagle built in the maker | open | | A5 | On look |
+| A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character (`34`) | done (#49) | Gabriel | A4 | |
+| A6 | An eagle built in the maker (`FAUNA.eagle`) | in PR | Gabriel | A5 | On look |
 | A7 | The maker page (`maker.html`): shape, parts, paint, try it, blend, keep (saved on the server) | open | | A5 | |
 | A8 | Creatures in the sea: a creature tool in the God-View island maker, single creatures and herds | open | | A7 | |
 

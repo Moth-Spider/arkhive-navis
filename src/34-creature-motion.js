@@ -37,7 +37,7 @@ A.motion=function(c){const B=c.body.bones,bones=c.mesh.skeleton.bones,rig=c.rig,
     for(const l of legs){let ph=(cyc+l.phase)%1,dx=0,dy=0;
       if(ph<duty){dx=stride*(.5-ph/duty)}else{const u=(ph-duty)/(1-duty);dx=stride*(-.5+(u-Math.sin(TAU*u)/TAU));dy=.22*legLen*Math.sin(Math.PI*u)}
       const T={x:l.F.x+dx*wk,y:l.F.y+dy*wk-bob+drop};reach(l,T);
-      if(fk>0){bones[l.a].rotation.z+=fk*(-1.1-bones[l.a].rotation.z);bones[l.b].rotation.z+=fk*(1.5-bones[l.b].rotation.z);bones[l.f].rotation.z+=fk*(.6-bones[l.f].rotation.z)}}
+      if(fk>0){bones[l.a].rotation.z+=fk*(-1.35-bones[l.a].rotation.z);bones[l.b].rotation.z+=fk*(.5-bones[l.b].rotation.z);bones[l.f].rotation.z+=fk*(.4-bones[l.f].rotation.z)}   /* in flight the legs trail back under the tail */}
     // the free spine: sway and nod; the head glances; asleep the neck lowers
     let k=0;for(const i of free){const nearHead=headSide.has(i),w=ch.sway*(nearHead?1:1.4);
       bones[i].rotation.y=w*(.05*Math.sin(t*1.1+k)+.04*wk*Math.sin(cyc*TAU+k))+(i===head?(.35*noise(t*.4,3)+ch.drunk*.3*noise(t*.9,7))*(1-sk):0);
@@ -54,7 +54,7 @@ A.motion=function(c){const B=c.body.bones,bones=c.mesh.skeleton.bones,rig=c.rig,
     return stride*f/duty}
   const ease=(k,on,dt,r=2)=>k+((on?1:0)-k)*Math.min(1,dt*r);
   const canFly=c.parts.wings.length>0;   // no wings, no flight: 'fly' walks instead
-  return {state:st,canFly,
+  return {state:st,canFly,soar:!!soar,
     set(o){Object.assign(st,o);if(st.mode==='fly'&&!canFly)st.mode='walk';if(o.mode&&o.inPlace!==false&&st.inPlace){st.walkK=o.mode==='walk'?1:0;st.flyK=o.mode==='fly'?1:0;st.sleepK=o.mode==='sleep'?1:0}},
     // a still frame t seconds into the current mode, without moving the creature (for pictures and checks)
     time(t){st.walkK=st.mode==='walk'?1:0;st.flyK=st.mode==='fly'?1:0;st.sleepK=st.mode==='sleep'?1:0;st.t=t;pose(t);c.group.position.y=st.flyK*10;c.mesh.updateMatrixWorld(true)},
