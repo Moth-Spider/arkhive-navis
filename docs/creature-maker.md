@@ -76,3 +76,14 @@ Each part finds the skin the way `03` seats the chimera's eyes: from inside the 
 **The chimera in the maker.** `FAUNA.chimera.makerBody` gives her exact body (the same as `03`'s, still checked by `npm run ref:chimera`) a skeleton built from the places `03` hangs her 16 bones: body, head, thigh, shank and foot on each side, the wattle lobes, the comb and the rump. `FAUNA.chimera.spec()` adds the maker's own parts where hers are: eyes from `03`'s eye search, her beak values, her shell values, wings and a tail fan. The body is hers number for number; the parts are close but not the same, and Ady should say how close they need to be.
 
 `ANIMA.creature(spec)` builds the whole creature: the body in the worker, then the parts, as a group ready for the scene. `FAUNA.starts` lists the starting points.
+
+## Motion from the body (A5)
+
+`src/34-creature-motion.js`. Nothing is keyframed: `ANIMA.motion(creature)` works out the movement from the creature's own layout. It has four modes: `stand`, `walk`, `fly` and `sleep`.
+- **Feet that plant.** Each leg is solved with two-joint IK (hip and knee) in the side plane, with the knee bending the way it does at rest. A foot on the ground stays where it was put while the body goes over it.
+- **Gait by leg count.** Two legs step in turn. Four walk in the order back-left, front-left, back-right, front-right. Stride and pace come from the legs' length.
+- **Flap or soar by span.** Wings wider than the body is long soar on still wings with the odd beat, as the eagle in `19` does. Shorter wings beat. In flight the legs fold under. A creature with no wings walks when asked to fly.
+- **The rest.** Only spine bones that carry no leg sway, so a planted foot never lifts. The head glances, the eyes blink, the chest breathes. Asleep, the body folds down, the neck lowers and the eyes close.
+- **Character dials** (`spec.character`): `speed`, `stride`, `bounce`, `sway`, `blink`, and `drunk` (the chimera's stagger: a wandering heading and a list).
+
+`npm run check:anima` walks each starting point for three seconds. It checks that a foot on the ground moves less than a third as far as the body each frame (measured: about 0.006 against 0.14 to 0.16). It also checks that the wings move in flight.

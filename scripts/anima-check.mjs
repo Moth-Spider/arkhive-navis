@@ -1,7 +1,7 @@
 // The creature maker's spine and limbs (roadmap A3), checked on the sketch creatures in data/creatures.js:
 //   node scripts/anima-check.mjs [--out <folder>]   builds each one in the worker, checks it, and writes pictures (rest and posed) to the folder
 // Checks: the body is one piece; every point's bone weights add up to one; turning a knee moves the shin and leaves the head where it was;
-// the feet are on the ground; the parts are hung. Pictures: at rest, walking, flying and asleep, from the side and three-quarters.
+// the feet are on the ground; the parts are hung; walking, a foot on the ground stays put (A5); flying, the wings move. Pictures: at rest, walking, flying and asleep, from the side and three-quarters.
 // Needs Playwright with its Chromium, and three@0.147.0 in node_modules (npm install). Software GL, so slow but the same everywhere.
 import {createRequire} from 'node:module';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {fileURLToPath} from 'node:url';
@@ -27,6 +27,10 @@ for(const n of names){await p.evaluate(n=>TEST.make(n),n);const c=await p.evalua
   const want=Object.entries(c.kinds).filter(([k])=>['eye','beak','horn','shell','tail','wing','claws'].includes(k));if(want.length&&!c.parts)fails.push('no parts were hung');
   if((c.kinds.eye||0)&&c.eyes<1)fails.push('no eyes');if((c.kinds.wing||0)&&c.wings<1)fails.push('no wings');
   console.log(`${n}: ${c.shapes} shapes, ${c.bones} bones, ${c.points} points, ${c.parts} parts (${Object.entries(c.kinds).map(([k,v])=>k+(v>1?' x'+v:'')).join(', ')}), ${Math.round(c.ms)} ms; knee turned: shin moves ${k.shinMoves.toFixed(2)}, head ${k.headMovesAtMost.toExponential(1)}: `+(fails.length?'FAILS '+fails.join('; '):'ok'));
+  const w=await p.evaluate(n=>TEST.walkCheck(n),n);
+  if(!(w.plantedFrames>10&&w.footSlip<.3*w.bodyStep))fails.push(`a planted foot slides (${w.footSlip.toFixed(3)} a frame against the body's ${w.bodyStep.toFixed(3)})`);
+  if(w.canFly&&!(w.wingMoves>.2))fails.push('the wings do not move in flight');
+  console.log(`  walking: the body moves ${w.bodyStep.toFixed(3)} a frame, a planted foot ${w.footSlip.toFixed(3)} (${w.plantedFrames} frames on the ground)`+(w.canFly?`; flying: the wing turns through ${w.wingMoves.toFixed(2)}`:'')+(fails.length?': FAILS '+fails.join('; '):''));
   if(fails.length)bad++;
   for(const [mode,t] of [[null,0],['walk',.7],['fly',.35],['sleep',0]])for(const v of ['side','threeq']){const url=await p.evaluate(a=>TEST.shot(...a),[n,mode,v,t]);fs.writeFileSync(path.join(out,`${n}-${mode||'rest'}-${v}.png`),Buffer.from(url.split(',')[1],'base64'))}}
 console.log('pictures in',out);

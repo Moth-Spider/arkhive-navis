@@ -14,6 +14,7 @@
 <script src="../../src/31-creature-maths.js"></script>
 <script src="../../src/32-creature-body.js"></script>
 <script src="../../src/33-creature-parts.js"></script>
+<script src="../../src/34-creature-motion.js"></script>
 <script src="../../data/creatures.js"></script>
 <script>
 const W=640,H=420;
@@ -57,7 +58,16 @@ if(!navigator.webdriver)addEventListener('load',async()=>{const ui=document.crea
   await pick(Object.keys(FAUNA.starts)[0]);let last=performance.now();
   (function loop(){requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;if(drag==null)yaw+=.002;
     if(cur&&C[cur].motion)C[cur].motion.step(dt);const y=cur?C[cur].group.position.y:0;cam.position.set(Math.sin(yaw)*62,18+y,Math.cos(yaw)*62);cam.lookAt(0,8+y,0);R.render(scene,cam)})()});
-window.TEST={names:Object.keys(FAUNA.starts),views:Object.keys(VIEWS),make:async n=>{await make(n);return true},check,shot};
+// A5: walking for three seconds: does a foot on the ground stay put while the body goes over it? and do the wings move in flight?
+function walkCheck(name){const c=C[name],m=c.motion;ANIMA.rest(c);c.group.position.set(0,0,0);c.group.rotation.set(0,0,0);m.state.heading=0;m.state.t=0;m.set({mode:'walk',inPlace:false});m.state.walkK=1;m.state.flyK=0;m.state.sleepK=0;
+  const leg=c.rig.legs[0],fb=c.mesh.skeleton.bones[leg.bones[leg.bones.length-1]],rest=c.body.bones[leg.bones[leg.bones.length-1]].head,v=new THREE.Vector3(),pv=new THREE.Vector3();let body=0,planted=[],prev=null,bp=c.group.position.clone();
+  for(let i=0;i<90;i++){m.step(1/30);c.group.updateMatrixWorld(true);fb.getWorldPosition(v);const bd=c.group.position.distanceTo(bp);bp.copy(c.group.position);body+=bd;
+    if(prev&&v.y<rest.y+.08&&pv.y<rest.y+.08)planted.push(Math.hypot(v.x-pv.x,v.z-pv.z));pv.copy(v);prev=1}
+  planted.sort((a,b)=>a-b);const med=planted.length?planted[planted.length>>1]:1e9,bodyStep=body/89;
+  let wingMoves=0;if(c.parts.wings.length&&m.canFly){m.set({mode:'fly'});m.state.flyK=1;const w=c.parts.wings[0],r=[];for(let i=0;i<40;i++){m.step(1/30);r.push(w.rotation.x)}wingMoves=Math.max(...r)-Math.min(...r)}
+  m.set({mode:'stand'});ANIMA.rest(c);c.group.position.set(0,0,0);c.group.rotation.set(0,0,0);
+  return {bodyStep,footSlip:med,plantedFrames:planted.length,wingMoves,canFly:m.canFly}}
+window.TEST={names:Object.keys(FAUNA.starts),views:Object.keys(VIEWS),make:async n=>{await make(n);return true},check,shot,walkCheck};
 </script>
 </body>
 </html>
