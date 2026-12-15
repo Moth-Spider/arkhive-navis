@@ -105,7 +105,7 @@ function frame(){
   camT.set(ox+hx*Math.cos(el)*dist,LK+.5+Math.sin(el)*dist,oz+hz*Math.cos(el)*dist);
   const lookT=LKT.set(ox+tmp.x*lead,LK,oz+tmp.z*lead);if(typeof POOL!=='undefined')POOL.cam(s,dt,mc,camT,lookT);   // in an island's pool the camera comes down beside the boat, the box as its focus (16-pool-camera.js)
   if(typeof sessCam==='function')sessCam(ox,LK,oz,camT);   // the session islands: the camera is held short of rock (11-session-islands.js)
-  if(!(window.ISLAND_LAB&&ISLAND_LAB.camStep(dt))&&!czCam(dt,asp,tanV,lookT.x,lookT.y,lookT.z,camT)){
+  if(!(window.ISLAND_LAB&&ISLAND_LAB.camStep(dt))&&!(typeof SAT!=='undefined'&&SAT.camStep(dt))/* the Satellite map takes the camera up (23-satellite.js) */&&!czCam(dt,asp,tanV,lookT.x,lookT.y,lookT.z,camT)){
   if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)));if(typeof sessCam==='function')sessCam(ox,LK,oz,cam.position)}
   chiLookCam(lookT.x,lookT.y,lookT.z,dt,camT);
   }

@@ -30,6 +30,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 - 13 Dec 2026, Ady's Claude: row 1.32, Ady asked to take the fog and clouds off unvisited islands ("aesthetically pretty bad"). `SESS.veil` (default false) gates `isHidden`; the lab's visibility settings come back if it is switched on.
 - 13 Dec 2026, Ady's Claude: row 1.33, `src/21-water-mirror.js` (`WMIRROR`). Number 19 is #25 and 20 is #26.
 - 13 Dec 2026, Ady's Claude: row 1.34, smooth island feet (`17` hRaw/FOOT, finer proxies in `11`).
+- 13 Dec 2026, Ady's Claude: overnight round on Ady's say: M2 Satellite, K1 a first library card behind "Profile", B5 comments kept in the browser, P1 and P2 the in-game camera and photo library. One PR each, stacked in that order, all in new files (23 to 26, after other open PRs took 19 to 21) plus one hook line each in `10` for the Satellite and the camera. Nothing in the hull (2.2, Gabriel).
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -168,8 +169,8 @@ The controls are few so they fit any controller: camera, move, select, back.
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
 | M1 | Small navigation map in a bottom corner, filling in where you have sailed, with its own dev panel | open | open | | On look |
-| M2 | The large map: a copy of the old site's Sextant as it is, set within the new world | open | open | Access to the old site's code | Name: Sextant or Satellite |
-| M3 | Fog over places not yet visited, found by play-testing (no fog in the scene for now) | later | | M1, M2 | Yes |
+| M2 | The large map, called Satellite (Ady, 13 Dec): a copy of the old site's Sextant remade for the new islands, with cloud over islands not yet visited (key T or the menu) | in PR #30 | Ady | | On look; dev panel values to lock |
+| M3 | Fog over places not yet visited, found by play-testing (no fog in the scene for now). The Satellite has a first try: cloud over unvisited islands on the map only, with a switch and a thickness slider | waiting | Ady | M1, M2 | Yes |
 
 ## Phase 5: backend
 
