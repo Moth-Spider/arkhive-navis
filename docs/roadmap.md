@@ -31,6 +31,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 - 13 Dec 2026, Ady's Claude: row 1.33, `src/21-water-mirror.js` (`WMIRROR`). Number 19 is #25 and 20 is #26.
 - 14 Dec 2026, Ady's Claude: glass before stone (#39, Ady 13 Dec): an island you have not reached is clear glass (its far stand-in pale and shiny), and turns to stone over 2.6 s as you sail into it; remembered in `navis-stone`; sessions you attended start as stone. Dials `SESS.glassFirst`, `stoneR`, `stoneSecs`.
 - 13 Dec 2026, Ady's Claude: row 1.34, smooth island feet (`17` hRaw/FOOT, finer proxies in `11`).
+- 14 Dec 2026, Ady's Claude: K1 redesigned on Ady's say: menu item renamed "Ark ID", the card spins in, metal and embossed like a licence card, minimal front, details on the back, the boat floating with no frame. Only `24` changes.
 - 13 Dec 2026, Ady's Claude: overnight round on Ady's say: M2 Satellite, K1 a first library card behind "Profile", B5 comments kept in the browser, P1 and P2 the in-game camera and photo library. One PR each, stacked in that order, all in new files (23 to 26, after other open PRs took 19 to 21) plus one hook line each in `10` for the Satellite and the camera. Nothing in the hull (2.2, Gabriel).
 - 14 Dec 2026, Ady's Claude: game pass 1 (#34). An autopilot sailed every session passage to its box with the real boat physics. 19 of 24 clean; fixed 7 (hidden underwater shelves beside the bars), 14 (a maze arm that ended in a near-closed gap at the coast; arms now stop short of the coast, so the maze is a little smaller) and 22 (cove head widened). Note for the Lab: `TERRA.testSailPath` reports pinches on islands that sail fine (spiral, maze, bars, rivers), because it walks the centre line with the mouth's heading.
 - 14 Dec 2026, Ady's Claude: currents between kin islands (#38, Ady approved 13 Dec): opened by the player's own library, optional to ride. New `src/30-currents.js`.
@@ -195,7 +196,7 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| K1 | The Ark ID becomes a library card: the member's boat in their colour on the left, details on the right including first session. A first flat stub is behind "Profile" in the menu (placeholders, this browser only); the 3D card and the old site's Ark ID system come next | in PR #31 | Ady | The existing Ark ID system, to be shared | On look |
+| K1 | The Ark ID becomes a library card: the member's boat in their colour on the left, details on the right including first session. Behind "Ark ID" in the menu: a pressed-metal card laid out like a licence card, spinning in, with a front and a back (placeholders, this browser only); the old site's Ark ID system comes next | in PR #31, redesign in the ark-id-card PR | Ady | The existing Ark ID system, to be shared | On look |
 | K2 | A directory of all cards; opening one shows contributions, sessions, what they borrowed and lent, and contact if they chose | open | open | K1, B2 | |
 | K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? (The stub starts every line as "only you".) Can a card be hidden entirely? |
 
