@@ -202,7 +202,7 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| A1 | Reference pictures of today's chimera (`npm run ref:chimera`), and its build time | in PR | Gabriel | | |
+| A1 | Reference pictures of today's chimera (`npm run ref:chimera`), and its build time | in PR #44 | Gabriel | | |
 | A2 | The maths: soft shapes, smooth union, surface nets, lofts, blades, surface search and shaders copied from `03` into `20` and a worker | next | Gabriel | A1 | |
 | A3 | Spine and limbs; bones and weights made from the shape | open | | A2 | |
 | A4 | Parts that snap to the skin; the chimera's parts as parts | open | | A3 | How close the maker's chimera is |
