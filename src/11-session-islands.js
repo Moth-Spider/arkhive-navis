@@ -422,17 +422,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
       g.add(makeCrystals(x, u, cfg.riverW + 6, arch.userData.under, I.fallsCount || 520, slot.falls));
     }
     if (I.roof) {
-      const o = I.roof, nu = Math.max(2, Math.ceil((o.u0 - o.u1) / 8)), nx = Math.max(2, Math.ceil(2 * o.hw / 8)), pos = [], idx = [];
-      for (let j = 0; j <= nu; j++) for (let i = 0; i <= nx; i++) {
-        const u = o.u1 + (o.u0 - o.u1) * j / nu, lx = -o.hw + 2 * o.hw * i / nx, x = TERRA.riv(I, u) + lx;
-        pos.push(x, TERRA.roofY(I, x, u), u);
-      }
-      for (let j = 0; j < nu; j++) for (let i = 0; i < nx; i++) {
-        const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
-        const u = o.u1 + (o.u0 - o.u1) * (j + .5) / nu, x = TERRA.riv(I, u) - o.hw + 2 * o.hw * (i + .5) / nx;
-        if (o.hole && Math.hypot(x - o.hole[0], u - o.hole[1]) < o.hole[2]) continue;
-        idx.push(a, c, b, b, c, d);
-      }
+      const { pos, idx } = TERRA.vaultMesh(I);
       const rg = new THREE.BufferGeometry();
       rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       rg.setIndex(idx); rg.computeVertexNormals();

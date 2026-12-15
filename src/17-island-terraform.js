@@ -502,12 +502,18 @@
       h = 2 + Math.floor((h - 2) / st) * st + st * ss(0.88, 1, ((h - 2) / st) % 1);
     }
     if (I.roof) {
+      // Organic hill over a cave or tunnel (Ady, 13 Dec: no square slabs beside the passage).
+      // A rise, never a max() with a floor, so it blends into the ridges; the water carve below cuts the passage through it.
       const o = I.roof, ox = Math.abs(x - riv(I, u));
-      if (u < o.u0 + 20 && u > o.u1 - 20) {
-        const hole = o.hole && Math.hypot(x - o.hole[0], u - o.hole[1]) < o.hole[2] + 40;
-        if (!hole) {
-          h = Math.max(h, (o.y + 16) * ss(w, w + 26, ox) * (1 - ss(o.hw + 10, o.hw + 70, ox)) * ss(o.u0 + 20, o.u0 - 10, u) * ss(o.u1 - 20, o.u1 + 10, u));
-        }
+      if (d < rr) {
+        // The hill runs on, lower and broken, to the shore at the passage ends, so no flat shelf is left beside the water.
+        const n1 = fbm(x * 0.012 + sd, u * 0.012 - sd), n2 = fbm(u * 0.017 + sd * 3, x * 0.017 + 1.3);
+        const Wh = vaultW(I, u) + 60 + 70 * n1;
+        const end = ss(I.R * 1.05, o.u0 - 25, u + 60 * (n2 - 0.5)) * ss(o.u1 > -I.R * 0.5 ? o.u1 - 100 - 40 * (n1 - 0.5) : -I.R * 1.05, o.u1 + 10, u);
+        const q = ss(Wh, Wh * 0.45, ox) * end * ss(rr, rr - cfg.cliff, d);
+        const low = ss(I.R, o.u0, u) * ss(-I.R, o.u1, u);
+        const peak = (o.y + 24) * (0.5 + 0.5 * low) + 20 * (fbm(x * 0.021 - sd, u * 0.021 + sd) - 0.5) * 2;
+        if (q > 0 && peak > h) h += (peak - h) * q;
       }
     }
     if (I.steps && u > 0 && h > -2) {
@@ -639,20 +645,80 @@
     return Math.max(-60, h);
   }
 
-  function roofY(I, x, u) {
-    return I.roof.y + 5 * (fbm(x * 0.04 + I.seed * 3, u * 0.04) - 0.5) * 2
-      + 4 * ss(I.roof.hw - 30, I.roof.hw, Math.abs(x - riv(I, u)));
+  // Cave vault (Ady, 13 Dec: caves must look like real caves, not a flat lid). Every roof, cave or tunnel, is a rough
+  // rock arch: an inner ceiling that springs from the passage walls and an outer skin that joins the hill on both banks.
+  // Half-width of the vault at u: the passage, widening into a chamber round the pool.
+  function vaultW(I, u) {
+    let W = I.cfg.riverW * 0.5 - 2;
+    if (I.P > 0) {
+      const du = u - I.pu, r2 = (I.P + 8) * (I.P + 8) - du * du;
+      if (r2 > 0) W = Math.max(W, Math.sqrt(r2) + Math.abs(I.px - riv(I, u)));
+    }
+    return W + 6 * fbm(u * 0.02 + I.seed * 2.3, 4.1);
   }
+  // Ragged ends of the vault: the mouth (u0 side) and the far end (u1 side), varying across the width s in [-1, 1].
+  function vaultEnds(I, s) {
+    const o = I.roof, sd = I.seed * 5.1;
+    return [o.u1 + 16 * fbm(s * 1.7 + sd, 2.2), o.u0 - 18 * fbm(s * 1.9 - sd, 7.3) - 6 * (1 - s * s)];
+  }
+  // Inner ceiling height at local (x, u): springs low at the walls, rises to a rough crown with hanging knuckles.
+  function vaultIn(I, x, u) {
+    const o = I.roof, sd = I.seed * 5.1, W = vaultW(I, u);
+    const t = Math.min(1, Math.abs(x - riv(I, u)) / W);
+    const ch = I.P > 0 ? ss(I.P + 50, I.P * 0.4, Math.hypot(x - I.px, u - I.pu)) : 0;
+    const crown = o.y + 12 * ch + 7 * (fbm(x * 0.03 + sd, u * 0.03 - sd) - 0.5) * 2;
+    const spring = Math.min(18, o.y * 0.45);
+    const prof = Math.pow(Math.max(0, 1 - t * t), 0.55);
+    const knuckle = 6 * (1 - Math.abs(2 * vn(x * 0.07 + sd, u * 0.05 - sd) - 1)) ** 3;
+    return spring + (crown - spring - knuckle) * prof;
+  }
+  function hLoc(I, x, u) { const [dx, dz] = toWorldOffset(I, x, u); return hAt(I, dx, dz); }
+
+  function roofY(I, x, u) { return vaultIn(I, x, u); }
 
   function ceilAt(I, dx, dz) {
     if (!I.roof) return Infinity;
     const [lx, u] = toLocal(I, dx, dz);
     const o = I.roof;
     if (u > o.u0 || u < o.u1) return Infinity;
-    const ox = Math.abs(lx - riv(I, u));
-    if (ox > o.hw) return Infinity;
+    const W = vaultW(I, u), s = (lx - riv(I, u)) / W;
+    if (Math.abs(s) > 1) return Infinity;
+    const [ua, ub] = vaultEnds(I, s);
+    if (u < ua || u > ub) return Infinity;
     if (o.hole && Math.hypot(lx - o.hole[0], u - o.hole[1]) < o.hole[2]) return Infinity;
-    return roofY(I, lx, u);
+    return vaultIn(I, lx, u);
+  }
+
+  // Vault mesh in island-local (x, y, u): inner ceiling, outer skin, and the faces that close them (mouth, far end, sides).
+  // Both skins meet at the sky-hole's edge, so the rock thins to a lip there.
+  function vaultMesh(I) {
+    const o = I.roof, sd = I.seed * 5.1, nx = 18, nu = Math.max(4, Math.ceil((o.u0 - o.u1) / 6)), N = (nx + 1) * (nu + 1);
+    const pos = new Array(N * 6), idx = [], keep = [];
+    for (let j = 0; j <= nu; j++) for (let i = 0; i <= nx; i++) {
+      const s = -1 + 2 * i / nx, [ua, ub] = vaultEnds(I, s), u = ua + (ub - ua) * j / nu, c = riv(I, u), W = vaultW(I, u);
+      const xi = c + s * W, yi = vaultIn(I, xi, u);
+      let xo = c + s * (W + 8);
+      const bl = hLoc(I, c - W - 8, u), br = hLoc(I, c + W + 8, u), base = bl + (br - bl) * (s + 1) / 2 - 1;
+      let yo = Math.max(base + 10 * Math.sqrt(Math.max(0, 1 - s * s)) + 6 * (fbm(xi * 0.05 - sd, u * 0.05 + sd) - 0.5) * 2, yi + 8);
+      let hole = false;
+      if (o.hole) {
+        const r = Math.hypot(xi - o.hole[0], u - o.hole[1]), k = ss(o.hole[2], o.hole[2] + 36, r);
+        yo = yi + (yo - yi) * k; xo = xi + (xo - xi) * k; hole = r < o.hole[2];
+      }
+      const v = j * (nx + 1) + i;
+      pos[v * 3] = xi; pos[v * 3 + 1] = yi; pos[v * 3 + 2] = u;
+      pos[(N + v) * 3] = xo; pos[(N + v) * 3 + 1] = yo; pos[(N + v) * 3 + 2] = u;
+      keep[v] = !hole;
+    }
+    const quad = (a, b, c, d) => idx.push(a, c, b, b, c, d);
+    for (let j = 0; j < nu; j++) for (let i = 0; i < nx; i++) {
+      const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+      if (!keep[a] || !keep[b] || !keep[c] || !keep[d]) continue;
+      quad(a, b, c, d); quad(N + b, N + a, N + d, N + c);
+    }
+    for (let i = 0; i < nx; i++) { const a = i, e = nu * (nx + 1) + i; quad(N + a, N + a + 1, a, a + 1); quad(e, e + 1, N + e, N + e + 1); }
+    for (let j = 0; j < nu; j++) { const a = j * (nx + 1), b = a + nx; quad(a, a + nx + 1, N + a, N + a + nx + 1); quad(N + b, N + b + nx + 1, b, b + nx + 1); }
+    return { pos, idx };
   }
 
   // Upstream water current vector [fx, fz] in world units/sec (0 outside waters or on land)
@@ -887,7 +953,7 @@
     PRESET_MAP,
     vh, vn, fbm, ss,
     riv, toLocal, toWorldOffset,
-    plan, hAt, roofY, ceilAt, flowAt,
+    plan, hAt, roofY, ceilAt, vaultMesh, flowAt,
     buildGeometryData,
     testSailPath,
     serializePlan,
