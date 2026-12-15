@@ -14,7 +14,7 @@ Noah's Arkhive: a 3D sea (three.js r147, plain scripts, no build step) with a gl
 - Voice: in text about the artistic work use "we". The artist name is **ekabo donyi ezhava**, always all lowercase. Organisation names: Moth London (Moth) and Spider London (Spider).
 
 ## Hard rules
-- **No secrets in the repo, ever**: no keys, tokens, passwords, service-account files, `.env`. `.gitignore` covers the usual ones, but do not rely on it. If one is committed by mistake, tell the others at once and rotate it.
+- **Public keys only (Ady, 13 Dec 2026).** The repo is public, so anything in it can be copied by anyone. Public, read-only keys made to be used in the browser may go in, such as Supabase's publishable (anon) key, as long as the database's own rules let it read only what anyone may read. **Secret keys stay out, ever**: the service-role key, admin or write tokens, passwords, service-account files, `.env`. `.gitignore` covers the usual ones, but do not rely on it. If a secret is committed by mistake, tell the others at once and rotate it.
 - No tracking, analytics, ads or third-party scripts beyond three.js from the CDN.
 - Nothing personal is collected. Any shared-sea data must be anonymous (see `docs/online-plan.md`).
 - Do not change the **locked values** (`docs/locked-values.md`) without Ady's say-so. In particular `ISL.z` stays 2430 for testing until Ady says to restore 27420.

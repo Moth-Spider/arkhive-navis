@@ -21,6 +21,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 - 15 Dec 2026, Gabriel's Claude: merged P4 eagle vision (#43) on Gabriel's say, before Ady's look; Ady, changes welcome in a follow-up. The eagle model is CC BY-NC (see assets/eagle.LICENSE.md).
 - 14 Dec 2026, Gabriel's Claude: P4 (#43) reworked on Gabriel's notes: the eagle soars on still wings (a new slow clip) with only the odd wingbeat, legs folded under the body, and the border is now monotone shadow instead of pink and rainbow.
 - 14 Dec 2026, Gabriel's Claude: claimed P4 (eagle vision, #43), a new row Gabriel asked for. Draft with dials at the top of `src/19-eagle-vision.js`; Ady, please look at the border and the eagle when you can.
+- 13 Dec 2026, Ady's Claude: Ady changed the key rule. Public, read-only browser keys may go in the repo; secret keys never. #17's key stays (B1 resolved).
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -68,7 +69,7 @@ Read `CLAUDE.md` and `docs/locked-values.md` first. In short:
 7. The sky always has loose clouds. No fog for now.
 8. The boat's glass reflects the water's pattern.
 
-**Hard rules.** No secrets, keys or tokens in the repo. No tracking, analytics, ads or third-party scripts beyond three.js. Nothing personal collected without a clear reason and the member's choice. No people's names in public data files. Keep the script load order and do not reformat files.
+**Hard rules.** Public, read-only browser keys (such as Supabase's publishable key) may go in the repo; secret keys, write or admin tokens and passwords never do. No tracking, analytics, ads or third-party scripts beyond three.js. Nothing personal collected without a clear reason and the member's choice. No people's names in public data files. Keep the script load order and do not reformat files.
 
 **Framing.** Avoid "treasure", looting and collecting words; members carry and keep company with items. No counts, rarity, leaderboards or completion percentages. The game is a collective project of Moth and Spider and its members, so it draws on no one person's own artistic practice.
 
@@ -161,7 +162,7 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| B1 | Read sessions, items and covers from the database | done (#17) | Gabriel | | Yes: #17 puts the database's public read-only key in the repo, against the "no keys" hard rule. Merged on Gabriel's say on 13 Dec; Ady's view still wanted, and it can come out again if Ady says no |
+| B1 | Read sessions, items and covers from the database | done (#17) | Gabriel | | Resolved: the public read-only key stays (Ady, 13 Dec); the rule now allows public browser keys |
 | B2 | Member login, for attendees only | open | open | Which store, who holds the account | Yes |
 | B3 | Claiming your name: your own contributions already in your library, the islands of your sessions visible, others hidden until visited | open | open | B2 | |
 | B4 | Ledger, library and visits kept in the archive instead of the browser | open | open | B2, 2.1 | |

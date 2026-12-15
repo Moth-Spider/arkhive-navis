@@ -6,7 +6,7 @@ The islands and their boxes (`src/11-session-islands.js`) are built straight awa
 - One read-only view, `sea_sessions`: for each London session, its number, date, themes and place, plus each item's title, media, author, library status, what it responds to, and the cover a curator added in MANGO (a path in the public `covers` bucket). Apart from the cover, that's the same as `data/sessions.js`.
 - There are no people in it: nobody who brought, borrowed or read anything, no Ark IDs, no names. Nothing is written, and nothing about the person sailing is sent.
 - It uses a plain `fetch`, not the Supabase library, so no extra script is loaded.
-- The key in the file is Supabase's *publishable* key, which is public by design: it can only read what the database already lets anyone read. It is still a key in the repo, against the hard rule, so **Ady decides** whether it stays. Without it, the islands simply stay as `data/sessions.js` has them.
+- The key in the file is Supabase's *publishable* key, which is public by design: it can only read what the database already lets anyone read. Ady agreed on 13 Dec 2026 that it stays: the rule now allows public, read-only browser keys (see `CLAUDE.md`). Never put the service-role key or any write key here. Without it, the islands simply stay as `data/sessions.js` has them.
 
 ## If the read fails
 Nothing changes: the islands stay as `data/sessions.js` has them. The sea never depends on the MANGO website, only on its database, and not even on that.
@@ -35,6 +35,5 @@ grant select on public.sea_sessions to anon, authenticated;
 ```
 
 ## Open questions
-- Ady: whether the key may stay.
 - The dev panel's "go to session" list is made once at load, so a session that arrives live isn't in it until the page is reloaded.
 - The island layout depends on how many items each session has. If a session gains items, its island grows and the ones after it can shift a little.
