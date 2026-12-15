@@ -47,7 +47,8 @@ function frame(){
   // move (bow is -x in the model)
   fwd.set(-Math.cos(s.h),0,Math.sin(s.h));
   const px0=s.x,pz0=s.z;if(s.vb===undefined){s.vb=0;s.fwdT=0;s.swP=0;s.swR=0}const vT=s.v+s.vb;s.x+=fwd.x*vT*dt;s.z+=fwd.z*vT*dt;
-  if(Math.abs(s.z-ISL.z)<ISL.R*1.6&&islHit(s.x,s.z,fwd.x,fwd.z)){const f0x=-Math.cos(h0),f0z=Math.sin(h0);if(!islHit(px0,pz0,f0x,f0z)){s.x=px0;s.z=pz0;s.h=h0;s.v=0;s.vb=0;s.yv=0;fwd.set(f0x,0,f0z)}else if(s.v+s.vb>0){s.x=px0;s.z=pz0;s.v=0;s.vb=0}}   // the island is solid
+  if(Math.abs(s.z-ISL.z)<ISL.R*1.6&&islHit(s.x,s.z,fwd.x,fwd.z)&&window.boatSlide){boatSlide(s,px0,pz0,h0,(x,z,h)=>islHit(x,z,-Math.cos(h),Math.sin(h)));fwd.set(-Math.cos(s.h),0,Math.sin(s.h))}   /* slides along rock, 19-boat-slide.js */
+  else if(Math.abs(s.z-ISL.z)<ISL.R*1.6&&islHit(s.x,s.z,fwd.x,fwd.z)){const f0x=-Math.cos(h0),f0z=Math.sin(h0);if(!islHit(px0,pz0,f0x,f0z)){s.x=px0;s.z=pz0;s.h=h0;s.v=0;s.vb=0;s.yv=0;fwd.set(f0x,0,f0z)}else if(s.v+s.vb>0){s.x=px0;s.z=pz0;s.v=0;s.vb=0}}   // the island is solid
   if(window.sessHit)sessHit(s,px0,pz0,h0);   // the session islands are solid too, their rivers are not (11-session-islands.js)
   // the following wave: after she has rowed forward for a while, a long bump comes up from behind and carries her on
   swDir(dt);
@@ -104,7 +105,7 @@ function frame(){
   camT.set(ox+hx*Math.cos(el)*dist,LK+.5+Math.sin(el)*dist,oz+hz*Math.cos(el)*dist);
   const lookT=LKT.set(ox+tmp.x*lead,LK,oz+tmp.z*lead);if(typeof POOL!=='undefined')POOL.cam(s,dt,mc,camT,lookT);   // in an island's pool the camera comes down beside the boat, the box as its focus (16-pool-camera.js)
   if(typeof sessCam==='function')sessCam(ox,LK,oz,camT);   // the session islands: the camera is held short of rock (11-session-islands.js)
-  if(!(window.ISLAND_LAB&&ISLAND_LAB.camStep(dt))&&!czCam(dt,asp,tanV,lookT.x,lookT.y,lookT.z,camT)){
+  if(!(window.ISLAND_LAB&&ISLAND_LAB.camStep(dt))&&!(typeof SAT!=='undefined'&&SAT.camStep(dt))/* the Satellite map takes the camera up (23-satellite.js) */&&!czCam(dt,asp,tanV,lookT.x,lookT.y,lookT.z,camT)){
   if(isFinite(camT.x+camT.y+camT.z)){if(!isFinite(cam.position.x+cam.position.y+cam.position.z))cam.position.copy(camT);cam.position.lerp(camT,1-Math.exp(-dt*(7-3*mc)));if(typeof sessCam==='function')sessCam(ox,LK,oz,cam.position)}
   chiLookCam(lookT.x,lookT.y,lookT.z,dt,camT);
   }
@@ -113,6 +114,6 @@ function frame(){
   updateFleet(dt,s);
   spdEl.textContent=(Math.abs(s.v)*.5).toFixed(1)+' kn';llStep(s,dt);
   if(typeof EAGLE!=='undefined')EAGLE.step(dt,s);   // eagle vision: the camera rides with the eagle (19-eagle-vision.js)
-  R.render(S,cam);
+  if(!(typeof PHOTO!=='undefined'&&PHOTO.render()))R.render(S,cam);   // the camera's viewfinder draws the frame through its effects (26-camera.js)
 }
 cam.position.set(0,15,40);frame();

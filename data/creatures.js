@@ -1,4 +1,4 @@
-// ---- FAUNA: the creature maker's starting points (roadmap A2 onwards). Each is a recipe that ANIMA (src/20-creature-maths.js) turns into a body.
+// ---- FAUNA: the creature maker's starting points (roadmap A2 onwards). Each is a recipe that ANIMA (src/31-creature-maths.js) turns into a body.
 // For now one: Ady's chimera, its melted body made the same way 03 makes it, so the maker starts from her creature exactly. 03 stays the source of truth:
 // the values below are copied line for line from src/03-chimera-model.js (PH, MOUTH and the body colours, all LOCKED, Ady's), and npm run ref:chimera
 // checks that this copy still makes the same body as 03, number for number. If 03 changes, copy its values again here.

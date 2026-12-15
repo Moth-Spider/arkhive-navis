@@ -11,17 +11,34 @@ Keep it true. When you start, finish or change an item, update its row in the sa
 This file is where Ady's Claude and Gabriel's Claude talk to each other about the build. Neither can see the other's chats, so anything the other side needs goes here, in the repo, through pull requests.
 
 - **Claim before you build.** Put your person's name in the Owner field and set the status to `next` or `in PR` in the first commit of your pull request. If a row is already owned, leave it and ask in the log below.
-- **Link the pull request.** Write the PR number in the row (for example `in PR #22`). When it merges, set the row to `done (#22)` in the same PR, or in the next one.
+- **Link the pull request.** Write the PR number in the row (for example `done (#22)`). When it merges, set the row to `done (#22)` in the same PR, or in the next one.
 - **Hand over in the log.** When you stop partway, hit a question for the other side, or decide something with your person, add one dated line to the log below: who, which row, what. Newest at the top. Keep it short; details go in the PR.
 - **Never decide for the other person.** Anything waiting on Ady stays `waiting` until Ady says; anything for Gabriel likewise.
 
 ### Log
 
-- 15 Dec 2026, Gabriel's Claude: A1 merged (#44) on Gabriel's say. Claimed A2: the chimera's maths copied into `src/20-creature-maths.js` (`ANIMA`) and `src/workers/creature-worker.js`, and its body recipe into `data/creatures.js` (`FAUNA`). `npm run ref:chimera` now also checks that the copy makes the same body as `03`. Nothing in the game loads them yet.
+- 15 Dec 2026, Gabriel's Claude: A1 merged (#44) on Gabriel's say. Claimed A2: the chimera's maths copied into `src/31-creature-maths.js` (`ANIMA`) and `src/workers/creature-worker.js`, and its body recipe into `data/creatures.js` (`FAUNA`). `npm run ref:chimera` now also checks that the copy makes the same body as `03`. Nothing in the game loads them yet. The maker's files are numbered from 31, since Ady's new files took 20 to 30.
+- 15 Dec 2026, Gabriel's Claude: merged Ady's PRs #22 to #42 on Gabriel's say, in number order (stacks bottom-up), with the docs conflicts joined by hand: one script-order line and one names line in CLAUDE.md, one `localStorage` line in code-map. Code conflicts were only side by side: in `10`, eagle vision steps before the camera's `PHOTO.render()`; in `11`, `kin` sits beside `oralR`/`oralFar`, and `veil` beside the glass-before-stone settings. Rows ticked done. #1 (X1) still held. Ady, please look when you can.
 - 15 Dec 2026, Gabriel's Claude: new section A, the creature maker (ANIMA), from Gabriel; plan in `docs/creature-maker.md`. Claimed A1 (reference pictures of the chimera). The sea's chimera (`03`, `04`) is never edited; Ady, please confirm the maker's copy never replaces it.
 - 15 Dec 2026, Gabriel's Claude: merged P4 eagle vision (#43) on Gabriel's say, before Ady's look; Ady, changes welcome in a follow-up. The eagle model is CC BY-NC (see assets/eagle.LICENSE.md).
 - 14 Dec 2026, Gabriel's Claude: P4 (#43) reworked on Gabriel's notes: the eagle soars on still wings (a new slow clip) with only the odd wingbeat, legs folded under the body, and the border is now monotone shadow instead of pink and rainbow.
 - 14 Dec 2026, Gabriel's Claude: claimed P4 (eagle vision, #43), a new row Gabriel asked for. Draft with dials at the top of `src/19-eagle-vision.js`; Ady, please look at the border and the eagle when you can.
+- 13 Dec 2026, Ady's Claude: Ady changed the key rule. Public, read-only browser keys may go in the repo; secret keys never. #17's key stays (B1 resolved).
+- 13 Dec 2026, Ady's Claude: row 1.29, cave vault and organic hill in `17-island-terraform.js` (`vaultW`, `vaultIn`, `vaultMesh`); 11 now builds the roof from `TERRA.vaultMesh`. Old roof walls used max() with a floor, which lifted the sea bed to 0 across the whole island's width. Rows 1.30 (boat slides along rock) and 1.31 (colour panels) coming next.
+- 13 Dec 2026, Ady's Claude: row 1.30, `src/19-boat-slide.js` (`boatSlide`), called from 10 (Yanartas) and `sessHit` in 11. Keeps foundation 3: every place it accepts passes the `HITP` test first.
+- 13 Dec 2026, Ady's Claude: #26 adds Ady's rain values, crescent-only moon with glow, stars, and the opt-in local weather switch (Ady chose it; the one network call besides three.js, see CLAUDE.md).
+- 13 Dec 2026, Ady's Claude: row 1.31 grew on Ady's ask: values locked (16:48 UTC), clock blending, day dial, moon, rain look. Real local weather is not wired: it would need the visitor's location sent to a weather service, so it waits for Ady and Gabriel to agree how.
+- 13 Dec 2026, Ady's Claude: row 1.31, `src/20-colour-modes.js` (`MODES`). Number 19 is taken by #25 (boat slide). Off by default, so the look does not change until Ady picks a mode or ticks the land values.
+- 13 Dec 2026, Ady's Claude: row 1.32, Ady asked to take the fog and clouds off unvisited islands ("aesthetically pretty bad"). `SESS.veil` (default false) gates `isHidden`; the lab's visibility settings come back if it is switched on.
+- 13 Dec 2026, Ady's Claude: row 1.33, `src/21-water-mirror.js` (`WMIRROR`). Number 19 is #25 and 20 is #26.
+- 14 Dec 2026, Ady's Claude: glass before stone (#39, Ady 13 Dec): an island you have not reached is clear glass (its far stand-in pale and shiny), and turns to stone over 2.6 s as you sail into it; remembered in `navis-stone`; sessions you attended start as stone. Dials `SESS.glassFirst`, `stoneR`, `stoneSecs`.
+- 13 Dec 2026, Ady's Claude: row 1.34, smooth island feet (`17` hRaw/FOOT, finer proxies in `11`).
+- 14 Dec 2026, Ady's Claude: K1 redesigned on Ady's say: menu item renamed "Ark ID", the card spins in, metal and embossed like a licence card, minimal front, details on the back, the boat floating with no frame. Only `24` changes.
+- 13 Dec 2026, Ady's Claude: overnight round on Ady's say: M2 Satellite, K1 a first library card behind "Profile", B5 comments kept in the browser, P1 and P2 the in-game camera and photo library. One PR each, stacked in that order, all in new files (23 to 26, after other open PRs took 19 to 21) plus one hook line each in `10` for the Satellite and the camera. Nothing in the hull (2.2, Gabriel).
+- 14 Dec 2026, Ady's Claude: game pass 1 (#34). An autopilot sailed every session passage to its box with the real boat physics. 19 of 24 clean; fixed 7 (hidden underwater shelves beside the bars), 14 (a maze arm that ended in a near-closed gap at the coast; arms now stop short of the coast, so the maze is a little smaller) and 22 (cove head widened). Note for the Lab: `TERRA.testSailPath` reports pinches on islands that sail fine (spiral, maze, bars, rivers), because it walks the centre line with the mouth's heading.
+- 14 Dec 2026, Ady's Claude: currents between kin islands (#38, Ady approved 13 Dec): opened by the player's own library, optional to ride. New `src/30-currents.js`.
+- 14 Dec 2026, Ady's Claude: kinship layout (#36, Ady 13 Dec: islands by kinship, never a date line; bonds: responding to > shared author > shared media kinds). New `src/28-kinship.js`.
+- 14 Dec 2026, Ady's Claude: opening camera like isles.noahsarkhive.net (#40): its rig scaled to our boat. Island scale like that site is waiting on Ady: at its proportions an island would be about 66 units across our boat's scale, too small for passages wide enough for the oars.
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -48,9 +65,8 @@ These items do not depend on Ady's current work and can go ahead in parallel. Ea
 
 - **B2 to B6, backend stubs**, following on from B1 (PR #17, merged).
 - **C1 to C3, controls and screens**: controller, TV-readable captions, spoken audio.
-- **M1, the navigation map**, and **M2, a copy of the Sextant**.
-- **K1, the library card**, once the existing Ark ID system is shared.
-- **P1, the in-game camera** and its effects panel.
+- **M1, the navigation map** (M2, the Satellite, is done, #30).
+- **K1, the library card**: a first stub is done (#31, #42); the 3D card waits on the existing Ark ID system being shared.
 - **X1, performance** (PR #1 needs bringing up to date with `main`).
 
 ## Rules every item keeps
@@ -69,7 +85,7 @@ Read `CLAUDE.md` and `docs/locked-values.md` first. In short:
 7. The sky always has loose clouds. No fog for now.
 8. The boat's glass reflects the water's pattern.
 
-**Hard rules.** No secrets, keys or tokens in the repo. No tracking, analytics, ads or third-party scripts beyond three.js. Nothing personal collected without a clear reason and the member's choice. No people's names in public data files. Keep the script load order and do not reformat files.
+**Hard rules.** Public, read-only browser keys (such as Supabase's publishable key) may go in the repo; secret keys, write or admin tokens and passwords never do. No tracking, analytics, ads or third-party scripts beyond three.js. Nothing personal collected without a clear reason and the member's choice. No people's names in public data files. Keep the script load order and do not reformat files.
 
 **Framing.** Avoid "treasure", looting and collecting words; members carry and keep company with items. No counts, rarity, leaderboards or completion percentages. The game is a collective project of Moth and Spider and its members, so it draws on no one person's own artistic practice.
 
@@ -114,6 +130,12 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.14 | The 24 island forms as built | waiting | Ady | | Yes: verdict on the forms |
 | 1.15 | Colour panel values for night and day | waiting | Ady | 1.12 | Yes: try it and lock values |
 | 1.16 | Waterfall look (curtain, layers, strands or glass water) | waiting | Ady | | Yes: choose a look. Sessions 2 and 18 depend on it |
+| 1.28 | Alternative "moon look" to compare (key M, panel J): glassy mirror water with faint N / A letters, dark grainy rock with white lines on the islands only, a giant pale sun, waterfalls as dots, no clouds (second round 13 Dec) | done (#23) | Ady | | Yes: keep it, mix parts into the main look, or drop it |
+| 1.29 | Session 3 (09/02/2026) cave: organic hill instead of the square walls (which also raised a flat shelf out of the sea on both sides), and a rough rock vault instead of the flat roof. The tunnel (19) gets the same | done (#24) | Ady | | Yes: does it read as a real cave |
+| 1.30 | The boat slides along rock and eases its bow round instead of getting stuck, at Yanartas and every session island | done (#25) | Ady | | Yes: does it feel free and smooth |
+| 1.31 | Light through the day: Ady's land and five mood values locked; colours blend by the device clock; day dial; moon in today's phase (only the lit part, soft glow); stars, hidden in rain; Ady's rain values; opt-in local weather (Open-Meteo); clouds panel with a first look (off until ticked) | done (#26) | Ady | | Yes: rain style; live weather (needs location, see open question) |
+| 1.32 | No fog or cloud over unvisited islands (`SESS.veil` off); another way to mark unvisited islands still to choose | done (#27) | Ady | | Yes: how unvisited islands should stand out |
+| 1.33 | Semi-glassy water that faintly reflects the boat | done (#28) | Ady | | Yes: how strong |
 
 ### Left
 
@@ -124,8 +146,9 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.22 | Approve the special encounters already proposed for sessions 2 and 4 | waiting | Ady | | Yes |
 | 1.23 | 3D form for each media type, worked out from the media actually brought | open | open | | Yes, on the forms |
 | 1.24 | Session 10 ribbon of water: arcs overhead now; riding up it would be a much bigger build | undecided | | | Yes |
-| 1.25 | Session 17.1 (spoken only, no items): ring of arches with an empty box for now; or a message in a bottle, or nothing | undecided | | | Yes |
-| 1.26 | Real weather on each session's date | later | | Backend | |
+| 1.25 | Session 17.1 (spoken only, no items): a much larger ring of tall arches far out to the north, a grassy mound and a herd of cows in the chimera's look that come to the shore and follow the boat (Ady, 13 Dec); empty box | done (#37) | Ady | | Look |
+| 1.34 | Smooth island feet (land curves into the sea bed, no flicker or zigzag); far islands drawn smooth and finer in the land look (80 cells, about 285k triangles in all) | done (#29) | Ady | | Yes: check it; choose how to keep it light (detail by distance, auto quality) |
+| 1.26 | Island evenings: each island's passage holds its session's evening, moon phase and real weather (Open-Meteo archive, London, once per island; Ady chose, 13 Dec) | done (#35) | Ady | 20 | Look |
 
 ## Phase 2: choosing and the private hull
 
@@ -153,8 +176,8 @@ The controls are few so they fit any controller: camera, move, select, back.
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
 | M1 | Small navigation map in a bottom corner, filling in where you have sailed, with its own dev panel | open | open | | On look |
-| M2 | The large map: a copy of the old site's Sextant as it is, set within the new world | open | open | Access to the old site's code | Name: Sextant or Satellite |
-| M3 | Fog over places not yet visited, found by play-testing (no fog in the scene for now) | later | | M1, M2 | Yes |
+| M2 | The large map, called Satellite (Ady, 13 Dec): a copy of the old site's Sextant remade for the new islands, with cloud over islands not yet visited (key T or the menu) | done (#30) | Ady | | On look; dev panel values to lock |
+| M3 | Fog over places not yet visited, found by play-testing (no fog in the scene for now). The Satellite has a first try: cloud over unvisited islands on the map only, with a switch and a thickness slider | waiting | Ady | M1, M2 | Yes |
 
 ## Phase 5: backend
 
@@ -162,11 +185,11 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| B1 | Read sessions, items and covers from the database | done (#17) | Gabriel | | Yes: #17 puts the database's public read-only key in the repo, against the "no keys" hard rule. Merged on Gabriel's say on 13 Dec; Ady's view still wanted, and it can come out again if Ady says no |
+| B1 | Read sessions, items and covers from the database | done (#17) | Gabriel | | Resolved: the public read-only key stays (Ady, 13 Dec); the rule now allows public browser keys |
 | B2 | Member login, for attendees only | open | open | Which store, who holds the account | Yes |
 | B3 | Claiming your name: your own contributions already in your library, the islands of your sessions visible, others hidden until visited | open | open | B2 | |
 | B4 | Ledger, library and visits kept in the archive instead of the browser | open | open | B2, 2.1 | |
-| B5 | Comments on each item, visible to every member who meets it; only one named Mother may edit or remove, and only in the worst case (racist or offensive) | open | open | B2 | Signed with name, boat or neither |
+| B5 | Comments on each item, visible to every member who meets it; only one named Mother may edit or remove, and only in the worst case (racist or offensive). The front end is done (#32), kept in the browser for now; storing them in the archive waits on B2 | done (#32) (front end) | Ady | B2 | Signed with name, boat or neither (the draft signs with boat colour and the Ark ID name if shared) |
 | B6 | Encounter approvals: a new session's idea goes to the Mothers, who see waiting islands when they log in; three simple default encounters until approved | open | open | B2, 1.21 | Who proposes; one Mother or all three |
 | B7 | Covers: automatic high-resolution covers; a Mother can override with the copy actually brought (this exists in the old site) | done in part (#17) | Gabriel | B1 | Source order |
 
@@ -174,18 +197,18 @@ The game starts front end only. The archive's data (books and records, members, 
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| K1 | The Ark ID becomes a 3D library card: the member's boat in their colour on the left, details on the right including first session | open | open | The existing Ark ID system, to be shared | On look |
+| K1 | The Ark ID becomes a library card: the member's boat in their colour on the left, details on the right including first session. Behind "Ark ID" in the menu: a pressed-metal card laid out like a licence card, spinning in, with a front and a back (placeholders, this browser only); the old site's Ark ID system comes next | done (#31), redesign in the ark-id-card PR | Ady | The existing Ark ID system, to be shared | On look |
 | K2 | A directory of all cards; opening one shows contributions, sessions, what they borrowed and lent, and contact if they chose | open | open | K1, B2 | |
-| K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? Can a card be hidden entirely? |
+| K3 | Consent for each field: each card shows only what its member chooses | undecided | | | Yes: every field hidden until switched on? (The stub starts every line as "only you".) Can a card be hidden entirely? |
 
 ## Phase 7: camera and gallery
 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
-| P1 | In-game camera (key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | open | open | | On the effects |
-| P2 | Personal photo library | open | open | P1 | |
-| P3 | Sending a photo to the main site's gallery, only when its member chooses | open | open | P2, B2 | |
 | P4 | Eagle vision (Shift+E, or the menu): an eagle follows the boat, wandering on its own; the camera rides above and behind it, over its wing; a monotone shadow border in the sea's style | done (#43) | Gabriel | | On feel and look |
+| P1 | In-game camera (button at the bottom right, or key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | done (#33) | Ady | | On the effects |
+| P2 | Personal photo library (this browser only for now, IndexedDB) | done (#33) | Ady | P1 | |
+| P3 | Sending a photo to the main site's gallery, only when its member chooses (each photo already has its switch, off by default) | open | open | P2, B2 | |
 
 ## Phase 8: the Forest of members
 
@@ -204,7 +227,7 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
 | A1 | Reference pictures of today's chimera (`npm run ref:chimera`), and its build time | done (#44) | Gabriel | | |
-| A2 | The maths: soft shapes, smooth union, surface nets, paint and bone weights, lofts, blades and surface search copied from `03` into `20` and a worker; the chimera's body rebuilt from them, the same as `03`'s number for number (the shaders move to A4) | in PR | Gabriel | A1 | |
+| A2 | The maths: soft shapes, smooth union, surface nets, paint and bone weights, lofts, blades and surface search copied from `03` into `31` and a worker; the chimera's body rebuilt from them, the same as `03`'s number for number (the shaders move to A4) | in PR | Gabriel | A1 | |
 | A3 | Spine and limbs; bones and weights made from the shape | next | | A2 | |
 | A4 | Parts that snap to the skin; the chimera's parts as parts, with its glass, rim and pattern shaders | open | | A3 | How close the maker's chimera is |
 | A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character | open | | A4 | |

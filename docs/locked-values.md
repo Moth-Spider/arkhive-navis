@@ -20,3 +20,6 @@ These were set by Ady after looking at the result. Do not change them without as
 - Colours and shapes are locked from the chimera lab (the values in `COL` and `PH` in `03-chimera-model.js`).
 - The body has the tiger-stripe pattern (pattern 14, black, scale .54, width .2). Wings, tail and shell are unchanged.
 - The cut-scene numbers (`CUTP`, `CAMS`) are dials Ady tuned. The whole scene is about 70 seconds.
+
+## Light, moon and stars (Ady, 13 Dec 2026)
+- The land look (`LAND_DEF`), the five sky and sea moods (`MODE_DEF`), rain (`RAIN_DEF`), the moon (`MOON_DEF`: line look, white, size 1.2, glow 3, halo 2, phase follows the real moon) and the stars (`STARS_DEF`: pinpricks, 6000, brightness 0.66, size 0.5) in `20-colour-modes.js` are values Ady chose in the panel and pasted. Change them only with Ady.
