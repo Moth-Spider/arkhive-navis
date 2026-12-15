@@ -211,10 +211,24 @@ void main() {`;
     return o;
   }
   const clockHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
-  const current = () => {
+  const current0 = () => {
     if (MODES.cur === 'time') { MODES.hour = clockHour(); return moodAt(MODES.hour); }
     if (MODES.cur === 'dial') return moodAt(MODES.hour);
     const o = Object.assign({}, MODE[MODES.cur]); o.night = MODES.cur === 'night' ? 1 : 0; return o;
+  };
+  // MODES.over = { hour, k }: another hour of the day laid over the visitor's own, by k (0 to 1). Island evenings (27) use it.
+  MODES.over = null;
+  const current = () => {
+    const A = current0(), ov = MODES.over;
+    if (!ov || !(ov.k > 0)) return A;
+    const B = moodAt(ov.hour), e = Math.min(1, ov.k), o = {};
+    for (const k in A) {
+      if (typeof A[k] === 'number') {
+        if (k === 'sunAz') { const dz = ((B[k] - A[k] + 540) % 360) - 180; o[k] = A[k] + dz * e; }
+        else o[k] = A[k] + ((B[k] !== undefined ? B[k] : A[k]) - A[k]) * e;
+      } else o[k] = '#' + tmpA.set(A[k]).lerp(tmpB.set(B[k] || A[k]), e).getHexString();
+    }
+    return o;
   };
 
   const dirOf = (elD, azD, v) => { const el = elD * Math.PI / 180, az = azD * Math.PI / 180; return v.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); };
@@ -235,7 +249,7 @@ void main() {`;
     if (cloudMat) { cloudMat.color.set(c.clouds); cloudMat.opacity = CLOUDS ? +c.cloudAlpha : 0; }
     dirOf(MOON.el, MOON.az, skyU.uMoon.value);
     skyU.uMA.value = MOON.on && !(RAIN.on && RAIN.strength > 0) ? c.night : 0;   /* no moon or stars while it rains */ skyU.uMC.value.set(MOON.colour); skyU.uMR.value = MOON.size * Math.PI / 180; skyU.uMG.value = +MOON.glow; skyU.uMH.value = +MOON.halo; skyU.uMS.value = Math.max(0, MOON_LOOKS.findIndex(l => l[0] === MOON.look));
-    skyU.uMPh.value = MOON.phase === 'today' ? moonPhase(Date.now()) : +MOON.manual;
+    skyU.uMPh.value = MODES.over && MODES.over.k > 0.5 && MODES.over.phase !== undefined ? MODES.over.phase : MOON.phase === 'today' ? moonPhase(Date.now()) : +MOON.manual;   /* an island's own moon (27) */
     cloudMood = c.clouds; starNight = c.night; applyClouds();
     starNight = c.night; MODES.night = c.night; applyStars(c.night);   /* MODES.night is read by the water mirror (21) */
     drawDial();
@@ -287,6 +301,7 @@ void main() {`;
     ringU.uCol.value.set(RAIN.ring); ringU.uDen.value = RAIN.rings * Math.min(1, RAIN.strength * 1.3); ringU.uSz.value = +RAIN.ringSize;
     if (dome.visible) applyMode(); else applyStars(starNight);
   }
+  MODES.apply = () => applyMode(); MODES.applyRain = () => applyRain();   // for island evenings (27)
   MODES.rainAmt = () => (RAIN.on ? Math.min(1, +RAIN.strength) : 0);   // read by the water mirror (21)
   // For real weather later (not wired: needs a decision on location). mmh = rain in mm per hour; wind in km/h and the degrees it blows from.
   // Streak length runs from 1 (drizzle, ~0.3 mm/h) through Ady's 9 (moderate, ~4 mm/h) to 30 (downpour, 16 mm/h and more); opacity stays as set.

@@ -142,6 +142,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.25 | Session 17.1 (spoken only, no items): ring of arches with an empty box for now; or a message in a bottle, or nothing | undecided | | | Yes |
 | 1.26 | Real weather on each session's date | later | | Backend | |
 | 1.34 | Smooth island feet (land curves into the sea bed, no flicker or zigzag); far islands drawn smooth and finer in the land look (80 cells, about 285k triangles in all) | in PR #29 | Ady | | Yes: check it; choose how to keep it light (detail by distance, auto quality) |
+| 1.26 | Island evenings: each island's passage holds its session's evening, moon phase and real weather (Open-Meteo archive, London, once per island; Ady chose, 13 Dec) | in PR #35 | Ady | 20 | Look |
 
 ## Phase 2: choosing and the private hull
 
