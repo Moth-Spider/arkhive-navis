@@ -36,3 +36,14 @@ New files: `src/20-creature-maths.js` (`ANIMA`), `src/workers/creature-worker.js
 `npm run ref:chimera` renders today's chimera alone (`tools/chimera-ref/index.html`, the real `src/03`, a seeded random) from six cameras, by night and by day, asleep and after five seconds of walking, and compares them with `tests/reference/chimera/` (24 pictures, 480 x 360). `--write` writes them again. It needs `npm install` (three 0.147.0) and Playwright's Chromium; software GL, about 17 seconds. The maker's copy of the chimera is measured against these pictures; the sea's chimera itself is never changed.
 
 Measured 15 Dec: `makeChimera` takes about 2.6 seconds to build in headless software GL (most of it the surface nets on the main thread), so the maker must mesh in a worker.
+
+
+## The maths (A2)
+
+`src/20-creature-maths.js` (`ANIMA`) holds the chimera's maths, copied from `03` with the same sums in the same order: the soft shapes (`ell`, `cone`), the field (`sdf`, `smin`), the surface nets (`mesh`, with the box and step as options), `paint` (colour, the feathered-skin mask and four bone weights per point), `seat` and `normal` (the eye's search for the skin, made general so any part can snap on), and the crisp parts (`loft`, `blade`, `feather`, `placeBlade`). Its core needs no three.js, so `src/workers/creature-worker.js` runs the same file: `ANIMA.build(F,o)` meshes and paints off the page's thread.
+
+`data/creatures.js` (`FAUNA`) holds the starting points. For now one: `FAUNA.chimera`, `03`'s `buildF` step for step with Ady's locked values copied line for line. `03` stays the source of truth; if it changes, copy its values again.
+
+`npm run ref:chimera` now also builds the chimera's body through `ANIMA` (in the page and in the worker) and checks it against `03`'s own: positions, triangles, colours, mask, bone indices, bone weights and normals must be equal, number for number. Measured 15 Dec in headless software GL: 55,296 points, the same as `03`; about 1.3 s in the page and 1.4 s in the worker. A coarser grid for dragging is much quicker (in node: step .24 is about 6 times quicker, step .36 about 19 times).
+
+The chimera's shaders (glass, rim, pattern, floor, skin, cut) move to A4, with the parts they dress.

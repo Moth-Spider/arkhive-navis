@@ -15,6 +15,9 @@
 (function(){let s=20261215>>>0;Math.random=function(){s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}})();
 </script>
 <script src="../../src/03-chimera-model.js"></script>
+<!-- the creature maker's copy of the chimera's maths (A2): loaded after 03, used only by REF.parity() -->
+<script src="../../src/20-creature-maths.js"></script>
+<script src="../../data/creatures.js"></script>
 <script>
 const W=480,H=360;
 const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(W,H);
@@ -37,7 +40,20 @@ function setPose(p){if(p===pose)return;pose=p;
 function shot(name){const c=CAMS[name],ws=CHI.WS,a=-(ws.h||0),ca=Math.cos(a),sa=Math.sin(a);
   const tx=ws.x||0,tz=ws.z||0;cam.position.set(tx+c[0]*ca-c[2]*sa,c[1],tz+c[0]*sa+c[2]*ca);cam.lookAt(tx+(name==='head'?11*ca:0),c[3],tz+(name==='head'?11*sa:0));
   R.render(scene,cam);return R.domElement.toDataURL('image/png')}
-window.REF={buildMs,cams:Object.keys(CAMS),render(p,day,name){setPose(p);setDay(day);return shot(name)},get err(){return CHI.err}};
+// A2: the maker's copy (ANIMA + FAUNA.chimera) must make the same melted body as 03, number for number, in the page and in the worker
+function body03(){let g=null;CHI.group.traverse(o=>{if(!g&&o.isMesh&&o.geometry.attributes.skI&&o.geometry.attributes.pmask)g=o.geometry});return g}
+const B03=body03(),B03a={pos:B03.attributes.position.array.slice(),idx:B03.index.array.slice(),color:B03.attributes.color.array.slice(),pmask:B03.attributes.pmask.array.slice(),skI:B03.attributes.skI.array.slice(),skW:B03.attributes.skW.array.slice(),normal:B03.attributes.normal.array.slice()};
+function diff(a,b){if(!a||!b||a.length!==b.length)return {same:false,len:[a&&a.length,b&&b.length]};let m=0;for(let i=0;i<a.length;i++){const d=Math.abs(a[i]-b[i]);if(!(d<=m))m=d}return {same:m===0,max:m}}
+async function parity(){const rnd=Math.random;Math.random=()=>.5;   /* three's new geometries take ids from Math.random: keep the seeded one for the walk */
+  try{return await parity1()}finally{Math.random=rnd}}
+async function parity1(){const C=FAUNA.chimera,out={};let t=performance.now();const f=C.field(),o=C.opts();out.fieldMs=performance.now()-t;
+  const cmp=(r,ms)=>{const g=ANIMA.geometry(r.mesh,r.paint),res={ms,verts:r.mesh.pos.length/3};
+    for(const [k,a] of [['pos',r.mesh.pos],['idx',r.mesh.idx],['color',r.paint.color],['pmask',r.paint.pmask],['skI',r.paint.skI],['skW',r.paint.skW],['normal',g.attributes.normal.array]])res[k]=diff(B03a[k],a);
+    res.same=['pos','idx','color','pmask','skI','skW','normal'].every(k=>res[k].same);g.dispose();return res};
+  t=performance.now();const here=ANIMA.buildHere(f.F,o);out.page=cmp(here,performance.now()-t);
+  t=performance.now();const w=await ANIMA.build(f.F,o);out.worker=cmp(w,performance.now()-t);out.worker.workerMs=w.ms;
+  out.verts03=B03a.pos.length/3;out.same=out.page.same&&out.worker.same;return out}
+window.REF={buildMs,cams:Object.keys(CAMS),parity,render(p,day,name){setPose(p);setDay(day);return shot(name)},get err(){return CHI.err}};
 </script>
 </body>
 </html>
