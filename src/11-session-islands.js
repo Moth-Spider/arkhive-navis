@@ -32,7 +32,8 @@ const SESS = {
   itemScale: 6,    // item display scale
   glow: '#ffe7b3',
   // visibility & streaming
-  hide: true,              // unvisited islands sit under cloud
+  hide: true,              // unvisited islands sit under cloud (only while veil is on)
+  veil: false,             // Ady, 13 Dec 2026: no fog or cloud over any island; unvisited islands need another way to stand out (to be chosen)
   cloud: .45,              // cloud thickness over hidden islands
   attended: [],            // sessions this player attended
   streamMode: 'active-only', // 'active-only' (1-2 nearby hot glass islands + horizon silhouettes) | 'nearby-2'
@@ -245,6 +246,7 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
 
   // ---- Visibility / Hidden logic per island (honors special shrouded & proximity-mist islands) ----
   function isHidden(I, boatDist) {
+    if (!SESS.veil) return false;
     if (window.ISLAND_LAB && ISLAND_LAB.godMode && SESS.hideFogInGod) return false;
     const vis = I.visibility || 'auto';
     if (vis === 'always-visible') return false;
