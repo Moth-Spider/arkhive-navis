@@ -159,7 +159,7 @@
     I.straight = false; I.through = false; I.noPass = 0; I.sub = 0; I.smooth = 0;
     I.lag = 0; I.lag2 = 0; I.sq = 0; I.spB = 0; I.spEnd = 0; I.lobe = 0; I.lobeO = 0;
     I.ponds = null; I.segs = null; I.delta = 0; I.rim = 0; I.cliffs = 0; I.terr = 0;
-    I.steps = 0; I.roof = null; I.arcs = null; I.ring = 0; I.ribbon = 0; I.au = null;
+    I.steps = 0; I.roof = null; I.arcs = null; I.mound = null; I.ring = 0; I.ribbon = 0; I.au = null;
     I.barTop = 0; I.mean = null; I.fallsFeature = false; I.fallsPos = null; I.fallsCount = 520;
     I.ribbonH = 0; I.ribbonW = 26; I.waypoints = null;
 
@@ -222,7 +222,7 @@
         const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => rnd() - 0.5);
         for (const [a, b] of ds) {
           const p = i + a, q = j + b;
-          if (Math.abs(p) <= h && Math.abs(q) <= h && Math.hypot(p, q) * c < I.R * 0.8 && !seen.has(key(p, q))) {
+          if (Math.abs(p) <= h && Math.abs(q) <= h && Math.hypot(p, q) * c < I.R * 0.8 && Math.hypot(p, q) * c + cfg.riverW * 0.5 + 40 < I.R * (1 - cfg.coast * 0.6) && !seen.has(key(p, q))) {
             E.push([i, j, p, q]); walk(p, q);
           }
         }
@@ -270,9 +270,11 @@
     if (f === 'arches') { I.arcs = [0.72, 0.56, 0.42].map((k) => I.R * k).filter((u) => u > I.pu + I.P + 20); }
     if (f === 'arcring') {
       I.enc = 'pool'; I.noPass = 1; I.sub = 2; I.pu = 0; I.px = 0; I.P = 0; I.rocks = []; I.islet = 0; I.bx = 0; I.bu = 0; I.barTop = 1;
-      const n = 6, rr = I.R * 0.85;
-      I.stk = [...Array(n)].map((_, k) => { const a = k / n * Math.PI * 2 + Math.PI / n; return { x: Math.cos(a) * rr, u: Math.sin(a) * rr, r: 15, h: 22 }; });
+      const n = 6, rr = I.R * 0.85, pr = Math.max(15, rr * 0.06), ph = Math.max(22, rr * 0.07);
+      I.stk = [...Array(n)].map((_, k) => { const a = k / n * Math.PI * 2 + Math.PI / n; return { x: Math.cos(a) * rr, u: Math.sin(a) * rr, r: pr, h: ph }; });
       I.ring = rr;
+      // a large ring (a spoken-only session) holds a grassy mound to the north of the box, where a herd grazes (29)
+      if (I.R >= 300) I.mound = { x: 0, u: -I.R * 0.36, r: I.R * 0.3, h: 12 };
     }
     if (f === 'ribbon') { I.enc = 'pool'; I.pu = -I.R * 0.38; I.px = riv(I, I.pu); I.P = Math.max(60, I.R * 0.15); I.bx = I.px + I.P * 0.35; I.bu = I.pu - I.P * 0.2; I.islet = 16; I.rocks = []; I.ribbon = 1; }
     if (f === 'cut') { I.enc = 'cut'; I.bu = -I.R * 0.45; I.pu = I.bu; I.px = 0; I.P = 0; I.rocks = []; I.islet = 0; I.bx = cfg.riverW * 0.5 + 22; }
@@ -434,7 +436,14 @@
   }
 
   // Evaluate terrain height at world-relative offset (dx, dz) from island centre
-  function hAt(I, dx, dz) {
+  // Island feet (Ady, 13 Dec): the mesh runs on a little under the sea bed (y -60) and meets it in a smooth curve,
+  // so the bed hides the cut edge and nothing sits flat on the bed (that flickered) or ends in a grid zigzag.
+  // Gameplay (collisions, oars, camera) still reads hAt, floored at -60 as before.
+  const FOOT = -72;
+  function hAt(I, dx, dz) { return Math.max(-60, hBase(I, dx, dz)); }
+  // Soft floor for the mesh only: curves into FOOT instead of a sharp crease (polynomial smooth max over 16 units; exact above FOOT + 16)
+  function hRaw(I, dx, dz) { const h = hBase(I, dx, dz), q = Math.max(16 - Math.abs(h - FOOT), 0) / 16; return Math.max(h, FOOT) + q * q * 4; }
+  function hBase(I, dx, dz) {
     const cfg = I.cfg;
     let x = dx, u = dz;
     if (I.rotSin) {
@@ -456,7 +465,7 @@
       ? I.R * 0.8
       : I.R * (1 + (I.lobe ? 0.4 : 1) * cfg.coast * 2 * (fbm(ca * 1.6 + sd, sa * 1.6 - sd) - 0.5) + 0.05 * Math.sin(5 * a + I.seed * 11));
     let h = -14 + (cfg.plateau + 14) * ss(rr, rr - cfg.cliff, d);
-    if (I.sub) h = Math.min(h, I.sub === 2 ? -40 : -14);
+    if (I.sub) h = Math.min(h, I.sub === 2 ? -40 : -22);
     if (I.smooth) h += 24 * ss(rr * 0.95, rr * 0.2, d);
     if (cfg.dome) h += cfg.dome * ss(rr * 0.95, rr * 0.15, d);
     if (d > rr) h -= 50 * ss(rr, rr + cfg.skirt, d);
@@ -480,7 +489,9 @@
         // deep sea bed for arcring / stacks
       } else if (I.sub) {
         const b = 1 - Math.abs(2 * vn(x * 0.018 + sd, u * 0.006 - sd) - 1);
-        h += 24 * ss(0.86, 0.97, b) * inland;
+        // Bars rise steeply from a sea floor at passage depth (Ady's game pass, 14 Dec): the slope between the waterline and the boat's
+        // draft, which you cannot see but which stops the boat, is kept narrow, so no hidden shelf holds the boat away from a bar.
+        h += 32 * ss(0.88, 0.94, b) * inland;
       } else {
         h += (I.smooth ? 0.15 : 1) * cfg.ridgeH * rg / 1.6 * inland * clear + 6 * (fbm(x * 0.03 + sd, u * 0.03) - 0.5);
       }
@@ -502,12 +513,18 @@
       h = 2 + Math.floor((h - 2) / st) * st + st * ss(0.88, 1, ((h - 2) / st) % 1);
     }
     if (I.roof) {
+      // Organic hill over a cave or tunnel (Ady, 13 Dec: no square slabs beside the passage).
+      // A rise, never a max() with a floor, so it blends into the ridges; the water carve below cuts the passage through it.
       const o = I.roof, ox = Math.abs(x - riv(I, u));
-      if (u < o.u0 + 20 && u > o.u1 - 20) {
-        const hole = o.hole && Math.hypot(x - o.hole[0], u - o.hole[1]) < o.hole[2] + 40;
-        if (!hole) {
-          h = Math.max(h, (o.y + 16) * ss(w, w + 26, ox) * (1 - ss(o.hw + 10, o.hw + 70, ox)) * ss(o.u0 + 20, o.u0 - 10, u) * ss(o.u1 - 20, o.u1 + 10, u));
-        }
+      if (d < rr) {
+        // The hill runs on, lower and broken, to the shore at the passage ends, so no flat shelf is left beside the water.
+        const n1 = fbm(x * 0.012 + sd, u * 0.012 - sd), n2 = fbm(u * 0.017 + sd * 3, x * 0.017 + 1.3);
+        const Wh = vaultW(I, u) + 60 + 70 * n1;
+        const end = ss(I.R * 1.05, o.u0 - 25, u + 60 * (n2 - 0.5)) * ss(o.u1 > -I.R * 0.5 ? o.u1 - 100 - 40 * (n1 - 0.5) : -I.R * 1.05, o.u1 + 10, u);
+        const q = ss(Wh, Wh * 0.45, ox) * end * ss(rr, rr - cfg.cliff, d);
+        const low = ss(I.R, o.u0, u) * ss(-I.R, o.u1, u);
+        const peak = (o.y + 24) * (0.5 + 0.5 * low) + 20 * (fbm(x * 0.021 - sd, u * 0.021 + sd) - 0.5) * 2;
+        if (q > 0 && peak > h) h += (peak - h) * q;
       }
     }
     if (I.steps && u > 0 && h > -2) {
@@ -593,7 +610,7 @@
         for (const k of [-1, 0, 1]) c = Math.max(c, ss(w, w - 10, Math.abs(x - riv(I, u) - k * I.delta * s)));
       }
     }
-    if (I.steps) c = Math.max(c, ss(48, 36, Math.abs(x)) * ss(I.bu + 30, I.bu + 44, u));
+    if (I.steps) c = Math.max(c, ss(56, 44, Math.abs(x)) * ss(I.bu + 30, I.bu + 44, u));   /* cove a little wider so the oars clear at its head (game pass, 14 Dec) */
     if (I.lag2) {
       const dd = Math.hypot(x, u);
       c = Math.max(c, ss(w * 1.6, w * 1.6 - 12, Math.abs(x)) * (u > 0 ? 1 : 0));
@@ -625,34 +642,99 @@
     if (I.enc === 'ledge') { const q = ss(30, 18, db); h = h * (1 - q) + 1.5 * q; }
     if (I.boxRestMode === 'rock') rise(5.5, ss(15, 6, db));
     if (I.barTop || I.boxRestMode === 'bar') rise(4, ss(30, 14, db));
+    if (I.mound) {   // steep shore (no wide hidden shelf), then a soft grassy dome
+      const dm = Math.hypot(x - I.mound.x, u - I.mound.u);
+      rise(-1, ss(I.mound.r, I.mound.r * 0.86, dm));
+      rise(I.mound.h + 2 * (fbm(x * 0.02 + sd, u * 0.02) - 0.5), ss(I.mound.r * 0.9, 0, dm));
+    }
     // Universal guarantee: box ALWAYS rests on solid ground above water
     if (db < 14) rise(1.4, ss(14, 7, db));
 
     // Universal outer sea-bed clamp: guarantees outer boundary drops to -60 (Foundation #1)
     const rimEdge = I.maxSpan ? I.maxSpan - 20 : rr + cfg.skirt;
     const radAll = Math.hypot(x, u);
-    if (radAll > rimEdge - 28) {
-      const t = ss(rimEdge - 28, rimEdge, radAll);
-      h = h * (1 - t) + (-60) * t;
+    if (radAll > rimEdge - 60) {
+      const t = ss(rimEdge - 60, rimEdge, radAll);
+      h = h * (1 - t) + FOOT * t;
     }
 
-    return Math.max(-60, h);
+    return h;
   }
 
-  function roofY(I, x, u) {
-    return I.roof.y + 5 * (fbm(x * 0.04 + I.seed * 3, u * 0.04) - 0.5) * 2
-      + 4 * ss(I.roof.hw - 30, I.roof.hw, Math.abs(x - riv(I, u)));
+  // Cave vault (Ady, 13 Dec: caves must look like real caves, not a flat lid). Every roof, cave or tunnel, is a rough
+  // rock arch: an inner ceiling that springs from the passage walls and an outer skin that joins the hill on both banks.
+  // Half-width of the vault at u: the passage, widening into a chamber round the pool.
+  function vaultW(I, u) {
+    let W = I.cfg.riverW * 0.5 - 2;
+    if (I.P > 0) {
+      const du = u - I.pu, r2 = (I.P + 8) * (I.P + 8) - du * du;
+      if (r2 > 0) W = Math.max(W, Math.sqrt(r2) + Math.abs(I.px - riv(I, u)));
+    }
+    return W + 6 * fbm(u * 0.02 + I.seed * 2.3, 4.1);
   }
+  // Ragged ends of the vault: the mouth (u0 side) and the far end (u1 side), varying across the width s in [-1, 1].
+  function vaultEnds(I, s) {
+    const o = I.roof, sd = I.seed * 5.1;
+    return [o.u1 + 16 * fbm(s * 1.7 + sd, 2.2), o.u0 - 18 * fbm(s * 1.9 - sd, 7.3) - 6 * (1 - s * s)];
+  }
+  // Inner ceiling height at local (x, u): springs low at the walls, rises to a rough crown with hanging knuckles.
+  function vaultIn(I, x, u) {
+    const o = I.roof, sd = I.seed * 5.1, W = vaultW(I, u);
+    const t = Math.min(1, Math.abs(x - riv(I, u)) / W);
+    const ch = I.P > 0 ? ss(I.P + 50, I.P * 0.4, Math.hypot(x - I.px, u - I.pu)) : 0;
+    const crown = o.y + 12 * ch + 7 * (fbm(x * 0.03 + sd, u * 0.03 - sd) - 0.5) * 2;
+    const spring = Math.min(18, o.y * 0.45);
+    const prof = Math.pow(Math.max(0, 1 - t * t), 0.55);
+    const knuckle = 6 * (1 - Math.abs(2 * vn(x * 0.07 + sd, u * 0.05 - sd) - 1)) ** 3;
+    return spring + (crown - spring - knuckle) * prof;
+  }
+  function hLoc(I, x, u) { const [dx, dz] = toWorldOffset(I, x, u); return hAt(I, dx, dz); }
+
+  function roofY(I, x, u) { return vaultIn(I, x, u); }
 
   function ceilAt(I, dx, dz) {
     if (!I.roof) return Infinity;
     const [lx, u] = toLocal(I, dx, dz);
     const o = I.roof;
     if (u > o.u0 || u < o.u1) return Infinity;
-    const ox = Math.abs(lx - riv(I, u));
-    if (ox > o.hw) return Infinity;
+    const W = vaultW(I, u), s = (lx - riv(I, u)) / W;
+    if (Math.abs(s) > 1) return Infinity;
+    const [ua, ub] = vaultEnds(I, s);
+    if (u < ua || u > ub) return Infinity;
     if (o.hole && Math.hypot(lx - o.hole[0], u - o.hole[1]) < o.hole[2]) return Infinity;
-    return roofY(I, lx, u);
+    return vaultIn(I, lx, u);
+  }
+
+  // Vault mesh in island-local (x, y, u): inner ceiling, outer skin, and the faces that close them (mouth, far end, sides).
+  // Both skins meet at the sky-hole's edge, so the rock thins to a lip there.
+  function vaultMesh(I) {
+    const o = I.roof, sd = I.seed * 5.1, nx = 18, nu = Math.max(4, Math.ceil((o.u0 - o.u1) / 6)), N = (nx + 1) * (nu + 1);
+    const pos = new Array(N * 6), idx = [], keep = [];
+    for (let j = 0; j <= nu; j++) for (let i = 0; i <= nx; i++) {
+      const s = -1 + 2 * i / nx, [ua, ub] = vaultEnds(I, s), u = ua + (ub - ua) * j / nu, c = riv(I, u), W = vaultW(I, u);
+      const xi = c + s * W, yi = vaultIn(I, xi, u);
+      let xo = c + s * (W + 8);
+      const bl = hLoc(I, c - W - 8, u), br = hLoc(I, c + W + 8, u), base = bl + (br - bl) * (s + 1) / 2 - 1;
+      let yo = Math.max(base + 10 * Math.sqrt(Math.max(0, 1 - s * s)) + 6 * (fbm(xi * 0.05 - sd, u * 0.05 + sd) - 0.5) * 2, yi + 8);
+      let hole = false;
+      if (o.hole) {
+        const r = Math.hypot(xi - o.hole[0], u - o.hole[1]), k = ss(o.hole[2], o.hole[2] + 36, r);
+        yo = yi + (yo - yi) * k; xo = xi + (xo - xi) * k; hole = r < o.hole[2];
+      }
+      const v = j * (nx + 1) + i;
+      pos[v * 3] = xi; pos[v * 3 + 1] = yi; pos[v * 3 + 2] = u;
+      pos[(N + v) * 3] = xo; pos[(N + v) * 3 + 1] = yo; pos[(N + v) * 3 + 2] = u;
+      keep[v] = !hole;
+    }
+    const quad = (a, b, c, d) => idx.push(a, c, b, b, c, d);
+    for (let j = 0; j < nu; j++) for (let i = 0; i < nx; i++) {
+      const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+      if (!keep[a] || !keep[b] || !keep[c] || !keep[d]) continue;
+      quad(a, b, c, d); quad(N + b, N + a, N + d, N + c);
+    }
+    for (let i = 0; i < nx; i++) { const a = i, e = nu * (nx + 1) + i; quad(N + a, N + a + 1, a, a + 1); quad(e, e + 1, N + e, N + e + 1); }
+    for (let j = 0; j < nu; j++) { const a = j * (nx + 1), b = a + nx; quad(a, a + nx + 1, N + a, N + a + nx + 1); quad(N + b, N + b + nx + 1, b, b + nx + 1); }
+    return { pos, idx };
   }
 
   // Upstream water current vector [fx, fz] in world units/sec (0 outside waters or on land)
@@ -706,14 +788,14 @@
     const total = n * n;
     const heights = new Float32Array(total);
     const keep = new Uint8Array(total);
-    const cutY = typeof minY === 'number' ? minY : -59.95;
+    const cutY = typeof minY === 'number' ? minY : FOOT + 0.5;
 
     for (let j = 0; j < n; j++) {
       const z = -half + j * step;
       const row = j * n;
       for (let i = 0; i < n; i++) {
         const x = -half + i * step;
-        const h = hAt(I, x, z);
+        const h = hRaw(I, x, z);
         heights[row + i] = h;
         if (h > cutY) keep[row + i] = 1;
       }
@@ -875,7 +957,7 @@
       ponds: I.ponds, segs: I.segs, delta: I.delta, rim: I.rim,
       cliffs: I.cliffs, terr: I.terr, steps: I.steps, roof: I.roof,
       barTop: I.barTop, mean: I.mean, fallsFeature: I.fallsFeature,
-      pu: I.pu, px: I.px, P: I.P, bx: I.bx, bu: I.bu,
+      pu: I.pu, px: I.px, P: I.P, bx: I.bx, bu: I.bu, mound: I.mound,
       islet: I.islet, boxRestMode: I.boxRestMode,
       rocks: I.rocks, stk: I.stk, stamps: I.stamps, waypoints: I.waypoints,
       maxSpan: I.maxSpan, cfg: I.cfg,
@@ -887,7 +969,7 @@
     PRESET_MAP,
     vh, vn, fbm, ss,
     riv, toLocal, toWorldOffset,
-    plan, hAt, roofY, ceilAt, flowAt,
+    plan, hAt, roofY, ceilAt, vaultMesh, flowAt,
     buildGeometryData,
     testSailPath,
     serializePlan,
