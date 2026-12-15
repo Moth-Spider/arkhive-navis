@@ -33,6 +33,19 @@ const KIN = (() => {
     return [...M.values()];
   };
 
+  // the sessions one item is bound to: those holding what it responds to, and those sharing its author (used by the currents, 30)
+  K.linksOf = (data, n, j) => {
+    const s = data.find(x => String(x.n) === String(n)), it = s && s.items[j]; const out = new Set(); if (!it) return out;
+    const refs = String(F(it, 4) || '').split('/').map(norm).filter(k => k.length >= 3), au = norm(F(it, 2));
+    data.forEach(o => { if (o === s) return; o.items.forEach(x => { const t = norm(F(x, 0));
+      if (refs.some(k => t === k || (k.length > 6 && (t.startsWith(k) || k.startsWith(t))))) out.add(o.n);
+      if (au && norm(F(x, 2)) === au) out.add(o.n);
+      // and the other way: an item there answering this one
+      const back = String(F(x, 4) || '').split('/').map(norm), me = norm(F(it, 0));
+      if (me.length >= 3 && back.some(k => k === me || (k.length > 6 && (me.startsWith(k) || k.startsWith(me))))) out.add(o.n); }); });
+    return out;
+  };
+
   // Move the islands (already spread on a spiral) so kin sit near each other and strangers drift apart, without ever letting two
   // islands' underwater feet come closer than apart(A, B, gap). Deterministic: the same sessions always give the same sea.
   K.layout = (list, apart, gap, data) => {
