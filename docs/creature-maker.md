@@ -61,3 +61,18 @@ The maker's files are numbered from 31 on (`31` to `35`), because Ady's new file
 Bones come from the layout: one for each stretch of spine, running out both ways from a root stretch, and one for each limb segment, hung from the spine where the limb meets it. Their weights are `ANIMA.paint`'s, the chimera's own way: each point is carried by the bones of its nearest shapes, softly. `ANIMA.skin(built, bones)` makes a three.js `SkinnedMesh` that can be posed by turning its bones. `ANIMA.coarse(opts)` is the quicker grid for while a handle is dragged.
 
 `data/creatures.js` has two rough sketches to test on, not finished looks: `FAUNA.sketches.wader` (two long legs, a long neck) and `FAUNA.sketches.grazer` (four legs). `npm run check:anima` builds each in the worker and checks that the body is one piece, that every point's weights add up to one, that turning a knee moves the shin and leaves the head still, and that the feet stand on the ground. It writes pictures (at rest and posed) to a folder (`--out`). Measured 15 Dec in headless software GL: the wader 13,240 points in about 0.7 s, the grazer 20,620 in about 1 s.
+
+## Parts and looks (A4)
+
+`src/33-creature-parts.js`. A part is plain data in `spec.parts`: `{kind, at, around, fwd, mirror, size, color, ...}`. `at` is where along the spine (0 tail, 1 head), `around` is degrees round the spine from the top (90 the right side, 180 underneath), `fwd` tilts towards the head or tail, and `mirror` makes a pair. A body that is not a spine (the chimera) places parts by a skin point `p`, a direction `n` and a `bone` name instead.
+
+Each part finds the skin the way `03` seats the chimera's eyes: from inside the body it searches out along its direction until it reaches the skin (`ANIMA.seat`), then turns to lie along it (`ANIMA.normal`).
+- **Soft parts** are more soft shapes, melted into the body as the chimera's comb and wattle are: `comb`, `wattle`, `ear`, `ridge`, `bulge`.
+- **Hard parts** are crisp meshes, each hung on a bone so it follows the pose: `eye` (a glass bead and its core), `beak` (03's hooked beak line, upper and lower), `horn`, `shell` (03's log spiral), `tail` (a fan of 03's feathers), `wing` (secondaries and primaries on a shoulder and a wrist joint), `claws` (on limbs marked `claws`).
+- `ANIMA.PART_DEFAULTS` gives every kind a sensible place, so the maker can add one by name.
+
+**Looks** are `03`'s, copied: the glass (transmission, shine .63, reflect 2, as the chimera's `COL`), the bright rim (`withRim`) and the patterns (`PATGL`, `withPat`; named in `ANIMA.PATTERNS`). `ANIMA.look({color, pat, patColor, patScale, patWidth, glass})` makes one. `ANIMA.setDay` turns the rim dark by day.
+
+**The chimera in the maker.** `FAUNA.chimera.makerBody` gives her exact body (the same as `03`'s, still checked by `npm run ref:chimera`) a skeleton built from the places `03` hangs her 16 bones: body, head, thigh, shank and foot on each side, the wattle lobes, the comb and the rump. `FAUNA.chimera.spec()` adds the maker's own parts where hers are: eyes from `03`'s eye search, her beak values, her shell values, wings and a tail fan. The body is hers number for number; the parts are close but not the same, and Ady should say how close they need to be.
+
+`ANIMA.creature(spec)` builds the whole creature: the body in the worker, then the parts, as a group ready for the scene. `FAUNA.starts` lists the starting points.

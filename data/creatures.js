@@ -103,10 +103,33 @@ const chimera={name:'chimera',by:'ekabo donyi ezhava',PH,MOUTH,COL,
 // Same units as the chimera (it is about 25 long): x forward, y up, z to the right; the feet stand on y 0.
 const wader={name:'wader',sketch:true,   // two long legs, a long neck
   spine:[{x:-7,y:10.5,h:.35,w:.45},{x:-3.5,y:10.2,h:2.3,w:2.4},{x:0,y:10.6,h:3,w:2.9},{x:3.2,y:11.4,h:2.6,w:2.4},{x:5.2,y:13.6,h:1.1,w:1},{x:6.4,y:16.4,h:.8,w:.75},{x:8.2,y:18.2,h:1.35,w:1.1},{x:11.2,y:17.4,h:.3,w:.25}],
-  limbs:[{name:'leg',from:2,mirror:true,joints:[[-.4,9.2,1.4,1.1],[.8,5.4,1.3,.55],[-.4,1.1,1.25,.32],[2.2,.25,1.25,.22]]}],
-  colors:{body:'#ffffff',limb:'#000000'}};
+  limbs:[{name:'leg',from:2,mirror:true,claws:true,joints:[[-.4,9.2,1.4,1.1],[.8,5.4,1.3,.55],[-.4,1.1,1.25,.32],[2.2,.25,1.25,.22]]}],
+  colors:{body:'#ffffff',limb:'#000000'},
+  parts:[{kind:'eye',at:.97,around:70,fwd:.2,mirror:true,size:.42},{kind:'beak',at:1,fwd:1,length:4.5,pitch:-12,hook:20,base:.55},{kind:'tail',at:0,fwd:-1,feathers:7,length:3.5,spread:50},{kind:'claws',length:.6,size:.12}]};
 const grazer={name:'grazer',sketch:true,   // four legs, a heavy body, a low head
   spine:[{x:-10,y:12.5,h:.3,w:.3},{x:-6.5,y:11.4,h:3,w:2.8},{x:-1.5,y:11.2,h:3.5,w:3.2},{x:3.5,y:11.8,h:3.3,w:3},{x:6.6,y:13.4,h:1.7,w:1.5},{x:9.4,y:13.2,h:1.7,w:1.3},{x:11.6,y:11.6,h:1,w:.9}],
   limbs:[{name:'hind',from:1,mirror:true,joints:[[-6.4,9.4,1.8,1.6],[-6.8,5,1.9,.75],[-6.2,1,1.9,.45],[-6,.35,1.9,.5]]},{name:'fore',from:3,mirror:true,joints:[[3.8,9.4,1.8,1.5],[4.1,5,1.9,.65],[3.9,1,1.9,.45],[4.1,.35,1.9,.5]]}],
-  colors:{body:'#ffffff',limb:'#000000'}};
-return {chimera,chimeraField,sketches:{wader,grazer}}})();
+  colors:{body:'#ffffff',limb:'#000000',horn:'#000000'},
+  parts:[{kind:'eye',at:.9,around:75,fwd:.1,mirror:true,size:.4},{kind:'ear',at:.84,around:55,mirror:true,size:1.1},{kind:'horn',at:.86,around:22,mirror:true,length:2.6,size:.38},{kind:'ridge',at:.2,to:.65,count:7,size:.7,tag:'horn'}]};
+// the chimera in the maker (A4): her exact body (above), its 16 bones made into a skeleton from the places 03 hangs them, and her crisp parts as maker parts.
+// The body is number for number 03's; the parts are the maker's own (an eye, a beak, a shell, wings, a tail fan), placed where hers are, so they are close, not the same.
+chimera.makerBody=function(spec){const f=chimeraField(PH,MOUTH),L=f.LEGR,o=this.opts(spec&&spec.h),bones=[],index={};
+  const bone=(name,parent,head,tail)=>{index[name]=bones.length;bones.push({name,parent,head,tail:tail||A.add(head,V(1,0,0))})};
+  bone('body',-1,V(PH.body.x,PH.body.y,0),f.HEADPIV);bone('head',0,f.HEADPIV,f.FACE_TIP);
+  for(const [k,sd] of [[0,'R'],[1,'L']]){bone('thigh'+sd,0,L[k].H,L[k].Hk);bone('shank'+sd,index['thigh'+sd],L[k].Hk,L[k].A);bone('foot'+sd,index['shank'+sd],L[k].A,A.add(L[k].A,V(2,0,0)))}
+  for(let i=0;i<5;i++){const w=f.WTOP[i];bone('wattle'+i,1,w?w.p:f.HEADPIV,w?A.add(w.p,V(0,-w.L,0)):undefined)}
+  bone('comb',1,f.CROWN.base,f.CROWN.c);bone('combLobes',index.comb,f.CROWN.c);bone('rump',0,V(-6.6,9.6,0),V(-9,9.6,0));
+  const legs=[{name:'legR',bones:[2,3,4],side:1,pair:0},{name:'legL',bones:[5,6,7],side:-1,pair:0}];
+  return {F:f.F,bones,opts:o,index,rig:{legs,arms:[],spine:[15,0,1],head:1,tail:15},anchors:f}};
+const B=PH.beak,EY=PH.eye;
+chimera.spec=function(){const f=chimeraField(PH,MOUTH),P3=v=>[v.x,v.y,v.z],e=f.EYES[0],s=.6,tip=A.add(f.FACE_TIP,V(B.x,B.y,0));
+  return {name:'chimera',from:'chimera',character:{legs:'chimera'},
+    look:{pat:COL.bodyPat||14,patColor:'#000000',patScale:.54,patWidth:.2},
+    parts:[{kind:'eye',p:P3(A.adds(e.c,e.n,.25*s)),n:P3(e.n),mirror:true,bone:'head',size:s,color:'#ff0000',pupil:'#000000'},
+      {kind:'beak',p:P3(A.add(tip,V(.4*B.base,0,0))),n:[1,0,0],bone:'head',length:B.length,pitch:B.pitch,hook:B.hook,hookStart:B.hookStart,base:B.base,width:1,lower:B.lower/B.length,open:B.open*3,color:'#000000'},
+      {kind:'shell',p:[PH.shell.x,PH.shell.y-PH.shell.size*.35,0],n:[0,1,0],bone:'body',size:PH.shell.size,growth:PH.shell.growth,turns:PH.shell.turns,mouth:PH.shell.mouth,tube:PH.shell.tube,width:PH.shell.width,color:'#9900ff',pat:3,patScale:.2},
+      {kind:'wing',p:[1.35,13.6,2.7],n:[0,0,1],mirror:true,bone:'body',span:8,chord:3.6,primaries:14,secondaries:12,color:'#000000',pat:2,patScale:.28},
+      {kind:'tail',p:[-7.6,10.7,0],n:[-1,0,0],bone:'rump',feathers:20,length:4.1+1.4,spread:93,lift:40,width:.89,color:'#000000',pat:2,patColor:'#ffffff',patScale:.2}]}};
+// the starting points in the maker: the chimera, the eagle (A6) and the two sketches
+const starts={chimera:()=>chimera.spec(),wader:()=>JSON.parse(JSON.stringify(wader)),grazer:()=>JSON.parse(JSON.stringify(grazer))};
+return {chimera,chimeraField,sketches:{wader,grazer},starts}})();
