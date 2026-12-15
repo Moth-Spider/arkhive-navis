@@ -237,7 +237,7 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 | A4 | Parts that snap to the skin; the chimera's parts as parts, with its glass, rim and pattern shaders (`33`) | done (#48) | Gabriel | A3 | How close the maker's chimera is |
 | A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character (`34`) | done (#49) | Gabriel | A4 | |
 | A6 | An eagle built in the maker (`FAUNA.eagle`) | done (#50) | Gabriel | A5 | On look |
-| A7 | The maker page (`maker.html`, `35`, `api/creature-specs.js`, `npm run check:maker`): shape, parts, paint, try it, blend, keep (saved on the server) | in PR | Gabriel | A5 | On the whole page |
+| A7 | The maker page (`maker.html`, `35`, `api/creature-specs.js`, `npm run check:maker`): shape, parts, paint, try it, blend, keep (saved on the server) | done (#51) | Gabriel | A5 | On the whole page |
 | A8 | Creatures in the sea: a creature tool in the God-View island maker, single creatures and herds | open | | A7 | |
 
 ## Phase 9: later
