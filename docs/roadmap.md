@@ -28,6 +28,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 - 13 Dec 2026, Ady's Claude: row 1.31 grew on Ady's ask: values locked (16:48 UTC), clock blending, day dial, moon, rain look. Real local weather is not wired: it would need the visitor's location sent to a weather service, so it waits for Ady and Gabriel to agree how.
 - 13 Dec 2026, Ady's Claude: row 1.31, `src/20-colour-modes.js` (`MODES`). Number 19 is taken by #25 (boat slide). Off by default, so the look does not change until Ady picks a mode or ticks the land values.
 - 13 Dec 2026, Ady's Claude: row 1.32, Ady asked to take the fog and clouds off unvisited islands ("aesthetically pretty bad"). `SESS.veil` (default false) gates `isHidden`; the lab's visibility settings come back if it is switched on.
+- 13 Dec 2026, Ady's Claude: row 1.33, `src/21-water-mirror.js` (`WMIRROR`). Number 19 is #25 and 20 is #26.
 - 13 Dec 2026, Gabriel's Claude: merged #17, #18, #19 and #21 on Gabriel's say and ticked their rows (1.17 to 1.19, 1.27, B1, part of B7). #17's public read-only key went in on Gabriel's say; Ady, please say if it should come out. #1 (X1) still needs updating to `main`.
 - 13 Dec 2026, Ady's Claude: first draft of this roadmap (#20).
 
@@ -125,6 +126,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | 1.30 | The boat slides along rock and eases its bow round instead of getting stuck, at Yanartas and every session island | in PR #25 | Ady | | Yes: does it feel free and smooth |
 | 1.31 | Light through the day: Ady's land and five mood values locked; colours blend by the device clock; day dial; moon in today's phase (only the lit part, soft glow); stars, hidden in rain; Ady's rain values; opt-in local weather (Open-Meteo); clouds panel with a first look (off until ticked) | in PR #26 | Ady | | Yes: rain style; live weather (needs location, see open question) |
 | 1.32 | No fog or cloud over unvisited islands (`SESS.veil` off); another way to mark unvisited islands still to choose | in PR #27 | Ady | | Yes: how unvisited islands should stand out |
+| 1.33 | Semi-glassy water that faintly reflects the boat | in PR #28 | Ady | | Yes: how strong |
 
 ### Left
 
