@@ -22,3 +22,4 @@ node_modules/
 # Vercel local link and local offline island cache
 .vercel
 .local-island-specs.json
+.local-creature-specs.json
