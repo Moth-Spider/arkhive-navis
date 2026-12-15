@@ -8,13 +8,21 @@ const require=createRequire(import.meta.url),{chromium}=require('playwright');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),three=path.join(root,'node_modules/three'),out=path.join(root,'tests/reference/chimera');
 const write=process.argv.includes('--write'),TOL=8,MAXFRAC=.001;   // a pixel differs if any channel moves more than TOL; a picture fails if more than MAXFRAC of its pixels differ
 if(!fs.existsSync(path.join(three,'build/three.min.js'))){console.error('three@0.147.0 is missing: run npm install');process.exit(2)}
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files']});
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const p=await b.newPage({viewport:{width:480,height:360}});const errors=[];
 p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
 await p.route('https://cdn.jsdelivr.net/npm/three@0.147.0/**',r=>r.fulfill({path:path.join(three,new URL(r.request().url()).pathname.replace('/npm/three@0.147.0','')),contentType:'text/javascript'}));
-await p.goto('file://'+path.join(root,'tools/chimera-ref/index.html'));await p.waitForFunction(()=>window.REF,null,{timeout:300000});
+// the repo is served from a made-up origin (not file://), so the maker's worker can start
+const ORIGIN='http://chimera-ref.local',TYPES={'.js':'text/javascript','.html':'text/html','.json':'application/json','.png':'image/png'};
+await p.route(ORIGIN+'/**',r=>{const f=path.join(root,decodeURIComponent(new URL(r.request().url()).pathname));if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.fulfill({status:404,body:'not found'});
+  r.fulfill({path:f,contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
+await p.goto(ORIGIN+'/tools/chimera-ref/index.html');await p.waitForFunction(()=>window.REF,null,{timeout:300000});
 const cams=await p.evaluate(()=>REF.cams),buildMs=await p.evaluate(()=>REF.buildMs);
 console.log(`chimera built in ${Math.round(buildMs)} ms`);
+// A2: the maker's copy of the chimera's body (ANIMA + FAUNA.chimera) against 03's own, in the page and in the worker
+const par=await p.evaluate(()=>REF.parity());let parBad=0;
+for(const k of ['page','worker']){const r=par[k],bad=Object.entries(r).filter(([,v])=>v&&typeof v==='object'&&!v.same);
+  console.log(`maker body (${k}): ${r.verts} points against 03's ${par.verts03}, ${Math.round(k==='worker'?r.workerMs:r.ms)} ms: `+(r.same?'same':'DIFFERS '+JSON.stringify(Object.fromEntries(bad))));if(!r.same)parBad++}
 fs.mkdirSync(out,{recursive:true});let bad=0;
 for(const pose of ['asleep','walk'])for(const day of [false,true])for(const cam of cams){
   const name=`${pose}-${day?'day':'night'}-${cam}.png`,file=path.join(out,name);
@@ -29,3 +37,4 @@ const err=await p.evaluate(()=>REF.err);if(err)errors.push('chimera: '+err);
 await b.close();
 if(errors.length){console.error('errors:\n'+errors.join('\n'));process.exit(1)}
 if(!write&&bad){console.error(bad+' picture(s) differ');process.exit(1)}
+if(parBad){console.error("the maker's copy of the chimera's body differs from 03's");process.exit(1)}

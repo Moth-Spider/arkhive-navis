@@ -29,10 +29,23 @@ A creature is a **spec**: where its spine runs, its limbs and parts with their d
 5. **Motion from the body.** Feet that plant and step; gait by number of legs (two: the chimera's walk); flap or soar by wing span; springs for loose parts; the chimera's drunkenness, stumbles, glances, blinks, moods and sleep as character dials.
 6. **Behaviour.** Sleep, wander, graze, herd or flock, walk, fly, soar and follow the boat (as in `19`), perch, land. Always asking `islGround`, `sessGround` and `floorH`, so no creature is ever inside rock.
 
-New files: `src/20-creature-maths.js` (`ANIMA`), `src/workers/creature-worker.js`, `src/21-creature-body.js`, `src/22-creature-parts.js`, `src/23-creature-motion.js`, `data/creatures.js` (`FAUNA`), `maker.html` + `src/24-creature-maker.js`, `api/creature-specs.js`.
+New files: `src/31-creature-maths.js` (`ANIMA`), `src/workers/creature-worker.js`, `src/32-creature-body.js`, `src/33-creature-parts.js`, `src/34-creature-motion.js`, `data/creatures.js` (`FAUNA`), `maker.html` + `src/35-creature-maker.js`, `api/creature-specs.js`.
 
 ## Reference pictures (A1)
 
 `npm run ref:chimera` renders today's chimera alone (`tools/chimera-ref/index.html`, the real `src/03`, a seeded random) from six cameras, by night and by day, asleep and after five seconds of walking, and compares them with `tests/reference/chimera/` (24 pictures, 480 x 360). `--write` writes them again. It needs `npm install` (three 0.147.0) and Playwright's Chromium; software GL, about 17 seconds. The maker's copy of the chimera is measured against these pictures; the sea's chimera itself is never changed.
 
 Measured 15 Dec: `makeChimera` takes about 2.6 seconds to build in headless software GL (most of it the surface nets on the main thread), so the maker must mesh in a worker.
+
+
+## The maths (A2)
+
+`src/31-creature-maths.js` (`ANIMA`) holds the chimera's maths, copied from `03` with the same sums in the same order: the soft shapes (`ell`, `cone`), the field (`sdf`, `smin`), the surface nets (`mesh`, with the box and step as options), `paint` (colour, the feathered-skin mask and four bone weights per point), `seat` and `normal` (the eye's search for the skin, made general so any part can snap on), and the crisp parts (`loft`, `blade`, `feather`, `placeBlade`). Its core needs no three.js, so `src/workers/creature-worker.js` runs the same file: `ANIMA.build(F,o)` meshes and paints off the page's thread.
+
+`data/creatures.js` (`FAUNA`) holds the starting points. For now one: `FAUNA.chimera`, `03`'s `buildF` step for step with Ady's locked values copied line for line. `03` stays the source of truth; if it changes, copy its values again.
+
+`npm run ref:chimera` now also builds the chimera's body through `ANIMA` (in the page and in the worker) and checks it against `03`'s own: positions, triangles, colours, mask, bone indices, bone weights and normals must be equal, number for number. Measured 15 Dec in headless software GL: 55,296 points, the same as `03`; about 1.3 s in the page and 1.4 s in the worker. A coarser grid for dragging is much quicker (in node: step .24 is about 6 times quicker, step .36 about 19 times).
+
+The chimera's shaders (glass, rim, pattern, floor, skin, cut) move to A4, with the parts they dress.
+
+The maker's files are numbered from 31 on (`31` to `35`), because Ady's new files took 20 to 30 on 15 Dec.
