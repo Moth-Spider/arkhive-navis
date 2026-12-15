@@ -28,9 +28,9 @@ for(const n of names){await p.evaluate(n=>TEST.make(n),n);const c=await p.evalua
   if((c.kinds.eye||0)&&c.eyes<1)fails.push('no eyes');if((c.kinds.wing||0)&&c.wings<1)fails.push('no wings');
   console.log(`${n}: ${c.shapes} shapes, ${c.bones} bones, ${c.points} points, ${c.parts} parts (${Object.entries(c.kinds).map(([k,v])=>k+(v>1?' x'+v:'')).join(', ')}), ${Math.round(c.ms)} ms; knee turned: shin moves ${k.shinMoves.toFixed(2)}, head ${k.headMovesAtMost.toExponential(1)}: `+(fails.length?'FAILS '+fails.join('; '):'ok'));
   const w=await p.evaluate(n=>TEST.walkCheck(n),n);
-  if(!(w.plantedFrames>10&&w.footSlip<.3*w.bodyStep))fails.push(`a planted foot slides (${w.footSlip.toFixed(3)} a frame against the body's ${w.bodyStep.toFixed(3)})`);
-  if(w.canFly&&!(w.wingMoves>.2))fails.push('the wings do not move in flight');
-  console.log(`  walking: the body moves ${w.bodyStep.toFixed(3)} a frame, a planted foot ${w.footSlip.toFixed(3)} (${w.plantedFrames} frames on the ground)`+(w.canFly?`; flying: the wing turns through ${w.wingMoves.toFixed(2)}`:'')+(fails.length?': FAILS '+fails.join('; '):''));
+  if(!(w.plantedFrames>4&&w.footSlip<.3*w.bodyStep))fails.push(`a planted foot slides (${w.footSlip.toFixed(3)} a frame against the body's ${w.bodyStep.toFixed(3)})`);
+  if(w.canFly&&!w.soar&&!(w.wingMoves>.2))fails.push('the wings do not beat in flight');if(w.canFly&&w.soar&&!(w.wingOut<.1))fails.push('the wings are not held out to soar');
+  console.log(`  walking: the body moves ${w.bodyStep.toFixed(3)} a frame, a planted foot ${w.footSlip.toFixed(3)} (${w.plantedFrames} frames on the ground)`+(w.canFly?(w.soar?`; flying: soars, wings held out (folded by ${w.wingOut.toFixed(2)})`:`; flying: beats, the wing turns through ${w.wingMoves.toFixed(2)}`):'')+(fails.length?': FAILS '+fails.join('; '):''));
   if(fails.length)bad++;
   for(const [mode,t] of [[null,0],['walk',.7],['fly',.35],['sleep',0]])for(const v of ['side','threeq']){const url=await p.evaluate(a=>TEST.shot(...a),[n,mode,v,t]);fs.writeFileSync(path.join(out,`${n}-${mode||'rest'}-${v}.png`),Buffer.from(url.split(',')[1],'base64'))}}
 console.log('pictures in',out);

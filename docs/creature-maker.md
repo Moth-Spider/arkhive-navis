@@ -87,3 +87,15 @@ Each part finds the skin the way `03` seats the chimera's eyes: from inside the 
 - **Character dials** (`spec.character`): `speed`, `stride`, `bounce`, `sway`, `blink`, and `drunk` (the chimera's stagger: a wandering heading and a list).
 
 `npm run check:anima` walks each starting point for three seconds. It checks that a foot on the ground moves less than a third as far as the body each frame (measured: about 0.006 against 0.14 to 0.16). It also checks that the wings move in flight.
+
+## The eagle (A6)
+
+`FAUNA.eagle` (`data/creatures.js`) is an eagle built in the maker:
+- a spine of seven points, white from the neck up (`spineTags`)
+- two feathered legs with claws
+- yellow eyes and a hooked beak
+- broad wings (13 each side, 7 notched primaries) and a fan of 12 tail feathers
+
+Its wings are wider than the body is long, so `ANIMA.motion` has it soar on still wings with the odd beat, as Gabriel asked of the eagle in `19` (14 Dec). Its look is matte rather than the chimera's glass, so the dark body and white head read.
+
+It is our own, made the chimera's way, so it is free of the eagle model's CC BY-NC licence (`assets/eagle.LICENSE.md`). Eagle vision (`19`) keeps its model for now; swapping it for this one would be a later choice for Gabriel and Ady.

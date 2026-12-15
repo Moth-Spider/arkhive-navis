@@ -130,6 +130,20 @@ chimera.spec=function(){const f=chimeraField(PH,MOUTH),P3=v=>[v.x,v.y,v.z],e=f.E
       {kind:'shell',p:[PH.shell.x,PH.shell.y-PH.shell.size*.35,0],n:[0,1,0],bone:'body',size:PH.shell.size,growth:PH.shell.growth,turns:PH.shell.turns,mouth:PH.shell.mouth,tube:PH.shell.tube,width:PH.shell.width,color:'#9900ff',pat:3,patScale:.2},
       {kind:'wing',p:[1.35,13.6,2.7],n:[0,0,1],mirror:true,bone:'body',span:8,chord:3.6,primaries:14,secondaries:12,color:'#000000',pat:2,patScale:.28},
       {kind:'tail',p:[-7.6,10.7,0],n:[-1,0,0],bone:'rump',feathers:20,length:4.1+1.4,spread:93,lift:40,width:.89,color:'#000000',pat:2,patColor:'#ffffff',patScale:.2}]}};
+// the eagle (A6), built in the maker from a spine, two legs and parts, after the eagle that follows the boat in eagle vision (19). That one is a model
+// (assets/eagle.glb, CC BY-NC, AnimalMesh 3D); this one is our own, made the chimera's way, and is free of that licence. White head, dark body, broad
+// wings wider than the body is long, so it soars on still wings with the odd beat, as the eagle in 19 does (Gabriel, 14 Dec: soar, don't flap).
+const eagle={name:'eagle',
+  spine:[{x:-6.2,y:9.6,h:.55,w:.8},{x:-3.6,y:10.1,h:2.1,w:2.2},{x:-.2,y:11.1,h:2.8,w:2.6},{x:2.6,y:12.7,h:2.4,w:2.25},{x:4.3,y:14.3,h:1.5,w:1.4},{x:5.9,y:15.1,h:1.55,w:1.35},{x:7.3,y:14.8,h:.75,w:.65}],
+  spineTags:[{from:.8,tag:'head'}],
+  limbs:[{name:'leg',from:2,mirror:true,claws:true,joints:[[-.3,9.6,1.2,1.05],[.2,6.2,1.3,.8],[-.2,2.2,1.3,.36],[1.5,.32,1.3,.26]]}],
+  colors:{body:'#2b2b2b',head:'#ffffff',limb:'#2b2b2b'},mask:['body'],
+  look:{pat:0,glass:0,shine:.35,reflect:.5},character:{speed:.8,sway:.6},
+  parts:[{kind:'eye',at:.95,around:72,fwd:.3,mirror:true,size:.36,color:'#d8b24a',glass:0,shine:.6,reflect:.8},
+    {kind:'beak',at:1,fwd:1,length:2.8,pitch:-4,hook:115,hookStart:.35,base:.8,width:.9,lower:.5,color:'#d8b24a',glass:0,shine:.35,reflect:.5},
+    {kind:'wing',at:.62,around:66,mirror:true,span:13,chord:4.2,primaries:7,secondaries:12,notch:.12,color:'#2b2b2b',glass:0,shine:.35,reflect:.5},
+    {kind:'tail',at:0,fwd:-1,feathers:12,length:6,width:1.1,spread:46,lift:8,taper:.2,color:'#2b2b2b',glass:0,shine:.35,reflect:.5},
+    {kind:'claws',length:.9,size:.16,color:'#111111',glass:0}]};
 // the starting points in the maker: the chimera, the eagle (A6) and the two sketches
-const starts={chimera:()=>chimera.spec(),wader:()=>JSON.parse(JSON.stringify(wader)),grazer:()=>JSON.parse(JSON.stringify(grazer))};
-return {chimera,chimeraField,sketches:{wader,grazer},starts}})();
+const starts={chimera:()=>chimera.spec(),eagle:()=>JSON.parse(JSON.stringify(eagle)),wader:()=>JSON.parse(JSON.stringify(wader)),grazer:()=>JSON.parse(JSON.stringify(grazer))};
+return {chimera,chimeraField,eagle,sketches:{wader,grazer},starts}})();

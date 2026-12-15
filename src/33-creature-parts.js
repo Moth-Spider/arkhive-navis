@@ -81,7 +81,7 @@ A.addSoftParts=function(b){for(const part of b.spec.parts||[]){const fn=A.SOFT[p
   const soft=(b.spec.parts||[]).some(p=>A.SOFT[p.kind]);delete b.skin;if(soft||!b.opts.lo)A.bounds(b);return b};
 
 /* ---------- hard parts: crisp meshes, each on a bone ---------- */
-const mat=(part,def,uv)=>A.look({color:part.color||def,pat:part.pat,patColor:part.patColor,patScale:part.patScale,patWidth:part.patWidth,glass:part.glass,uv});
+const mat=(part,def,uv)=>A.look({color:part.color||def,pat:part.pat,patColor:part.patColor,patScale:part.patScale,patWidth:part.patWidth,glass:part.glass,shine:part.shine,reflect:part.reflect,uv});
 A.HARD={
   eye(b,pt,o){const s=o.size||.6,g=new THREE.Group(),c=A.adds(pt.q,pt.n,-.25*s);
     const bead=new THREE.Mesh(new THREE.SphereGeometry(s,24,16),A.withRim(new THREE.MeshPhysicalMaterial({color:new THREE.Color(o.color||'#ffffff'),roughness:0,clearcoat:1,envMapIntensity:1.6})));bead.position.copy(T3(c));
