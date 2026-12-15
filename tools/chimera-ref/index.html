@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chimera reference pictures</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<!-- The chimera alone, exactly as src/03 builds it, for the reference pictures the creature maker (ANIMA) is measured against.
+     Run by scripts/chimera-ref.mjs. Nothing in the game loads this page. -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+// a seeded Math.random, so the walk, the blinks and the stumbles are the same on every run
+(function(){let s=20261215>>>0;Math.random=function(){s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}})();
+</script>
+<script src="../../src/03-chimera-model.js"></script>
+<script>
+const W=480,H=360;
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(W,H);
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,W/H,.5,2000);
+const host=new THREE.Group();scene.add(host);
+// a floor grid, so the pictures show where the body meets the ground
+const grid=new THREE.GridHelper(200,80,0x444444,0x222222);scene.add(grid);
+const t0=performance.now();
+const CHI=makeChimera(R,host);
+const buildMs=performance.now()-t0;
+// the six cameras, round the creature in its own frame (x forward, y up): front, three-quarter front, side, back, from above, the head close
+const CAMS={front:[60,14,0,9],threeq:[42,22,40,9],side:[0,12,62,9],back:[-60,16,0,9],above:[14,50,16,7],head:[36,15,18,11]};
+function setDay(d){CHI.setDay(d);const bg=d?0xd9d9d9:0x000000;scene.background=new THREE.Color(bg);grid.material.color.setHex(d?0x9a9a9a:0x333333)}
+// poses: asleep as it lies on the mound; awake and walking, stepped on a fixed clock
+let pose='',steps=0;
+function setPose(p){if(p===pose)return;pose=p;
+  if(p==='asleep'){CHI.SLEEP.asleep=1;CHI.sleepK=1;CHI.WALK.on=0;for(let i=0;i<30;i++)CHI.step(1/30)}
+  else{CHI.SLEEP.asleep=0;CHI.sleepK=0;CHI.WALK.on=1;for(let i=0;i<150;i++)CHI.step(1/30)}}
+function shot(name){const c=CAMS[name],ws=CHI.WS,a=-(ws.h||0),ca=Math.cos(a),sa=Math.sin(a);
+  const tx=ws.x||0,tz=ws.z||0;cam.position.set(tx+c[0]*ca-c[2]*sa,c[1],tz+c[0]*sa+c[2]*ca);cam.lookAt(tx+(name==='head'?11*ca:0),c[3],tz+(name==='head'?11*sa:0));
+  R.render(scene,cam);return R.domElement.toDataURL('image/png')}
+window.REF={buildMs,cams:Object.keys(CAMS),render(p,day,name){setPose(p);setDay(day);return shot(name)},get err(){return CHI.err}};
+</script>
+</body>
+</html>

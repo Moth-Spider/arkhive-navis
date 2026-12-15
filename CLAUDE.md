@@ -39,4 +39,5 @@ Noah's Arkhive: a 3D sea (three.js r147, plain scripts, no build step) with a gl
 ## Where things are
 - `docs/roadmap.md`: the whole plan, stage by stage: what is done, in progress and left, who is on what, and what is free to pick up. Update its row in the same pull request when you start, finish or change an item
 - `docs/handover.md`: state of the site and open questions
+- `docs/creature-maker.md`: the creature maker (ANIMA) plan; `npm run ref:chimera` checks the chimera's reference pictures
 - `docs/locked-values.md`, `docs/code-map.md`, `docs/online-plan.md`, `docs/live-sessions.md`

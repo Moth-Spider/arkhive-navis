@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 15 Dec 2026, Gabriel's Claude: new section A, the creature maker (ANIMA), from Gabriel; plan in `docs/creature-maker.md`. Claimed A1 (reference pictures of the chimera). The sea's chimera (`03`, `04`) is never edited; Ady, please confirm the maker's copy never replaces it.
 - 15 Dec 2026, Gabriel's Claude: merged P4 eagle vision (#43) on Gabriel's say, before Ady's look; Ady, changes welcome in a follow-up. The eagle model is CC BY-NC (see assets/eagle.LICENSE.md).
 - 14 Dec 2026, Gabriel's Claude: P4 (#43) reworked on Gabriel's notes: the eagle soars on still wings (a new slow clip) with only the odd wingbeat, legs folded under the body, and the border is now monotone shadow instead of pink and rainbow.
 - 14 Dec 2026, Gabriel's Claude: claimed P4 (eagle vision, #43), a new row Gabriel asked for. Draft with dials at the top of `src/19-eagle-vision.js`; Ady, please look at the border and the eagle when you can.
@@ -194,6 +195,21 @@ A special island of talking trees, about 2 to 3 minutes' sail from the archipela
 | F1 | Recorded conversations with members over the Christmas break | waiting | Ady and Gabriel | Consent note | |
 | F2 | A written consent note: what is kept, who can hear it, how to withdraw | undecided | | | Who writes it |
 | F3 | The island and its trees | later | | F1, F2 | Size of a tree; members who say no; transcripts |
+
+## Creatures: the creature maker (ANIMA)
+
+Ady's chimera maths made into a maker for new creatures, after Spore's ideas (spine, snap-on parts, movement from the body). The sea's chimera keeps its own code. Plan and decisions: `docs/creature-maker.md`.
+
+| No. | Item | Status | Owner | Depends on | Waiting on Ady |
+|---|---|---|---|---|---|
+| A1 | Reference pictures of today's chimera (`npm run ref:chimera`), and its build time | in PR #44 | Gabriel | | |
+| A2 | The maths: soft shapes, smooth union, surface nets, lofts, blades, surface search and shaders copied from `03` into `20` and a worker | next | Gabriel | A1 | |
+| A3 | Spine and limbs; bones and weights made from the shape | open | | A2 | |
+| A4 | Parts that snap to the skin; the chimera's parts as parts | open | | A3 | How close the maker's chimera is |
+| A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character | open | | A4 | |
+| A6 | An eagle built in the maker | open | | A5 | On look |
+| A7 | The maker page (`maker.html`): shape, parts, paint, try it, blend, keep (saved on the server) | open | | A5 | |
+| A8 | Creatures in the sea: a creature tool in the God-View island maker, single creatures and herds | open | | A7 | |
 
 ## Phase 9: later
 
