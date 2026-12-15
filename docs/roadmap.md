@@ -182,7 +182,7 @@ The game starts front end only. The archive's data (books and records, members, 
 | B2 | Member login, for attendees only | open | open | Which store, who holds the account | Yes |
 | B3 | Claiming your name: your own contributions already in your library, the islands of your sessions visible, others hidden until visited | open | open | B2 | |
 | B4 | Ledger, library and visits kept in the archive instead of the browser | open | open | B2, 2.1 | |
-| B5 | Comments on each item, visible to every member who meets it; only one named Mother may edit or remove, and only in the worst case (racist or offensive) | open | open | B2 | Signed with name, boat or neither |
+| B5 | Comments on each item, visible to every member who meets it; only one named Mother may edit or remove, and only in the worst case (racist or offensive). The front end is in PR, kept in the browser for now; storing them in the archive waits on B2 | in PR #32 (front end) | Ady | B2 | Signed with name, boat or neither (the draft signs with boat colour and the Ark ID name if shared) |
 | B6 | Encounter approvals: a new session's idea goes to the Mothers, who see waiting islands when they log in; three simple default encounters until approved | open | open | B2, 1.21 | Who proposes; one Mother or all three |
 | B7 | Covers: automatic high-resolution covers; a Mother can override with the copy actually brought (this exists in the old site) | done in part (#17) | Gabriel | B1 | Source order |
 
