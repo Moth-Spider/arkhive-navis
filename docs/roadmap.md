@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 16 Dec 2026, Gabriel's Claude: a hand-off brief for 2.2 (the hold) is in `docs/briefs/hold-codex.md`, with Gabriel's approved sketch in `docs/sketches/hold.html` (candlelit shelves of books; name and pick favourites). It is for Codex to build from as a draft for Ady; 2.2 stays Ady's. Ady, please say if this is the hold you had in mind.
 - 15 Dec 2026, Gabriel's Claude: A6 merged (#50). A7: the maker page, `maker.html` (a lab tool, not linked from the sea): start from a FAUNA creature or a kept one, drag the spine and joints, snap parts on by clicking the skin, paint, try it (stand, walk, fly, sleep, manner dials), blend two, keep them on the server (`api/creature-specs.js`, the same Blob store as the islands; nothing personal). The chimera's body stays locked in the maker. A8 (creatures in the sea) is next and still open.
 - 15 Dec 2026, Gabriel's Claude: A5 merged (#49). A6: an eagle built in the maker from a spine, two legs and parts (`FAUNA.eagle`): our own, so free of the eagle model's CC BY-NC licence. It soars, as Gabriel asked of the eagle in `19`. Eagle vision keeps its model for now.
 - 15 Dec 2026, Gabriel's Claude: A4 merged (#48). A5: motion worked out from the body (`34`): two-joint IK feet that stay planted, gait by leg count, flap or soar by span, sway, glances, blinks, sleep, and character dials.
