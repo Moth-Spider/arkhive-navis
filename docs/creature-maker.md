@@ -114,3 +114,18 @@ It is our own, made the chimera's way, so it is free of the eagle model's CC BY-
 Ady's chimera keeps herself: her body is built from `03`'s numbers and cannot be pulled about in Shape. Her parts, paint and manner can change, and she can be blended: before halfway the body stays hers, past it the other's takes over. The sea's chimera is never touched by the maker.
 
 `npm run check:maker` drives the page as a person would (every start builds; a handle pulled and undone; legs added by the button walk; a horn put on by clicking the head; paint; blends; keep and let go; a surprise; no console errors) and writes pictures of the page.
+
+## Creatures in the sea (A8)
+
+`src/36-creatures-in-the-sea.js` (`BEASTS`), loaded last by `index.html`. In the God-View island maker (`18`, key M), with an island in focus, the toolbar has a **Creature** tool. Its panel asks which creature (the starting points and the kept ones), how many (1 to 12, a herd), its size, how far it roams and what it does: wanders, stands, sleeps, or circles above (for creatures with wings). A click on the island puts it down; a click on one that is there chooses it, to change it, drag it or take it away. Rings show each place and its reach.
+
+- **Walkers keep to the land.** Every step asks the island's own ground (`TERRA.hAt`) and is only taken onto ground above 1.5, as the herd of `29` does; they stand on that ground and do not walk through each other. A walker cannot be put down on the water.
+- **Fliers keep clear of it.** A creature with wings set to circle flies round its place, always well above the ground under it.
+- **`ANIMA.motion` does the moving.** This file only steers: it takes how far the gait carried the creature each frame and spends it on the island, so feet still plant and the stagger still shows.
+- **Kept on the server**, in the same file as the kept creatures: `placed` in `api/creature-specs.js` (actions `place` and `unplace`; a creature, an island's number, a spot on it and the dials, nothing else). Without a store, in the browser (`navis-creatures`).
+- **The sea loads as before.** The maker's code (`31` to `34`, `data/creatures.js`, the worker) is fetched only when a creature is near the camera or the tool is opened. Creatures are meshed a little coarser than in the maker (step .3) and only made and moved near the camera (3200, as the herd).
+- **Nothing of Ady's is replaced.** `03`, `04` and `29` are not edited, and no creature is put down by default. A size of 1 is about 6 high, near the cows of `29`.
+
+`npm run check:sea` opens the sea, uses the tool with real clicks, and checks all of the above; it steps two minutes of the creatures' time and fails if a foot leaves the land.
+
+Not done, on purpose: following the boat along the shore as Ady's cows do, flocking, perching and landing, sleeping at night, and leaning with the slope. Each is small once Ady and Gabriel say which creatures should live where.
