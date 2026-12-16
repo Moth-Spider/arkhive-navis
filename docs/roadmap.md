@@ -239,7 +239,7 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 | A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character (`34`) | done (#49) | Gabriel | A4 | |
 | A6 | An eagle built in the maker (`FAUNA.eagle`) | done (#50) | Gabriel | A5 | On look |
 | A7 | The maker page (`maker.html`, `35`, `api/creature-specs.js`, `npm run check:maker`): shape, parts, paint, try it, blend, keep (saved on the server) | done (#51) | Gabriel | A5 | On the whole page |
-| A8 | Creatures in the sea (`36`, `npm run check:sea`): a Creature tool in the God-View island maker, single creatures and herds; walkers keep to the land, winged ones can circle above | done (#PRNUM) | Gabriel | A7 | Which creatures live where; whether the maker's cows should take over from the herd of `29` |
+| A8 | Creatures in the sea (`36`, `npm run check:sea`): a Creature tool in the God-View island maker, single creatures and herds; walkers keep to the land, winged ones can circle above | done (#54) | Gabriel | A7 | Which creatures live where; whether the maker's cows should take over from the herd of `29` |
 
 ## Phase 9: later
 
