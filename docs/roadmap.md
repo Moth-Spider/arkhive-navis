@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 16 Dec 2026, Gabriel's Codex: started 2.2 as a draft from the approved hold sketch, for Ady.
 - 15 Dec 2026, Gabriel's Claude: A6 merged (#50). A7: the maker page, `maker.html` (a lab tool, not linked from the sea): start from a FAUNA creature or a kept one, drag the spine and joints, snap parts on by clicking the skin, paint, try it (stand, walk, fly, sleep, manner dials), blend two, keep them on the server (`api/creature-specs.js`, the same Blob store as the islands; nothing personal). The chimera's body stays locked in the maker. A8 (creatures in the sea) is next and still open.
 - 15 Dec 2026, Gabriel's Claude: A5 merged (#49). A6: an eagle built in the maker from a spine, two legs and parts (`FAUNA.eagle`): our own, so free of the eagle model's CC BY-NC licence. It soars, as Gabriel asked of the eagle in `19`. Eagle vision keeps its model for now.
 - 15 Dec 2026, Gabriel's Claude: A4 merged (#48). A5: motion worked out from the body (`34`): two-joint IK feet that stay planted, gait by leg count, flap or soar by span, sway, glances, blinks, sleep, and character dials.
@@ -160,7 +161,7 @@ One island per session, in an archipelago where players start, about 3 minutes' 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
 | 2.1 | Ledger (every item met) and library (items kept); keeping makes a copy and the item stays in its box; key L lists both. In this browser only for now | done (#6) | | | Draft, to review |
-| 2.2 | The private hull: the camera swings into a black box in the boat; carried items sit in their 3D forms and come forward and spin when chosen | next | Ady | 1.23 helps | Yes |
+| 2.2 | The private hull: the camera swings into a black box in the boat; carried items sit in their 3D forms and come forward and spin when chosen | in PR #53 | Ady | 1.23 helps | Yes |
 | 2.3 | Shelves that follow your media (the first CD you meet brings a CD holder), rearrangeable | open | open | 2.2 | Yes |
 | 2.4 | Empty bottles for ephemeral media, such as recited poems with no name | open | open | 2.2 | |
 | 2.5 | A plain list view beside the hull, for screen readers, searching and controllers | open | open | 2.2 | |
