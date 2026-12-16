@@ -17,6 +17,7 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 16 Dec 2026, Gabriel's Claude: A8, the last row of the maker: `src/36-creatures-in-the-sea.js` (`BEASTS`). In God View (M) the island's toolbar has a Creature tool: choose a creature (the maker's starting points or a kept one), how many, its size, how far it roams and what it does (wanders, stands, sleeps, circles above), then click the island. Places are kept with the kept creatures (`api/creature-specs.js`, `placed`). The maker's code is only fetched when a creature is to be shown. `03`, `04` and the herd of `29` are untouched; nothing is placed by default, so the sea looks as it did until Ady or Gabriel put something down.
 - 15 Dec 2026, Gabriel's Claude: A6 merged (#50). A7: the maker page, `maker.html` (a lab tool, not linked from the sea): start from a FAUNA creature or a kept one, drag the spine and joints, snap parts on by clicking the skin, paint, try it (stand, walk, fly, sleep, manner dials), blend two, keep them on the server (`api/creature-specs.js`, the same Blob store as the islands; nothing personal). The chimera's body stays locked in the maker. A8 (creatures in the sea) is next and still open.
 - 15 Dec 2026, Gabriel's Claude: A5 merged (#49). A6: an eagle built in the maker from a spine, two legs and parts (`FAUNA.eagle`): our own, so free of the eagle model's CC BY-NC licence. It soars, as Gabriel asked of the eagle in `19`. Eagle vision keeps its model for now.
 - 15 Dec 2026, Gabriel's Claude: A4 merged (#48). A5: motion worked out from the body (`34`): two-joint IK feet that stay planted, gait by leg count, flap or soar by span, sway, glances, blinks, sleep, and character dials.
@@ -238,7 +239,7 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 | A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character (`34`) | done (#49) | Gabriel | A4 | |
 | A6 | An eagle built in the maker (`FAUNA.eagle`) | done (#50) | Gabriel | A5 | On look |
 | A7 | The maker page (`maker.html`, `35`, `api/creature-specs.js`, `npm run check:maker`): shape, parts, paint, try it, blend, keep (saved on the server) | done (#51) | Gabriel | A5 | On the whole page |
-| A8 | Creatures in the sea: a creature tool in the God-View island maker, single creatures and herds | open | | A7 | |
+| A8 | Creatures in the sea (`36`, `npm run check:sea`): a Creature tool in the God-View island maker, single creatures and herds; walkers keep to the land, winged ones can circle above | done (#54) | Gabriel | A7 | Which creatures live where; whether the maker's cows should take over from the herd of `29` |
 
 ## Phase 9: later
 
