@@ -884,14 +884,18 @@ SESS.data = SESS.baseData.map(s => Object.assign({}, s, { items: s.items.map(it 
     const target = forcedFocusKey ? isl.find(I => I.key === forcedFocusKey) : pickClosest(state.x, state.z);
     if (target) ensureActive(target);
     if (window.ISLAND_LAB && typeof ISLAND_LAB.onRebuild === 'function') ISLAND_LAB.onRebuild();
-    if (!hasPlacedInitialBoat && isl[0]) {
+    /* The saved island settings (18) arrive after the first build and move every island. While the boat still
+       sits where we first put it, put it at the first island's mouth again, or it is left inside another island. */
+    const unmoved = placedAt && Math.hypot(state.x - placedAt.x, state.z - placedAt.z) < 30;
+    if ((!hasPlacedInitialBoat || unmoved) && isl[0]) {
       hasPlacedInitialBoat = true;
       const I = isl[0];
       state.x = I.mouthX; state.z = I.mouthZ; state.h = state.camH = I.mouthHeading;
+      placedAt = { x: state.x, z: state.z };
     }
   }
 
-  let hasPlacedInitialBoat = false;
+  let hasPlacedInitialBoat = false, placedAt = null;
 
   // Rebuild ONLY one single island (for instant 60fps sculpting in the Island Forming Lab!)
   function rebuildSingleIsland(sessionN, previewOnly) {
