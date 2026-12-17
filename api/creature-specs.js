@@ -2,6 +2,7 @@
 // A creature is plain data (a spec: spine, limbs, parts, paint, character), so it is saved as it is, after a strict clean-up.
 // No personal data is ever accepted or stored (see CLAUDE.md): no author, no account, no address; only the creature and the name it is kept under.
 // Same shape as api/island-specs.js: GET reads everything, PUT/POST with an action changes it ('save' or 'remove'), the previous file is kept as a backup.
+// It also keeps where creatures have been put down in the sea (roadmap A8, src/36): `placed`, changed with 'place' and 'unplace'.
 
 import { get, put } from '@vercel/blob';
 import { metric } from '@vercel/functions';
@@ -10,13 +11,14 @@ const BLOB_PATH = 'creatures/state.json';
 const BACKUP_PATH = 'creatures/backup-prev.json';
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_CREATURES = 200;
+const MAX_PLACED = 120;
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store, no-cache, must-revalidate',
 };
 
-const EMPTY_STATE = () => ({ version: 0, updatedAt: null, creatures: {} });
+const EMPTY_STATE = () => ({ version: 0, updatedAt: null, creatures: {}, placed: [] });
 
 // the top of a spec: only what ANIMA reads (src/32 to 34, data/creatures.js)
 const SPEC_KEYS = new Set([
@@ -71,6 +73,24 @@ function sanitizeName(v) {
 
 const idOf = (name) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'creature';
 
+// one creature, or one herd, put down on a session island (src/36): which creature, which island, where on it (island-local x and u), and a few dials
+const PLACE_MODES = new Set(['wander', 'stand', 'sleep', 'fly']);
+const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+export function sanitizePlaced(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const id = typeof raw.id === 'string' && /^[a-z0-9]{4,16}$/.test(raw.id) ? raw.id : '';
+  const creature = typeof raw.creature === 'string' && /^[a-z0-9-]{1,40}$/.test(raw.creature) ? raw.creature : '';
+  const island = String(raw.island == null ? '' : raw.island);
+  if (!id || !creature || !/^[0-9]{1,4}(\.[0-9]{1,2})?$/.test(island)) return null;
+  if (typeof raw.x !== 'number' || typeof raw.u !== 'number') return null;
+  return {
+    id, creature, island,
+    x: Math.round(num(raw.x, -5000, 5000, 0) * 10) / 10, u: Math.round(num(raw.u, -5000, 5000, 0) * 10) / 10,
+    count: Math.round(num(raw.count, 1, 12, 1)), size: num(raw.size, 0.2, 6, 1), spread: num(raw.spread, 5, 400, 40),
+    mode: PLACE_MODES.has(raw.mode) ? raw.mode : 'wander',
+  };
+}
+
 function normalizeState(raw) {
   const base = EMPTY_STATE();
   if (!raw || typeof raw !== 'object') return base;
@@ -79,6 +99,10 @@ function normalizeState(raw) {
   for (const [id, c] of Object.entries(raw.creatures || {})) {
     const spec = sanitizeSpec(c && c.spec), name = sanitizeName(c && c.name);
     if (spec && name) base.creatures[idOf(id)] = { id: idOf(id), name, spec, updatedAt: typeof c.updatedAt === 'string' ? c.updatedAt : null };
+  }
+  for (const q of Array.isArray(raw.placed) ? raw.placed.slice(0, MAX_PLACED) : []) {
+    const c = sanitizePlaced(q);
+    if (c && !base.placed.some((o) => o.id === c.id)) base.placed.push(c);
   }
   return base;
 }
@@ -114,6 +138,14 @@ export function applyAction(current, body, nowIso) {
     next.creatures[id] = { id, name, spec, updatedAt: nowIso };
   } else if (action === 'remove') {
     delete next.creatures[idOf(String(body.id || ''))];
+  } else if (action === 'place') {
+    const q = sanitizePlaced(body.placed);
+    if (!q) return { error: 'That is not a place for a creature (it needs a creature, an island and a spot on it).' };
+    const i = next.placed.findIndex((o) => o.id === q.id);
+    if (i < 0 && next.placed.length >= MAX_PLACED) return { error: 'The sea is full (' + MAX_PLACED + ' places).' };
+    if (i < 0) next.placed.push(q); else next.placed[i] = q;
+  } else if (action === 'unplace') {
+    next.placed = next.placed.filter((o) => o.id !== String(body.id || ''));
   } else {
     return { error: 'Unknown action: ' + action };
   }

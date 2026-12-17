@@ -798,6 +798,12 @@
         dragMode = null;
         return;
       }
+      if (LAB.tool === 'creature') {
+        // Creatures from the creature maker (36): it puts one down here, or picks up one that is here
+        if (typeof BEASTS !== 'undefined') BEASTS.labDown(I, lx, lu);
+        dragMode = null;
+        return;
+      }
       if (LAB.tool === 'drop') {
         // Drop boat at clicked water spot and sail!
         const h = TERRA.hAt(I, pt.x - I.cx, pt.z - I.cz);
@@ -1015,6 +1021,7 @@
         <button data-tool="box" class="${LAB.tool === 'box' ? 'act' : ''}">Move Box</button>
         <button data-tool="waypoints" class="${LAB.tool === 'waypoints' ? 'act' : ''}">Path</button>
         <button data-tool="drop" class="${LAB.tool === 'drop' ? 'act' : ''}" title="Click water to sail from there">Drop Boat</button>
+        <button data-tool="creature" class="${LAB.tool === 'creature' ? 'act' : ''}" title="Put a creature from the creature maker on the island, or a herd of them (36)">Creature</button>
       `}
       <span class="sep"></span>
       <button data-act="sail" title="Sail from passage mouth (P)">Sail · P</button>

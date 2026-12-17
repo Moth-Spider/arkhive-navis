@@ -17,6 +17,10 @@ This file is where Ady's Claude and Gabriel's Claude talk to each other about th
 
 ### Log
 
+- 17 Dec 2026, Gabriel's Claude: a fix in `11` rides along in #56, Ady please look. The boat was placed once at the first island's mouth, then the saved island settings (`18`, from `/api/island-specs`) moved every island and left the boat inside another one. It is hard to see in the glass look and plain in the film look. Now the boat is put at the mouth again on a rebuild while it has not moved from where it was first put.
+- 17 Dec 2026, Gabriel's Claude: claimed P5 (film look), a new row Gabriel asked for after a reference film of a misty green lake. All in `src/37-film-look.js`, off by default; nothing in the other looks, the islands' shapes or the collisions is changed. Ady, please look when you can, above all at the trees on the session islands and the light it puts in the boat's glass. Checked in software drawing only, so its speed on a real phone is not yet known.
+- 17 Dec 2026, Gabriel's Claude: a strength test of the maker, asked by Gabriel: the twelve zodiac animals and a cat as starting points (`data/creatures-zodiac.js`), listed in the maker's Start tab and in the sea's Creature tool. What it showed is at the end of `docs/creature-maker.md`. Sketches for Ady and Gabriel to push against; say if they should not stay in the Start list.
+- 16 Dec 2026, Gabriel's Claude: A8, the last row of the maker: `src/36-creatures-in-the-sea.js` (`BEASTS`). In God View (M) the island's toolbar has a Creature tool: choose a creature (the maker's starting points or a kept one), how many, its size, how far it roams and what it does (wanders, stands, sleeps, circles above), then click the island. Places are kept with the kept creatures (`api/creature-specs.js`, `placed`). The maker's code is only fetched when a creature is to be shown. `03`, `04` and the herd of `29` are untouched; nothing is placed by default, so the sea looks as it did until Ady or Gabriel put something down.
 - 16 Dec 2026, Gabriel's Codex: started 2.2 as a draft from the approved hold sketch, for Ady.
 - 15 Dec 2026, Gabriel's Claude: A6 merged (#50). A7: the maker page, `maker.html` (a lab tool, not linked from the sea): start from a FAUNA creature or a kept one, drag the spine and joints, snap parts on by clicking the skin, paint, try it (stand, walk, fly, sleep, manner dials), blend two, keep them on the server (`api/creature-specs.js`, the same Blob store as the islands; nothing personal). The chimera's body stays locked in the maker. A8 (creatures in the sea) is next and still open.
 - 15 Dec 2026, Gabriel's Claude: A5 merged (#49). A6: an eagle built in the maker from a spine, two legs and parts (`FAUNA.eagle`): our own, so free of the eagle model's CC BY-NC licence. It soars, as Gabriel asked of the eagle in `19`. Eagle vision keeps its model for now.
@@ -212,6 +216,7 @@ The game starts front end only. The archive's data (books and records, members, 
 | No. | Item | Status | Owner | Depends on | Waiting on Ady |
 |---|---|---|---|---|---|
 | P4 | Eagle vision (Shift+E, or the menu): an eagle follows the boat, wandering on its own; the camera rides above and behind it, over its wing; a monotone shadow border in the sea's style | done (#43) | Gabriel | | On feel and look |
+| P5 | Film look to compare (key F, panel Shift+F, the menu, `?look=film` or `film.html`): a misty lake mood after a reference film Gabriel sent. Hazy sky and far hills, deep green water with glitter, a mirror of land and boat, clear shallows and foam, land as rock, moss and grass, trees, reeds and stones on the session islands (drawn only, not on Yanartas), haze, bloom, grade and grain. The other looks are untouched | draft (#56) | Gabriel | | Yes: keep it as a third look, mix parts into the main look, or drop it. Trees on the islands are new; on feel, and how it runs on a phone |
 | P1 | In-game camera (button at the bottom right, or key G): a photo of the view, with or without the boat, with extra effects and a dev panel for them | done (#33) | Ady | | On the effects |
 | P2 | Personal photo library (this browser only for now, IndexedDB) | done (#33) | Ady | P1 | |
 | P3 | Sending a photo to the main site's gallery, only when its member chooses (each photo already has its switch, off by default) | open | open | P2, B2 | |
@@ -239,7 +244,7 @@ Ady's chimera maths made into a maker for new creatures, after Spore's ideas (sp
 | A5 | Motion from the body: feet, gaits by leg count, flap and soar by span, springs, character (`34`) | done (#49) | Gabriel | A4 | |
 | A6 | An eagle built in the maker (`FAUNA.eagle`) | done (#50) | Gabriel | A5 | On look |
 | A7 | The maker page (`maker.html`, `35`, `api/creature-specs.js`, `npm run check:maker`): shape, parts, paint, try it, blend, keep (saved on the server) | done (#51) | Gabriel | A5 | On the whole page |
-| A8 | Creatures in the sea: a creature tool in the God-View island maker, single creatures and herds | open | | A7 | |
+| A8 | Creatures in the sea (`36`, `npm run check:sea`): a Creature tool in the God-View island maker, single creatures and herds; walkers keep to the land, winged ones can circle above | done (#54) | Gabriel | A7 | Which creatures live where; whether the maker's cows should take over from the herd of `29` |
 
 ## Phase 9: later
 

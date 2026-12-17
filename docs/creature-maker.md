@@ -114,3 +114,33 @@ It is our own, made the chimera's way, so it is free of the eagle model's CC BY-
 Ady's chimera keeps herself: her body is built from `03`'s numbers and cannot be pulled about in Shape. Her parts, paint and manner can change, and she can be blended: before halfway the body stays hers, past it the other's takes over. The sea's chimera is never touched by the maker.
 
 `npm run check:maker` drives the page as a person would (every start builds; a handle pulled and undone; legs added by the button walk; a horn put on by clicking the head; paint; blends; keep and let go; a surprise; no console errors) and writes pictures of the page.
+
+## Creatures in the sea (A8)
+
+`src/36-creatures-in-the-sea.js` (`BEASTS`), loaded last by `index.html`. In the God-View island maker (`18`, key M), with an island in focus, the toolbar has a **Creature** tool. Its panel asks which creature (the starting points and the kept ones), how many (1 to 12, a herd), its size, how far it roams and what it does: wanders, stands, sleeps, or circles above (for creatures with wings). A click on the island puts it down; a click on one that is there chooses it, to change it, drag it or take it away. Rings show each place and its reach.
+
+- **Walkers keep to the land.** Every step asks the island's own ground (`TERRA.hAt`) and is only taken onto ground above 1.5, as the herd of `29` does; they stand on that ground and do not walk through each other. A walker cannot be put down on the water.
+- **Fliers keep clear of it.** A creature with wings set to circle flies round its place, always well above the ground under it.
+- **`ANIMA.motion` does the moving.** This file only steers: it takes how far the gait carried the creature each frame and spends it on the island, so feet still plant and the stagger still shows.
+- **Kept on the server**, in the same file as the kept creatures: `placed` in `api/creature-specs.js` (actions `place` and `unplace`; a creature, an island's number, a spot on it and the dials, nothing else). Without a store, in the browser (`navis-creatures`).
+- **The sea loads as before.** The maker's code (`31` to `34`, `data/creatures.js`, the worker) is fetched only when a creature is near the camera or the tool is opened. Creatures are meshed a little coarser than in the maker (step .3) and only made and moved near the camera (3200, as the herd).
+- **Nothing of Ady's is replaced.** `03`, `04` and `29` are not edited, and no creature is put down by default. A size of 1 is about 6 high, near the cows of `29`.
+
+`npm run check:sea` opens the sea, uses the tool with real clicks, and checks all of the above; it steps two minutes of the creatures' time and fails if a foot leaves the land.
+
+Not done, on purpose: following the boat along the shore as Ady's cows do, flocking, perching and landing, sleeping at night, and leaning with the slope. Each is small once Ady and Gabriel say which creatures should live where.
+
+## Strength test: the zodiac and a cat (17 Dec)
+
+Gabriel asked for the twelve animals of the Chinese zodiac and a cat, to test the maker. They are in `data/creatures-zodiac.js` and show in the Start tab: rat, ox, tiger, rabbit, dragon, snake, horse, goat, monkey, rooster, dog, pig, cat. Each is only a spine, limbs and the maker's existing parts; nothing was added to the maker for them.
+
+What held: all thirteen build as one piece with no errors, in 0.2 to 2.6 seconds (headless software GL), from 9,000 to 34,000 points; four legs, two legs and no legs all walk; a spine may wind sideways (the snake) or run very long (the dragon, 16 points); patterns and colours by tag read well once the glass is turned down.
+
+What it showed is missing or rough:
+- **No fur tail, whiskers, snout or mane of their own.** A tail is the thin start of the spine, a nose is a small dark bulge, a mane is a ridge. They read, but a tuft, whiskers and a flat snout (the pig) want parts.
+- **Full glass hides colour.** At glass 1 a black leg or a pattern is nearly invisible on a dark ground; these use glass .3 or none.
+- **Short legs slide.** The rat's and rabbit's feet slip about as far as the body moves each frame (the others a third or less); the stride does not shorten enough for very short legs. A rabbit walks rather than hops.
+- **A body with no legs has no way of its own to move.** The snake glides forward stiffly; it wants a slither. Asleep it bends oddly.
+- **Sleep is one pose.** Four-legged creatures fold their legs but do not lie down or curl (the cat, the dog).
+- **Ears and horns have few dials.** A lop ear (the dog) and a swept-back horn (the goat) are hard to reach with `lift` and `curl` alone.
+- **A bulge on the back leaves a dark slot** where it meets the body (the ox's hump).
