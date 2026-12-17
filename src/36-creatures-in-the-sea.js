@@ -24,7 +24,7 @@ const BEASTS = (() => {
   function need() {
     if (animaP) return animaP;
     if (typeof ANIMA !== 'undefined' && typeof FAUNA !== 'undefined' && ANIMA.creature) return (animaP = Promise.resolve());
-    const files = ['src/31-creature-maths.js', 'src/32-creature-body.js', 'src/33-creature-parts.js', 'src/34-creature-motion.js', 'data/creatures.js'];
+    const files = ['src/31-creature-maths.js', 'src/32-creature-body.js', 'src/33-creature-parts.js', 'src/34-creature-motion.js', 'data/creatures.js', 'data/creatures-zodiac.js'];
     animaP = files.reduce((p, src) => p.then(() => new Promise((res, rej) => {
       const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(s);
     })), Promise.resolve());
