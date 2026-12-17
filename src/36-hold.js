@@ -592,7 +592,7 @@ function caption(){
   if(chosen>=NI){const n=NAMES[j]||{};if(root.activeElement!==nT)nT.value=n.t||'';if(root.activeElement!==nA)nA.value=n.a||'';pickB.setAttribute('aria-pressed',PICKS.includes(j));pickB.textContent=PICKS.includes(j)?'Picked':'Pick'}
   const idle=chosen<0&&isB&&!NAMES[j];
   cap.classList.toggle('idle',idle);
-  if(idle)cap.querySelector('p').textContent=matchMedia('(pointer:coarse)').matches?'Tap a book to open it':'Choose a book   ·   ← → to browse   ·   Enter to open';
+  if(idle)cap.querySelector('p').textContent=width()/height()<1.2?'Drag to look around · Tap a book to open it':matchMedia('(pointer:coarse)').matches?'Tap a book to open it':'Choose a book   ·   ← → to browse   ·   Enter to open';
   cap.style.opacity=started?1:0;
 }
 function takeBook(j){
@@ -638,10 +638,26 @@ function key(e,typing){
   else if((e.key==='Enter'||e.key===' ')&&!target.closest('button')){e.preventDefault();choose(hi)}
   else if(e.code==='KeyP'&&chosen>=NI&&!e.repeat)togglePick(chosen-NI);
 }
-let lastHover=0;
-surface.addEventListener('pointermove',e=>{look.set(e.clientX/width()-.5,e.clientY/height()-.5);if(!started||e.target!==surface)return;const now=performance.now();if(now-lastHover<50)return;lastHover=now;const i=hitAt(e);
+let lastHover=0,pan=0,aim=0,drag=null,swiped=false;
+surface.style.touchAction='none';
+surface.addEventListener('pointerdown',e=>{
+  swiped=false;
+  if(width()/height()<1.2&&chosen<0){
+    drag={x:e.clientX,aim};
+    surface.setPointerCapture(e.pointerId);
+  }
+});
+surface.addEventListener('lostpointercapture',()=>drag=null);
+surface.addEventListener('pointermove',e=>{
+  if(drag){
+    const dx=drag.x-e.clientX;
+    if(Math.abs(dx)>6)swiped=true;
+    if(swiped)aim=THREE.MathUtils.clamp(drag.aim+dx/width()*.68,-.49,.49);
+    return;
+  }
+  look.set(e.clientX/width()-.5,e.clientY/height()-.5);if(!started||e.target!==surface)return;const now=performance.now();if(now-lastHover<50)return;lastHover=now;const i=hitAt(e);
   if(chosen<0&&i>=0&&i!==hi){hi=i;knock(true);caption()}setHov(chosen<0&&i>=NI?i-NI:-1);surface.style.cursor=i>=0?'pointer':''});
-surface.addEventListener('click',e=>{if(!started)return;const i=hitAt(e);if(i>=0&&i!==chosen)choose(i);else back()});
+surface.addEventListener('click',e=>{if(!started||swiped)return;const i=hitAt(e);if(i>=0&&i!==chosen)choose(i);else back()});
 const sb=byId('snd');
 sb.onclick=()=>{soundOn=!soundOn;sb.setAttribute('aria-pressed',soundOn);if(soundOn)startSound();else silence()};
 
@@ -731,7 +747,8 @@ const goalPos=new THREE.Vector3(),goalScale=new THREE.Vector3(),swingEye=new THR
 function frame(dt,elapsed){
   t+=dt;
   const aspect=width()/height();
-  const retreat=Math.max(0,11*(1.32/aspect-1));
+  const retreat=Math.max(0,Math.min(1.4,11*(1.32/aspect-1)));
+  pan+=((aspect<1.2&&chosen<0?aim:0)-pan)*(1-Math.exp(-dt*12));
   front.z=2.2+retreat;
   const sway=still?0:cfg.roll;
   hull.rotation.z=bob.rotation.x*sway;
@@ -767,6 +784,7 @@ function frame(dt,elapsed){
   if(eye.aspect!==aspect||eye.fov!==cfg.fov){eye.aspect=aspect;eye.fov=cfg.fov;eye.updateProjectionMatrix()}
   c.z+=e*retreat;
   eye.position.copy(c);eye.lookAt(swingTarget.set(0,-2,0).lerp(tgt,e));
+  eye.rotateY(-pan*e);
   outline.visible=e<.62;shell.opacity=.065*(1-THREE.MathUtils.smoothstep(e,.14,.62));
   typeWake(dt);
   R.render(interior,eye);
@@ -774,7 +792,7 @@ function frame(dt,elapsed){
 function enter(){
   loadStep();traceHull();
   started=true;hi=0;chosen=pulled=returning=hov=-1;pull.visible=false;
-  look.set(0,0);intro=still?1:.0001;
+  pan=aim=0;drag=null;swiped=false;look.set(0,0);intro=still?1:.0001;
   byId('q').value='';byId('addF').reset();armed=0;rb.textContent='Clear everything';
   msg.style.opacity=0;dials.hidden=true;
   refreshAll();caption();startSound();
