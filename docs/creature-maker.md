@@ -129,3 +129,18 @@ Ady's chimera keeps herself: her body is built from `03`'s numbers and cannot be
 `npm run check:sea` opens the sea, uses the tool with real clicks, and checks all of the above; it steps two minutes of the creatures' time and fails if a foot leaves the land.
 
 Not done, on purpose: following the boat along the shore as Ady's cows do, flocking, perching and landing, sleeping at night, and leaning with the slope. Each is small once Ady and Gabriel say which creatures should live where.
+
+## Strength test: the zodiac and a cat (17 Dec)
+
+Gabriel asked for the twelve animals of the Chinese zodiac and a cat, to test the maker. They are in `data/creatures-zodiac.js` and show in the Start tab: rat, ox, tiger, rabbit, dragon, snake, horse, goat, monkey, rooster, dog, pig, cat. Each is only a spine, limbs and the maker's existing parts; nothing was added to the maker for them.
+
+What held: all thirteen build as one piece with no errors, in 0.2 to 2.6 seconds (headless software GL), from 9,000 to 34,000 points; four legs, two legs and no legs all walk; a spine may wind sideways (the snake) or run very long (the dragon, 16 points); patterns and colours by tag read well once the glass is turned down.
+
+What it showed is missing or rough:
+- **No fur tail, whiskers, snout or mane of their own.** A tail is the thin start of the spine, a nose is a small dark bulge, a mane is a ridge. They read, but a tuft, whiskers and a flat snout (the pig) want parts.
+- **Full glass hides colour.** At glass 1 a black leg or a pattern is nearly invisible on a dark ground; these use glass .3 or none.
+- **Short legs slide.** The rat's and rabbit's feet slip about as far as the body moves each frame (the others a third or less); the stride does not shorten enough for very short legs. A rabbit walks rather than hops.
+- **A body with no legs has no way of its own to move.** The snake glides forward stiffly; it wants a slither. Asleep it bends oddly.
+- **Sleep is one pose.** Four-legged creatures fold their legs but do not lie down or curl (the cat, the dog).
+- **Ears and horns have few dials.** A lop ear (the dog) and a swept-back horn (the goat) are hard to reach with `lift` and `curl` alone.
+- **A bulge on the back leaves a dark slot** where it meets the body (the ox's hump).
