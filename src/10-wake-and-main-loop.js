@@ -114,6 +114,7 @@ function frame(){
   updateFleet(dt,s);
   spdEl.textContent=(Math.abs(s.v)*.5).toFixed(1)+' kn';llStep(s,dt);
   if(typeof EAGLE!=='undefined')EAGLE.step(dt,s);   // eagle vision: the camera rides with the eagle (19-eagle-vision.js)
+  if(typeof HOLD!=='undefined'&&HOLD.render(dt))return;   /* below deck, after the boat has moved */
   if(!(typeof PHOTO!=='undefined'&&PHOTO.render()))R.render(S,cam);   // the camera's viewfinder draws the frame through its effects (26-camera.js)
 }
 cam.position.set(0,15,40);frame();
